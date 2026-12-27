@@ -45,7 +45,7 @@ func quadro(delta: float) -> void:
 		_a.remove_at(0)
 		_b.remove_at(0)
 	if _ligado and _figura and _figura.arma:
-		var t := _figura.arma.global_transform
+		var t := _lamina()
 		var ponta := _figura.arma.mesh.get_aabb().end.y
 		_a.append(t * Vector3(0, ponta * 0.42, 0))
 		_b.append(t * Vector3(0, ponta * 0.99, 0))
@@ -77,3 +77,7 @@ func quadro(delta: float) -> void:
 	d[Mesh.ARRAY_TEX_UV] = uv
 	d[Mesh.ARRAY_INDEX] = ind
 	_malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+
+
+func _lamina() -> Transform3D:
+	return _figura.arma.global_transform

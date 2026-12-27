@@ -58,6 +58,9 @@ func _ao_impacto(pos: Vector3, raio: float, _poder: VfxPoder) -> void:
 | 10 | Correntes do Penitente | correntes que prendem e puxam |
 | 11 | Tufão de Cinzas | coluna de cinza que suga |
 
+## Trailer
+Abra `mundo_vfx/cinematica/trailer.tscn` e execute a cena. São 18 planos em quatro regiões novas (Costa dos Sinos, Passo do Dorso Branco, Campo das Mil Lâminas, Catedral Soterrada), montadas por `regiao_cinema.gd`. Duração, câmera e atores de cada plano: `trailer.gd`. A trilha vai só no vídeo e é feita por `ferramentas/trilha_trailer.py`. O jogo não usa esta pasta.
+
 ## Mudar
 - **Relevo, relva, árvores, rochas:** `dados/mundo_config.tres`, depois marque **Refazer** no nó `Mundo`.
 - **Casas e castelo:** mova-os dentro de `Mundo/Construcoes` e marque **Refazer**. O chão aplana-se debaixo deles (`raio`, nos metadados).
@@ -72,6 +75,7 @@ Baixe `relva` e `pinheiros` em `mundo_config.tres`, suba `malha` para 2.5 e ponh
 - `vfx/` base, oficina de peças, lançador e os doze poderes
 - `jogo/` herói, inimigos, moradores, câmera, HUD
 - `figuras/` os 11 personagens, 56 animações, pés no chão e capa
+- `cinematica/` trailer e as suas regiões
 - `sons/` 25 sons feitos por `ferramentas/sons.py`
 - `shaders/` shaders comentados
 - `dados/` materiais e números
