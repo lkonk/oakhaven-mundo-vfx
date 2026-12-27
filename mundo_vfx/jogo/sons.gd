@@ -28,7 +28,7 @@ func prepara() -> void:
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_end = int(w.get_length() * w.mix_rate)
 		a.stream = w
-		a.volume_db = -15.0
+		a.volume_db = -18.0
 		add_child(a)
 		a.play()
 
@@ -44,6 +44,6 @@ func toca(nome: String, onde: Vector3, db := 0.0) -> void:
 	var v := _vozes[_vez]
 	v.stream = _livro[nome]
 	v.global_position = onde + Vector3(0, 1, 0)
-	v.volume_db = db
+	v.volume_db = db - 4.0 # folga para vários sons juntos não estourarem
 	v.pitch_scale = tom * randf_range(0.93, 1.07)
 	v.play()
