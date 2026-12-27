@@ -83,7 +83,7 @@ func _natural(x: float, z: float) -> float:
 	# estrada: perfil suave por cima das colinas
 	var ex := absf(x - estrada_x(z))
 	if z > -66.0:
-		var alvo := _suave.get_noise_2d(estrada_x(z), z) * 0.8 + config.altura_castelo * smoothstep(-36.0, -60.0, z)
+		var alvo := _suave.get_noise_2d(estrada_x(z), z) * 0.8 + config.altura_castelo * smoothstep(-37.0, -57.0, z)
 		h = lerpf(alvo, h, smoothstep(3.5, 10.0, ex))
 	# rio num desfiladeiro
 	var d := absf(z - rio_z(x))

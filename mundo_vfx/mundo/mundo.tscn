@@ -95,8 +95,21 @@ scale_min = 8.0
 scale_max = 15.0
 color_ramp = SubResource("rampa")
 
+[sub_resource type="Gradient" id="gc"]
+offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.8, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="tc"]
+gradient = SubResource("gc")
+width = 16
+height = 16
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [sub_resource type="StandardMaterial3D" id="cinza"]
 shading_mode = 0
+albedo_texture = SubResource("tc")
 billboard_mode = 1
 albedo_color = Color(0.75, 0.6, 0.45, 1)
 transparency = 1
@@ -189,7 +202,7 @@ metadata/sobe = 0.0
 
 [node name="Portao" parent="Construcoes" instance=ExtResource("m1")]
 transform = Transform3D(1.0000, 0, 0.0000, 0, 1.0, 0, -0.0000, 0, 1.0000, 0, 0, -58)
-metadata/raio = 8.5
+metadata/raio = 5.0
 metadata/sobe = 0.0
 
 [node name="MuralhaO" parent="Construcoes" instance=ExtResource("m2")]

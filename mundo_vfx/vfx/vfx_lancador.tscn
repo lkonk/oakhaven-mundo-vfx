@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://mundo_vfx/vfx/vfx_lancador.gd" id="1"]
 [ext_resource type="PackedScene" path="res://mundo_vfx/vfx/poderes/selo_de_brasa.tscn" id="p0"]
@@ -7,7 +7,13 @@
 [ext_resource type="PackedScene" path="res://mundo_vfx/vfx/poderes/tempestade_do_sineiro.tscn" id="p3"]
 [ext_resource type="PackedScene" path="res://mundo_vfx/vfx/poderes/ceifa_da_lua.tscn" id="p4"]
 [ext_resource type="PackedScene" path="res://mundo_vfx/vfx/poderes/mare_dos_afogados.tscn" id="p5"]
+[ext_resource type="PackedScene" path="res://mundo_vfx/vfx/poderes/lanca_solar.tscn" id="p6"]
+[ext_resource type="PackedScene" path="res://mundo_vfx/vfx/poderes/espinheiro.tscn" id="p7"]
+[ext_resource type="PackedScene" path="res://mundo_vfx/vfx/poderes/queda_de_estrelas.tscn" id="p8"]
+[ext_resource type="PackedScene" path="res://mundo_vfx/vfx/poderes/revoada_de_corvos.tscn" id="p9"]
+[ext_resource type="PackedScene" path="res://mundo_vfx/vfx/poderes/correntes_do_penitente.tscn" id="p10"]
+[ext_resource type="PackedScene" path="res://mundo_vfx/vfx/poderes/tufao_de_cinzas.tscn" id="p11"]
 
 [node name="Vfx" type="Node3D"]
 script = ExtResource("1")
-poderes = Array[PackedScene]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p4"), ExtResource("p5")])
+poderes = Array[PackedScene]([ExtResource("p0"), ExtResource("p1"), ExtResource("p2"), ExtResource("p3"), ExtResource("p4"), ExtResource("p5"), ExtResource("p6"), ExtResource("p7"), ExtResource("p8"), ExtResource("p9"), ExtResource("p10"), ExtResource("p11")])

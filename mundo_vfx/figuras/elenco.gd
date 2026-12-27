@@ -1,0 +1,103 @@
+class_name Elenco
+extends RefCounted
+## Quem é quem: modelo, matérias, arma e altura. Mude aqui as cores ou acrescente personagens.
+
+const T := "res://mundo_vfx/figuras/texturas/"
+const M := "res://mundo_vfx/figuras/modelos/"
+
+const LISTA := {
+	"vigia": {"modelo": "vigia", "ranger": "vigia", "pele": "m", "cabelo": Color(0.10, 0.075, 0.06), "arma": "espada", "capa": Color(0.15, 0.165, 0.20)},
+	"cinzeira": {"modelo": "cinzeira", "ranger": "cinzeira", "pele": "f", "cabelo": Color(0.155, 0.05, 0.03), "arma": "cajado", "capa": Color(0.25, 0.05, 0.055)},
+	"ferreiro": {"modelo": "ferreiro", "campones": "a", "pele": "m_escura", "cabelo": Color(0.05, 0.04, 0.035), "arma": "malho"},
+	"anciao": {"modelo": "anciao", "campones": "b", "pele": "m", "cabelo": Color(0.72, 0.70, 0.66)},
+	"taberneira": {"modelo": "taberneira", "campones": "a", "pele": "f", "cabelo": Color(0.22, 0.11, 0.05)},
+	"moca": {"modelo": "moca", "campones": "b", "pele": "f_escura", "cabelo": Color(0.05, 0.035, 0.03)},
+	"guarda": {"modelo": "guarda", "ranger": "guarda", "pele": "m", "cabelo": Color(0.2, 0.13, 0.07), "arma": "lanca"},
+	"carnical": {"modelo": "carnical", "campones": "b", "pele": "morta", "olhos": Color(1.0, 0.62, 0.15), "escala": 0.97},
+	"bruto": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "bruto", "brasa": Color(1.0, 0.25, 0.05), "arma": "martelo", "escala": 1.38},
+	"espectro": {"modelo": "espectro", "ranger": "morto", "pele": "morta", "olhos": Color(0.5, 1.0, 0.85), "fantasma": true, "escala": 1.06},
+	"cavaleiro": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(0.35, 0.85, 1.0), "arma": "montante", "capa": Color(0.05, 0.075, 0.085), "escala": 1.24},
+}
+
+static var _feitos := {}
+
+
+static func materia(quem: String, parte: String) -> ShaderMaterial:
+	var chave := quem + "/" + parte
+	if _feitos.has(chave):
+		return _feitos[chave]
+	var d: Dictionary = LISTA.get(quem, {})
+	var v := {}
+	match parte:
+		"ranger":
+			v = {"cor_tex": "ranger_%s.jpg" % d.get("ranger", "vigia"), "normal_tex": "ranger_n.png", "orm_tex": "ranger_orm.jpg", "usa_orm": true}
+		"campones":
+			v = {"cor_tex": "campones_%s.jpg" % d.get("campones", "a"), "normal_tex": "campones_n.png", "orm_tex": "campones_orm.jpg", "usa_orm": true}
+		"pele":
+			var p: String = d.get("pele", "m")
+			v = {"cor_tex": "pele_%s.jpg" % p, "normal_tex": "pele_%s_n.png" % ("f" if p.begins_with("f") or quem == "espectro" else "m"), "rugoso": 0.62, "relevo": 0.8, "lama": 0.4}
+		"cabelo":
+			v = {"cor_tex": "cabelo.jpg" if d.get("pele", "m").begins_with("m") else "cabelo_b.jpg", "normal_tex": "cabelo_n.png" if d.get("pele", "m").begins_with("m") else "cabelo_b_n.png", "tinta": d.get("cabelo", Color(0.1, 0.07, 0.05)) * 1.6, "rugoso": 0.55, "lama": 0.0}
+		"olhos":
+			v = {"cor_tex": "olho.png", "rugoso": 0.2, "relevo": 0.0, "lama": 0.0, "borda": 0.0}
+			if d.has("olhos"):
+				v.merge({"cor_brilho": d.olhos, "brilho": 2.6}, true)
+		"metal":
+			v = {"cor_tex": "aco.jpg", "normal_tex": "aco_n.png", "aco": true, "metal": 0.85, "tinta": Color(0.80, 0.84, 0.92), "relevo": 0.35, "borda": 0.3}
+		"ferro":
+			v = {"cor_tex": "aco.jpg", "normal_tex": "aco_n.png", "aco": true, "metal": 0.75, "tinta": Color(0.42, 0.42, 0.45), "relevo": 0.9, "rugoso": 1.3}
+		"latao":
+			v = {"cor_tex": "aco.jpg", "normal_tex": "aco_n.png", "aco": true, "metal": 0.85, "tinta": Color(0.86, 0.62, 0.32), "relevo": 0.5}
+		"madeira":
+			v = {"cor_tex": "aco.jpg", "normal_tex": "aco_n.png", "tinta": Color(0.27, 0.17, 0.10), "rugoso": 0.85, "relevo": 0.6}
+		"couro":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.085, 0.05, 0.032), "rugoso": 0.7, "relevo": 0.7}
+		"osso":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.40, 0.35, 0.26), "rugoso": 0.6, "relevo": 0.5, "lama": 0.0}
+		"brasa":
+			v = {"tinta": Color.BLACK, "cor_brilho": d.get("brasa", Color(1.0, 0.42, 0.1)), "brilho": 3.0, "relevo": 0.0, "lama": 0.0}
+		"vazio":
+			v = {"tinta": Color(0.004, 0.008, 0.01), "relevo": 0.0, "lama": 0.0, "borda": 0.0}
+		_:
+			v = {"tinta": Color(0.2, 0.2, 0.2)}
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://mundo_vfx/shaders/figura.gdshader")
+	if d.get("fantasma", false) and parte in ["ranger", "trapo"]:
+		m.shader = preload("res://mundo_vfx/shaders/espectro.gdshader")
+		v = {"cor_tex": "ranger_morto.jpg"}
+	m.set_shader_parameter("ruido", preload("res://mundo_vfx/texturas/ruido.png"))
+	for k: String in v:
+		m.set_shader_parameter(k, load(T + v[k]) if v[k] is String else v[k])
+	_feitos[chave] = m
+	return m
+
+
+## Veste uma cena ou malha: cada superfície recebe a matéria com o seu nome.
+static func veste(raiz: Node, quem: String) -> Array[MeshInstance3D]:
+	var l: Array[MeshInstance3D] = []
+	for mi: MeshInstance3D in raiz.find_children("*", "MeshInstance3D", true, false) + ([raiz] if raiz is MeshInstance3D else []):
+		l.append(mi)
+		for i in mi.mesh.get_surface_count():
+			var o := mi.mesh.surface_get_material(i)
+			mi.set_surface_override_material(i, materia(quem, o.resource_name if o else "metal"))
+	return l
+
+
+static var _armas: Node
+
+
+static func arma(nome: String) -> MeshInstance3D:
+	if _armas == null:
+		_armas = (load(M + "armas.glb") as PackedScene).instantiate()
+	var o: MeshInstance3D = _armas.find_child(nome, true, false)
+	var n := MeshInstance3D.new()
+	n.mesh = o.mesh
+	n.name = nome
+	return n
+
+
+static func solta() -> void:
+	if _armas:
+		_armas.free()
+		_armas = null
+	_feitos.clear()

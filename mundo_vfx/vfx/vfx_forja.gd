@@ -252,7 +252,7 @@ static func fumo(pai: Node3D, quantos: int, vida: float, cor: Color, tamanho := 
 ## Destroços de pedra que caem.
 static func destrocos(pai: Node3D, quantos: int, vida: float, extra := {}) -> GPUParticles3D:
 	var r := FormasMundo.rocha(77)
-	r.surface_set_material(0, preload("res://mundo_vfx/dados/rocha.tres"))
+	r.surface_set_material(0, mat("rocha", {"cor_clara": Color(0.17, 0.165, 0.17), "cor_escura": Color(0.06, 0.06, 0.07), "musgo": 0.0}))
 	var g := particulas(pai, r, quantos, vida, extra)
 	var p: ParticleProcessMaterial = g.process_material
 	p.scale_min = 0.05

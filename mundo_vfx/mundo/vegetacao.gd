@@ -10,6 +10,10 @@ const MAT_ROCHA := preload("res://mundo_vfx/dados/rocha.tres")
 const ARVORE_MORTA := preload("res://mundo_vfx/modelos/pinheiro_morto.glb")
 const BLOCO := 32.0
 
+## Para as colisões: onde há troncos, e cada forma de rocha com os seus lugares.
+var troncos: Array[Transform3D] = []
+var pedras: Array[Dictionary] = []
+
 var _mapa: MapaRelevo
 var _rng := RandomNumberGenerator.new()
 
@@ -18,6 +22,8 @@ func constroi(mapa: MapaRelevo) -> void:
 	for c in get_children():
 		c.queue_free()
 	_mapa = mapa
+	troncos.clear()
+	pedras.clear()
 	var cfg := mapa.config
 	_rng.seed = cfg.semente
 	var tufo := FormasMundo.tufo()
@@ -27,14 +33,20 @@ func constroi(mapa: MapaRelevo) -> void:
 		var p := FormasMundo.pinheiro(i + 3, [8.0, 10.5, 13.0][i])
 		p.surface_set_material(0, MAT_TRONCO)
 		p.surface_set_material(1, MAT_FOLHA)
-		_planta(p, _arvores(cfg.pinheiros / 3, true), 0.0, true)
+		var l := _arvores(cfg.pinheiros / 3, true)
+		troncos.append_array(l)
+		_planta(p, l, 0.0, true)
 	var morta := _malha(ARVORE_MORTA)
 	if morta:
-		_planta(morta, _arvores(cfg.arvores_mortas, false), 0.0, true)
+		var l := _arvores(cfg.arvores_mortas, false)
+		troncos.append_array(l)
+		_planta(morta, l, 0.0, true)
 	for i in 3:
 		var r := FormasMundo.rocha(i + 11)
 		r.surface_set_material(0, MAT_ROCHA)
-		_planta(r, _rochas(cfg.rochas / 3), 0.0, true)
+		var l := _rochas(cfg.rochas / 3)
+		pedras.append({"malha": r, "onde": l})
+		_planta(r, l, 0.0, true)
 
 
 func _ponto(alcance: float) -> Vector2:

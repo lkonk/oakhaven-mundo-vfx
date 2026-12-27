@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/vfx/poderes/revoada_de_corvos.gd" id="1"]
+
+[node name="RevoadaDeCorvos" type="Node3D"]
+script = ExtResource("1")
+nome = "Revoada de Corvos"
+duracao = 5.0
+raio = 3.6

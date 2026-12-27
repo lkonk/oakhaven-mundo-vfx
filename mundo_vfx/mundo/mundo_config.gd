@@ -9,7 +9,7 @@ extends Resource
 @export_range(1.0, 4.0, 0.25) var malha := 1.5
 @export_range(0.0, 14.0) var colinas := 6.5
 @export_range(0.0, 90.0) var altura_serras := 52.0
-@export_range(0.0, 30.0) var altura_castelo := 12.0
+@export_range(0.0, 30.0) var altura_castelo := 7.0
 
 @export_group("Vegetação")
 @export_range(0, 60000, 500) var relva := 26000

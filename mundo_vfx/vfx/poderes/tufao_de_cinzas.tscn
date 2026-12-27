@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/vfx/poderes/tufao_de_cinzas.gd" id="1"]
+
+[node name="TufaoDeCinzas" type="Node3D"]
+script = ExtResource("1")
+nome = "Tufão de Cinzas"
+duracao = 5.4
+raio = 3.6

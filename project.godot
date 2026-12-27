@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Mundo e VFX (teste)"
-run/main_scene="res://mundo_vfx/cena_teste.tscn"
+run/main_scene="res://mundo_vfx/jogo/jogo.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
 
 [display]

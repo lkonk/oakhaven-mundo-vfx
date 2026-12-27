@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/vfx/poderes/correntes_do_penitente.gd" id="1"]
+
+[node name="CorrentesDoPenitente" type="Node3D"]
+script = ExtResource("1")
+nome = "Correntes do Penitente"
+duracao = 5.0
+raio = 4.2

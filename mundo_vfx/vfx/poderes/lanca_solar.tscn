@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/vfx/poderes/lanca_solar.gd" id="1"]
+
+[node name="LancaSolar" type="Node3D"]
+script = ExtResource("1")
+nome = "Lança Solar"
+duracao = 4.6
+raio = 4.0

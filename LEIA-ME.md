@@ -1,11 +1,26 @@
-# Mundo e VFX para Godot 4 (teste)
+# Oakhaven: teste jogável em Godot 4
 
-Feito e testado no Godot 4.3, no renderizador **Mobile**. Não mexe no projeto "A Cinza de Oakhaven".
+Feito e testado no Godot 4.3 e 4.7, renderizador **Mobile**. Não mexe no projeto "A Cinza de Oakhaven".
 
-## Ver
-1. Importe este repositório no Xogot (ou clone e abra no Godot) e espere a importação.
-2. Carregue em **Executar**. Arraste para girar, dois dedos para aproximar.
-3. Botões de cima: hora do dia. Botões de baixo: poderes. No teclado: `1` a `6` e `H`.
+## Jogar
+Importe este repositório no Xogot (ou clone e abra no Godot), espere a importação e toque em **Executar**.
+
+| | Toque | Teclado | Controle |
+|---|---|---|---|
+| Andar / correr | lado esquerdo | WASD | alavanca esquerda |
+| Olhar | arrastar no lado direito | mouse | alavanca direita |
+| Golpe (combo de três) / pesado | espada / martelo | J / K | X / Y |
+| Esquiva / salto | botões | Shift / espaço | B / A |
+| Defesa e aparar | escudo | L | LB |
+| Poder | chama; a seta troca | F | RB |
+
+No **menu** (canto de cima): **Viajar** (Vila, Ponte, Castelo, Pântano), **Poderes** (12), **Hora** (dia, crepúsculo, noite, Lua de Sangue), **Herói** (O Vigia, A Cinzeira), **Invocar** inimigos e **Ajuda**. Chegue perto de alguém da vila para falar.
+
+## Mudar números
+- **Inimigos** (vida, dano, golpes): `dados/inimigos/*.tres`.
+- **Dano e descanso dos poderes**: `PODERES` em `jogo/jogo.gd`. **Regiões**: `REGIOES`, no mesmo arquivo.
+- **Golpes dos heróis**: `figuras/elenco.gd` e `jogo/heroi.gd`.
+- A mostra só de mundo e poderes continua em `cena_teste.tscn`.
 
 ## Pôr no seu jogo
 1. Copie a pasta `mundo_vfx` para a raiz do seu projeto. O caminho tem de ficar `res://mundo_vfx/`.
@@ -36,6 +51,12 @@ func _ao_impacto(pos: Vector3, raio: float, _poder: VfxPoder) -> void:
 | 3 | Tempestade do Sineiro | sete raios e um maior |
 | 4 | Ceifa da Lua | três cortes e uma meia-lua que abre o chão |
 | 5 | Maré dos Afogados | paredes de água e almas |
+| 6 | Lança Solar | lança de luz que crava e racha o chão |
+| 7 | Espinheiro | raízes de espinhos que rompem do chão |
+| 8 | Queda de Estrelas | meteoros sobre um selo |
+| 9 | Revoada de Corvos | bando que corre e roda sobre o alvo |
+| 10 | Correntes do Penitente | correntes que prendem e puxam |
+| 11 | Tufão de Cinzas | coluna de cinza que suga |
 
 ## Mudar
 - **Relevo, relva, árvores, rochas:** `dados/mundo_config.tres`, depois marque **Refazer** no nó `Mundo`.
@@ -48,7 +69,13 @@ Baixe `relva` e `pinheiros` em `mundo_config.tres`, suba `malha` para 2.5 e ponh
 
 ## Pastas
 - `mundo/` relevo, terreno, vegetação, atmosfera
-- `vfx/` base, oficina de peças, lançador e os seis poderes
-- `shaders/` 16 shaders comentados
+- `vfx/` base, oficina de peças, lançador e os doze poderes
+- `jogo/` herói, inimigos, moradores, câmera, HUD
+- `figuras/` os 11 personagens, 56 animações, pés no chão e capa
+- `sons/` 25 sons feitos por `ferramentas/sons.py`
+- `shaders/` shaders comentados
 - `dados/` materiais e números
 - `modelos/`, `personagens/`, `texturas/` os do seu repositório
+
+## Créditos
+Corpos e animações de base: Quaternius (Universal Base Characters, Modular Outfits e Universal Animation Library 1 e 2), CC0. Armas, montagem, texturas e ajustes: `ferramentas/personagens/`. Letras em `mundo_vfx/fontes/`, licença OFL.
