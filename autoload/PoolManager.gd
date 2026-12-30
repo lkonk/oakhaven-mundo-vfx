@@ -67,11 +67,12 @@ func esta_vivo(n: Node3D) -> bool:
 	return _vivos.has(n)
 
 
-## Pede lugar para `quantos` nós que já existem. Devolve quantos cabem, nunca menos do que `minimo`.
+## Pede lugar para `quantos` nós que já existem. Devolve quantos cabem, nunca menos do que `minimo`
+## nem mais do que meia reserva: assim cabe sempre outro poder ao lado.
 func reserva_lugares(quantos: int, minimo := 1) -> int:
-	while em_uso() + minimo > cap() and _abre_vaga(AVISO):
+	while em_uso() + minimo > cap() and _abre_vaga(AVISO + 1):
 		pass
-	var dou := clampi(cap() - em_uso(), minimo, quantos)
+	var dou := clampi(cap() - em_uso(), minimo, mini(quantos, maxi(cap() / 2, 1)))
 	_lugares += dou
 	pico = maxi(pico, em_uso())
 	return dou
