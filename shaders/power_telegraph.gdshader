@@ -120,7 +120,7 @@ void fragment() {
 	if (gasto < 0.32 || max(e, step(grao, veu)) < 0.5) {
 		discard;
 	}
-	vec3 c = mix(cor_meia, cor_clara, max(max(pulso, brilho * 0.8), cheio * 0.35));
-	ALBEDO = e > 0.5 ? c * (0.85 + pulso) : mix(cor_funda, cor_meia, 0.35 + brilho * 0.6 + pulso * 0.6);
+	vec3 c = mix(cor_meia, cor_clara, max(max(pulso * 0.7, brilho * 0.6), cheio * 0.2));
+	ALBEDO = e > 0.5 ? c * (0.72 + 0.25 * pulso) : mix(cor_funda, cor_meia, 0.3 + brilho * 0.5 + pulso * 0.4);
 	ALPHA = 1.0;
 }

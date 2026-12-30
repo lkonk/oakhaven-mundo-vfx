@@ -40,7 +40,7 @@ void fragment() {
 	if (n * 0.9 + 0.05 < corta) {
 		discard;
 	}
-	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) > smoothstep(0.7, 2.6, -VERTEX.z)) {
+	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) > smoothstep(1.4, 4.0, -VERTEX.z)) {
 		discard;
 	}
 	vec3 nn = FRONT_FACING ? NORMAL : -NORMAL;
@@ -52,7 +52,10 @@ void fragment() {
 	SPECULAR = 0.5;
 	float beira = smoothstep(corta + 0.14, corta, n * 0.9 + 0.05) * step(0.001, fim);
 	float v = smoothstep(0.62, 0.86, fenda) * veios * (0.6 + 0.4 * sin(t * 5.0 + n * 9.0));
-	EMISSION = cor_meia * (v * 1.3 + miolo * (0.08 + 0.5 * n * n)) + cor_clara * (v * v * 0.5 + beira * 1.4) + cor_meia * f * silhueta * 0.7;
+	// o brilho de dentro segue a forma: mais em cima, escuro nas faces de baixo, senão a peça fica chapada
+	float cima = (INV_VIEW_MATRIX * vec4(nn, 0.0)).y * 0.5 + 0.5;
+	float volume = mix(0.12, 1.0, cima * cima) * (0.45 + 0.75 * n);
+	EMISSION = cor_meia * (v * 1.1 + miolo * (0.05 + 0.42 * volume * volume)) + cor_clara * (v * v * 0.4 + beira * 1.2) + cor_meia * f * silhueta * 0.5 * volume;
 	// ao nascer vem em brasa
-	EMISSION += cor_clara * pow(1.0 - vida, 3.0) * 0.8;
+	EMISSION += cor_clara * pow(1.0 - vida, 3.0) * 0.6;
 }

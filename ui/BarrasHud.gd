@@ -38,7 +38,7 @@ func avanca(delta: float) -> void:
 			_chefe_lento = lerpf(_chefe_lento, maxf(_chefe.vida, 0.0) / _chefe.vida_cheia, 1.0 - exp(-3.0 * delta))
 	var cheio := h.vida >= h.vida_max * 0.995 and h.folego >= h.folego_max * 0.98 and hud.calma > 0.9
 	_forca = move_toward(_forca, 0.66 if cheio else 1.0, delta * (0.8 if cheio else 5.0))
-	assina([int(h.vida * 2.0), int(_vida_lenta * 400.0), h.vida_max, int(h.folego), int(h.aprumo), int(h.fulgor * 40.0), h.calor, int(h.curar_em * 4.0),
+	assina([h.fsm.laco, int(h.fsm.folga_do_laco() * 20.0), int(h.vida * 2.0), int(_vida_lenta * 400.0), h.vida_max, int(h.folego), int(h.aprumo), int(h.fulgor * 40.0), h.calor, int(h.curar_em * 4.0),
 		p.xp, p.pontos, p.gente, p.turfa, p.ferro, p.moedas, int(hud.calma * 20.0), int(_forca * 30.0),
 		_mostra_chefe(), int(_chefe_lento * 400.0) if _chefe else 0, int(_chefe.vida) if _chefe else 0, margem])
 
@@ -86,8 +86,19 @@ func _draw() -> void:
 		draw_arc(g + Vector2(82, 0), 8, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - h.curar_em / 14.0), 20, BRASA, 2.4, true)
 	if hud.calma > 0.02:
 		_saco(Vector2(margem.position.x + 14, o.y + 62), hud.calma)
+	if h.fsm.laco > 0 and hud.calma < 0.35:
+		_laco(Vector2(margem.position.x + 82, o.y + 58), h.fsm)
 	if _mostra_chefe():
 		_barra_chefe()
+
+
+## O laço: um elo por cada troca entre arma e feitiço, a apagar-se enquanto não vem a seguinte.
+func _laco(o: Vector2, f: CombatFSM) -> void:
+	var folga := f.folga_do_laco()
+	for i in f.laco:
+		draw_arc(o + Vector2(i * 11, 0), 7.0, 0, TAU, 20, Color(TINTA, 0.8), 4.5, true)
+		draw_arc(o + Vector2(i * 11, 0), 7.0, 0, TAU, 20, Color(BRASA, 0.35 + 0.65 * folga), 2.2, true)
+	escreve(FORTE, "+%d%%" % roundi((f.bonus() - 1.0) * 100.0), o + Vector2(f.laco * 11 + 6, 7), 20, Color(OSSO, 0.45 + 0.55 * folga), 0)
 
 
 func _saco(o: Vector2, forca: float) -> void:

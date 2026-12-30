@@ -496,11 +496,16 @@ func _pausa_em(a: int) -> void:
 			for q in DadosCalcada.ATRIBUTOS:
 				l.append(item(q.nome, q.frase, _sobe_atributo.bind(q.id), false, p.pontos <= 0, {"icone": q.icone, "valor": str(int(p.atributos[q.id]))}))
 		"Poderes":
-			sub = "Um losango azul é uma gema de fulgor. Enche-se ao lutar."
+			sub = "Levas quatro na mão: %d de %d aprendidos. Escolher outro troca-o pelo que está aceso." % [p.poderes.size(), PowersRegistry.TOTAL]
+			for i: int in p.mao:
+				var q := PowersRegistry.de(i)
+				l.append(item(jogo.nome_poder(i), PowersRegistry.gemas(i) + ". " + q.frase, _usa_poder.bind(i), i == p.poder, false, {"icone": q.icone, "valor": "na mão"}))
 			for i in PowersRegistry.TOTAL:
-				var q := PowersRegistry.LISTA[i]
-				var tem: bool = i in p.poderes
-				l.append(item(jogo.nome_poder(i) if tem else "?", "%d gema%s" % [int(q.gemas), "" if int(q.gemas) == 1 else "s"] if tem else "Nível %d" % int(q.nivel) if q.has("nivel") else "Numa arca, longe daqui", _usa_poder.bind(i), i == p.poder, not tem, {"icone": q.icone if tem else "cadeado"}))
+				if i in p.poderes and i not in p.mao:
+					l.append(item(jogo.nome_poder(i), PowersRegistry.gemas(i) + ". " + PowersRegistry.de(i).frase, _usa_poder.bind(i), false, false, {"icone": PowersRegistry.de(i).icone}))
+			for i in PowersRegistry.TOTAL:
+				if i not in p.poderes:
+					l.append(item("?", PowersRegistry.onde(i), Callable(), false, true, {"icone": "cadeado"}))
 		"Amuletos":
 			sub = "Usam-se dois ao mesmo tempo."
 			for id: String in p.amuletos:
@@ -527,7 +532,7 @@ func _pausa_em(a: int) -> void:
 				_pag.itens.push_front(item("Ir ao ensaio", "Todos os poderes e chefes. A partida espera por ti.", _ensaio.bind(p.heroi), false, false, {"icone": "golpe"}))
 			_pag.itens.append(item("Sair para o início", "A partida fica guardada." if not GameState.is_training_area else "", _ao_inicio, false, false, {"icone": "sair"}))
 			return
-	_abre({"tipo": "folha", "titulo": "", "sub": sub, "texto": t, "itens": l, "volta": _retoma, "abas": true})
+	_abre({"tipo": "folha", "titulo": "", "sub": sub, "texto": t, "itens": l, "volta": _retoma, "abas": true, "uma_coluna": ABAS[_aba] == "Poderes"})
 
 
 func _muda_aba(i: int) -> void:
@@ -544,8 +549,16 @@ func _sobe_atributo(id: String) -> void:
 	_escolha = e
 
 
+## O que já está na mão acende-se e volta ao jogo; outro entra no lugar do aceso e a folha fica aberta.
 func _usa_poder(i: int) -> void:
-	jogo.partida.poder = i
+	var p := jogo.partida
+	if i not in p.mao:
+		p.empunha(i)
+		SaveManager.grava()
+		_pausa_em(1)
+		_escolha = p.mao.find(i)
+		return
+	p.poder = i
 	_retoma()
 	jogo.hud.aviso(jogo.nome_poder(i))
 

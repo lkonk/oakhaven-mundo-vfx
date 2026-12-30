@@ -123,6 +123,44 @@ def m_chuva():
         c.append(x + g)
     x = np.stack(c, 1); escreve("chuva", x / abs(x).max() * .5, 3)
 
+# ---------- Poderes: por escola, um som de lançar (sobe até ao golpe) e um de acertar ----------
+def incha(d, topo, solta=6.0): t = tt(d); return np.where(t < topo, (t / topo) ** 2, np.exp(-(t - topo) * solta)) # cresce devagar e larga
+def estalos(d, n, lo, hi, k=220): return soma(ruido(d) * 0, *[atras(passa(ruido(.03), lo, hi) * env(.03, .0008, k) * rng.uniform(.3, 1), rng.uniform(0, 1) ** 1.6 * (d - .04)) for _ in range(n)])
+def bolhas(d, n, lo, hi): return soma(ruido(d) * 0, *[atras(np.sin(2 * np.pi * np.cumsum(f * (1 + tt(.09) * 7)) / R) * env(.09, .004, 40) * rng.uniform(.2, .8), rng.uniform(0, d - .1)) for f in rng.uniform(lo, hi, n)])
+def desce(d, f0, f1, k): return np.sin(2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-tt(d) * k)) / R)
+def sopro(d, f0, f1, topo, solta=6.0): return varre(ruido(d), f0, f1) * incha(d, topo, solta)
+def vidro(d, n, lo, hi): return soma(ruido(d) * 0, *[atras(modos(.5, [f, f * 2.76, f * 5.4], [rng.uniform(7, 16), 18, 30], [.4, .25, .1]), rng.uniform(0, 1) ** 2 * (d - .5)) for f in rng.uniform(lo, hi, n)])
+LANCA = {
+    "fogo": lambda: eco(soma(sopro(1.1, 180, 1500, .28, 4), estalos(1.0, 26, 1200, 6500) * .5, tambor(48, .8, .3) * .5), .7, .25),
+    "gelo": lambda: eco(soma(vidro(1.2, 16, 1800, 5200) * .7, sopro(.8, 3800, 1600, .22, 7) * .5, estalos(.4, 14, 2500, 9000) * .6), 1.3, .4, 4, 6500),
+    "agua": lambda: eco(soma(sopro(1.2, 260, 900, .35, 3.6), bolhas(1.1, 26, 260, 900) * .5, desce(.9, 120, 62, 4) * env(.9, .05, 4) * .5), .9, .3),
+    "lua": lambda: eco(soma(vozes([69, 76], 1.0, .18, .7) * .6, vidro(1.1, 7, 1100, 2500) * .35, sopro(.8, 2200, 900, .25, 6) * .25), 1.9, .6, 2.6),
+    "vento": lambda: eco(soma(sopro(1.0, 420, 2600, .3, 5), sopro(.9, 900, 380, .42, 5) * .6), .8, .25),
+    "terra": lambda: eco(soma(passa(ruido(1.1), 60, 420) * incha(1.1, .3, 4) * 1.4, estalos(1.0, 22, 300, 1700, 90) * .9, tambor(42, .9, .4) * .6), .7, .25, 6, 1800),
+    "ouro": lambda: eco(soma(sino(294, 1.8, 2.0) * .6, *[atras(corda(n, 1.2, .8) * .4, .05 * i) for i, n in enumerate((62, 69, 74))], sopro(.6, 1200, 3600, .2, 8) * .15), 1.6, .45, 3),
+    "sombra": lambda: eco(soma(desce(1.2, 74, 41, 2.5) * incha(1.2, .3, 3.4), sopro(1.1, 1500, 240, .34, 4) * .6, passa(serra(55, 1.0, .02), 90, 700) * incha(1.0, .32, 5) * .7), 1.5, .5, 3, 1700),
+    "sangue": lambda: eco(soma(tambor(52, .5, .4), atras(tambor(47, .8, .4) * .9, .19), passa(serra(98, .9, .015), 160, 1200) * incha(.9, .24, 5) * .7), 1.0, .35, 5, 2200),
+    "ferro": lambda: eco(soma(varre(ruido(.5), 1800, 6200) * incha(.5, .2, 9) * .6, modos(1.2, [612, 1377, 2210, 3480], [4, 6, 9, 13], [.4, .4, .3, .2]) * np.minimum(tt(1.2) / .08, 1)), 1.0, .35, 5, 5200),
+    "osso": lambda: eco(soma(*[atras(modos(.16, [f, f * 2.3, f * 3.9], [34, 48, 70], [.7, .4, .2]), i * .055 + rng.uniform(0, .02)) for i, f in enumerate((420, 510, 380, 610, 470, 720))], sopro(.8, 300, 1100, .3, 6) * .35), .9, .35),
+    "vazio": lambda: eco(soma(desce(1.4, 150, 33, 2.2) * incha(1.4, .45, 3.2), (varre(ruido(.9), 500, 3000) * np.linspace(0, 1, int(R * .9)) ** 3) * .5, desce(1.2, 233, 220, 1) * incha(1.2, .4, 4) * .2), 1.7, .55, 2.6, 1500),
+    "luz": lambda: eco(soma(vozes([62, 69, 74], 1.2, .25, .8) * .6, vidro(1.0, 8, 1500, 3400) * .3, tambor(60, .6, .2) * .35), 2.0, .55, 2.4),
+    "raio": lambda: eco(soma(estalos(.5, 34, 1800, 12000, 300), passa(np.sign(np.sin(2 * np.pi * 92 * tt(.6))) * .5, 200, 5200) * incha(.6, .24, 10) * (.6 + .4 * np.sin(2 * np.pi * 31 * tt(.6)))), .8, .3, 6, 6000)}
+BATE = {
+    "fogo": lambda: eco(soma(tambor(58, .8, .9), varre(ruido(.7), 2800, 260) * env(.7, .003, 7), estalos(.8, 20, 900, 5200) * .5), .9, .35),
+    "gelo": lambda: eco(soma(passa(ruido(.1), 1500, 9000) * env(.1, .0008, 55), vidro(.9, 20, 1500, 6200) * .8, tambor(76, .4, .6) * .7), 1.0, .3, 5, 6500),
+    "agua": lambda: eco(soma(varre(ruido(.8), 2400, 320) * env(.8, .006, 6), bolhas(.8, 18, 300, 1100) * .5, tambor(50, .6, .5) * .8), .8, .3),
+    "lua": lambda: eco(soma(modos(1.1, [880, 1318, 2217, 3520], [4, 6, 9, 14], [.4, .3, .25, .15]), varre(ruido(.4), 5200, 900) * env(.4, .002, 11) * .5, tambor(66, .4, .4) * .5), 1.5, .5, 3),
+    "vento": lambda: eco(soma(varre(ruido(.5), 3200, 420) * env(.5, .004, 9), tambor(70, .4, .4) * .7), .7, .25),
+    "terra": lambda: eco(soma(tambor(44, 1.1, 1.0), estalos(1.0, 30, 180, 1500, 70), passa(ruido(.9), 50, 300) * env(.9, .004, 5)), .9, .3, 5, 1800),
+    "ouro": lambda: eco(soma(sino(220, 1.6, 2.2) * .8, tambor(64, .5, .6) * .8, passa(ruido(.12), 1500, 7000) * env(.12, .001, 40) * .4), 1.3, .4, 3.4),
+    "sombra": lambda: eco(soma(desce(.9, 130, 36, 9) * env(.9, .003, 4), varre(ruido(.6), 1500, 200) * env(.6, .004, 8) * .8, passa(serra(46, .7, .03), 80, 600) * env(.7, .01, 6) * .6), 1.4, .5, 3, 1500),
+    "sangue": lambda: eco(soma(tambor(60, .6, .8), passa(ruido(.25), 200, 1700) * env(.25, .001, 18), bolhas(.4, 10, 180, 460) * .7), .7, .25, 7, 2200),
+    "ferro": lambda: eco(soma(passa(ruido(.06), 2000, 9000) * env(.06, .0006, 80), modos(1.3, [523, 1171, 1874, 2913, 4120], [4.5, 6, 8, 12, 18], [.5, .5, .4, .3, .2]), tambor(72, .5, .7) * .8), 1.0, .3, 5, 5600),
+    "osso": lambda: eco(soma(estalos(.3, 14, 500, 3400, 110), modos(.22, [340, 790, 1430], [22, 32, 46], [.8, .5, .3]), tambor(54, .7, .6)), .8, .3),
+    "vazio": lambda: eco(soma(desce(1.3, 190, 28, 6) * env(1.3, .004, 2.8), varre(ruido(1.0), 3200, 160) * env(1.0, .02, 5) * .7), 1.8, .55, 2.4, 1500),
+    "luz": lambda: eco(soma(modos(1.2, [587, 880, 1174, 1760], [3, 4, 6, 9], [.4, .35, .25, .2]), tambor(56, .8, .7), varre(ruido(.4), 1400, 6000) * env(.4, .002, 10) * .4), 1.7, .5, 2.6),
+    "raio": lambda: eco(soma(passa(ruido(.05), 1200, 14000) * env(.05, .0004, 70) * 1.5, varre(ruido(.9), 5200, 130) * env(.9, .001, 5), estalos(.5, 18, 1500, 9000, 260) * .5, tambor(46, .9, .6) * .8), 1.4, .4, 3.4, 3000)}
+
 SONS = {
     "cura": lambda: curto("cura", eco(soma(*[atras(modos(1.4, [nota(n), nota(n) * 2.01], [3.2, 5], [.5, .15]) * np.minimum(tt(1.4) / .05, 1), i * .09) for i, n in enumerate((62, 69, 74, 77))], passa(ruido(.8), 1500, 6000) * np.sin(np.pi * tt(.8) / .8) ** 2 * .06), 1.4, .5, 4), .5),
     "passo_madeira": lambda: curto("passo_madeira", soma(modos(.18, [210, 338, 520], [30, 36, 48], [.7, .5, .3]), passa(ruido(.1), 400, 2400) * env(.1, .001, 60) * .5), .5),
@@ -141,6 +179,8 @@ SONS = {
     "arca": lambda: curto("arca", eco(soma(modos(.2, [900, 1700], [40, 50], [.4, .2]), atras(passa(serra(1, .7) * 0 + np.sign(np.sin(2 * np.pi * np.cumsum(28 + 30 * tt(.7)) / R)) * .3 + ruido(.7) * .1, 350, 1700) * np.sin(np.pi * tt(.7) / .7), .12), atras(tambor(90, .4, .5) * .7, .8)), .8, .3), .5),
     "balista": lambda: curto("balista", eco(soma(corda(33, .7, .9) * .9, tambor(80, .4, .6), atras(varre(ruido(.3), 3800, 1200) * env(.3, .01, 9) * .6, .03)), .7, .25), .7),
     "dia": m_dia, "tarde": m_tarde, "noite": m_noite, "chefe": m_chefe, "mar": m_mar, "chuva": m_chuva}
+SONS |= {"p_" + n: (lambda n=n, f=f: curto("p_" + n, f(), .6)) for n, f in LANCA.items()}
+SONS |= {"i_" + n: (lambda n=n, f=f: curto("i_" + n, f(), .75)) for n, f in BATE.items()}
 if __name__ == "__main__":
     os.makedirs(PASTA, exist_ok=True)
     for n in sys.argv[1:] or SONS: SONS[n](); print(n, os.path.getsize(PASTA + n + ".ogg") // 1024, "KB")

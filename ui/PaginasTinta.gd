@@ -414,7 +414,7 @@ func _desenha_folha() -> void:
 	var cab := 74.0 if abas else 92.0
 	var sub: String = _pag.get("sub", "")
 	var alto_texto := alto_so_texto + (16 if texto != "" else 0) + (36 if sub != "" else 0)
-	var col := 2 if l.size() > 4 and not pe else 1
+	var col := 2 if l.size() > 4 and not pe and not _pag.get("uma_coluna", false) else 1
 	var alto := 60.0
 	var alto_itens := ceilf(float(l.size()) / col) * (alto + 6)
 	var h := minf(cab + alto_texto + alto_itens + 36, margem.size.y)

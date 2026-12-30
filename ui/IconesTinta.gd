@@ -12,10 +12,13 @@ const ONDE := {
 	"obra": 24, "senhor": 25, "brasa": 26, "gelo": 27, "raio": 28, "agua": 29, "vento": 30, "sombra": 31,
 	"terra": 32, "luz": 33, "sangue": 34, "vazio": 35, "som": 36, "raiz": 37, "nevoa": 38, "lamina": 39,
 	"morte": 40, "tempo": 41, "portagem": 42, "calcada": 43, "cruz": 44, "moinho": 45, "lancas": 46, "abadia": 47,
-	"torre": 48, "breu": 49, "dentes": 50, "nau": 51, "ermida": 52, "ponte": 53, "aldeia": 54, "olho": 55,
-	"abrir": 56, "recusar": 57, "fala": 58, "fechar": 59, "visto": 60, "cadeado": 61, "seta": 62, "dia": 63,
-	"tarde": 64, "noite": 65, "som_alto": 66, "imagem": 67, "controle": 68, "sair": 69, "alabarda": 70, "lanca": 71,
-	"cajado": 72, "estrela": 73, "corvo": 74, "corrente": 75, "tufao": 76,
+	"torre": 48, "breu": 49, "dentes": 50, "nau": 51, "ermida": 52, "ponte": 53, "aldeia": 54, "centelha": 55,
+	"estilha": 56, "vaga": 57, "veu": 58, "roda": 59, "vidro": 60, "sorvedouro": 61, "cogumelo": 62, "espada": 63,
+	"espadas": 64, "sopro": 65, "malho": 66, "trompa": 67, "espelho": 68, "maos": 69, "aurora": 70, "prumo": 71,
+	"costelas": 72, "calice": 73, "cortina": 74, "muro": 75, "engrenagem": 76, "asas": 77, "serpe": 78, "fenda": 79,
+	"olho": 80, "abrir": 81, "recusar": 82, "fala": 83, "fechar": 84, "visto": 85, "cadeado": 86, "seta": 87,
+	"dia": 88, "tarde": 89, "noite": 90, "som_alto": 91, "imagem": 92, "controle": 93, "sair": 94, "alabarda": 95,
+	"lanca": 96, "cajado": 97, "estrela": 98, "corvo": 99, "corrente": 100, "tufao": 101,
 }
 
 

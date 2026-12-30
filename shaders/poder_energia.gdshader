@@ -34,10 +34,15 @@ void fragment() {
 		discard;
 	}
 	// perto da lente desfaz-se em grão: nunca tapa a luta
-	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) > smoothstep(0.7, 2.6, -VERTEX.z)) {
+	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) > smoothstep(1.4, 4.0, -VERTEX.z)) {
 		discard;
 	}
-	vec3 c = mix(cor_funda, cor_meia, smoothstep(0.24, 0.42, e));
-	c = mix(c, cor_clara, smoothstep(0.98 - claro * 0.6, 1.08 - claro * 0.6, e));
+	// fios ao comprido: escuro entre eles, luz só na crista
+	float fio = texture(ruido, UV * vec2(3.6, 0.5) + corre * t * vec2(0.3, 0.8) + semente * 1.7).b;
+	float grao = texture(ruido, UV * vec2(7.0, 1.7) + corre * t * 0.5 + semente * 2.3).r;
+	float q = e + (fio - 0.5) * 0.55 + (grao - 0.5) * 0.35;
+	vec3 c = mix(cor_funda * 0.6, cor_meia * 0.75, smoothstep(0.22, 0.72, q));
+	c = mix(c, cor_clara * 0.92, smoothstep(1.02 - claro * 0.45, 1.16 - claro * 0.4, q));
+	c *= 0.72 + 0.4 * (1.0 - f);
 	ALBEDO = c * forca * mix(1.0, 0.7 + 0.6 * tom, 0.5);
 }
