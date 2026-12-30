@@ -2,7 +2,7 @@
 import sys, os, subprocess, tempfile, wave
 import numpy as np
 R = 32000
-PASTA = "calcada/sons/"
+PASTA = "assets/sons/"
 rng = np.random.default_rng(21)
 def tt(d): return np.arange(int(R * d)) / R
 def ruido(d): return rng.standard_normal(int(R * d))

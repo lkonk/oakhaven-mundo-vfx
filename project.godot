@@ -11,8 +11,16 @@ config_version=5
 [application]
 
 config/name="A Calçada dos Afogados"
-run/main_scene="res://calcada/principal.tscn"
+run/main_scene="res://principal.tscn"
 config/features=PackedStringArray("4.3", "Mobile")
+
+[autoload]
+
+GameState="*res://autoload/GameState.gd"
+SaveManager="*res://autoload/SaveManager.gd"
+InputRouter="*res://autoload/InputRouter.gd"
+AudioBusManager="*res://autoload/AudioBusManager.gd"
+PoolManager="*res://autoload/PoolManager.gd"
 
 [display]
 

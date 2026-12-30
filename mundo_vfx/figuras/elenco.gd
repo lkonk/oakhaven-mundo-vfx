@@ -106,6 +106,11 @@ static func arma(nome: String) -> MeshInstance3D:
 	if _armas == null:
 		_armas = (load(M + "armas.glb") as PackedScene).instantiate()
 	var n := MeshInstance3D.new()
+	var nova := ProxyContract.malha(nome)
+	if nova:
+		n.mesh = nova
+		n.name = nome
+		return n
 	if nome == "alabarda":
 		n.mesh = PecasCalcada.da("alabarda")
 		n.name = nome

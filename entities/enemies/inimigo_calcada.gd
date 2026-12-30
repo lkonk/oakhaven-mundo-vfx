@@ -1,0 +1,517 @@
+class_name InimigoCalcada
+extends CharacterBody3D
+## Um inimigo. Regras aqui (vida, golpes, estados); a imagem está em Figura.
+## De dia guarda um lugar. De noite marcha pela calçada, bate no portão e leva gente da praça.
+
+enum E { RONDA, MARCHA, PERSEGUE, RODEIA, GOLPE, FERIDO, CAIDO, MORTO }
+
+var ficha: FichaInimigo
+var mestre: MestreCalcada
+var figura: Figura
+var ativo := false
+var morto := false
+var vida := 1.0
+var vida_cheia := 1.0
+var estado := E.RONDA
+var casa := Vector3.ZERO
+var furia := false
+## Marcha da noite: x da fila, e onde vai.
+var marcha := false
+var fila := 0.0
+var lugar := ""
+var sobe := 0.0 # segundos a sair da água
+var aberto := 0.0 # aparado ou sem aprumo: leva o dobro
+
+var _t := 0.0
+var _espera := 0.0
+var _alvo := Vector3.ZERO
+var _golpe := {}
+var _batidas := 0
+var _abalo := 0.0
+var _empurra := Vector3.ZERO
+var _lado := 1.0
+var _some := 0.0
+var _boia := 0.0
+var _queima := 0.0
+var _no_portao := false
+var _olho: MeshInstance3D
+var _salta_anima := 0.0
+var _preso_t := 0.0 # há quanto tempo empurra uma parede
+var _volta_t := 0.0 # segundos que ainda anda ao longo dela
+var _volta := Vector3.ZERO
+var _volta_lado := 1.0
+
+
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1 | 2 | 4
+	floor_max_angle = deg_to_rad(58)
+	floor_snap_length = 0.6
+	floor_constant_speed = true
+	var c := CapsuleShape3D.new()
+	c.radius = ficha.raio
+	c.height = ficha.altura
+	var s := CollisionShape3D.new()
+	s.shape = c
+	s.position.y = ficha.altura * 0.5
+	add_child(s)
+	figura = Figura.new()
+	figura.quem = ficha.quem
+	figura.trocas = ficha.trocas
+	add_child(figura)
+	ManchaContacto.junta(figura, ficha.raio * 1.15)
+	figura.passo.connect(func(_p: int, onde: Vector3) -> void:
+		if ficha.raio > 0.45:
+			mestre.jogo.efeitos.poeira(onde, 0.6 if not ficha.chefe else 0.4)
+			AudioBusManager.toca("passo_pesado", onde, -8.0))
+	_olho = VfxForja.peca(self, QuadMesh.new(), VfxForja.mat("clarao", {"cor": Color(1.0, 0.35, 0.2)}), Vector3(0, ficha.altura * 0.93, 0))
+	_olho.visible = false
+
+
+func nasce(onde: Vector3, olha := 0.0) -> void:
+	casa = onde
+	global_position = onde
+	rotation.y = olha
+	vida_cheia = ficha.vida * float(dificil().vida)
+	vida = vida_cheia
+	morto = false
+	ativo = true
+	furia = false
+	estado = E.RONDA
+	_t = 0.0
+	_espera = randf_range(0.5, 2.0)
+	_alvo = onde
+	marcha = false
+	lugar = ""
+	sobe = 0.0
+	aberto = 0.0
+	_queima = 0.0
+	_abalo = 0.0
+	_empurra = Vector3.ZERO
+	velocity = Vector3.ZERO
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT
+	collision_layer = 2
+	figura.solta_acao(0.0)
+	figura.desfaz(0.0)
+	figura.recorta(0.0 if mestre.jogo.partida.fase == "dia" else 0.21)
+	figura.pes.peso = 0.0 if ficha.flutua else 1.0
+	figura.chao = mestre.jogo.chao_em(self)
+	figura.pes.chao = figura.chao
+	if figura.capa:
+		figura.capa.visible = true
+		figura.capa.arruma()
+
+
+func recolhe() -> void:
+	ativo = false
+	morto = false
+	visible = false
+	collision_layer = 0
+	process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func a_atacar() -> bool:
+	return estado == E.GOLPE
+
+
+func marchar(x: float) -> void:
+	marcha = true
+	fila = x
+	estado = E.MARCHA
+	sobe = 1.4
+	figura.position.y = -1.9
+	_espera = 1.5
+
+
+func dificil() -> Dictionary:
+	return DadosCalcada.DIFICULDADES[mestre.jogo.partida.dificuldade]
+
+
+func _ate_heroi() -> Vector3:
+	return (mestre.jogo.heroi.global_position - global_position) * Vector3(1, 0, 1)
+
+
+## Chamado pelo mestre algumas vezes por segundo.
+func decide() -> void:
+	if morto or sobe > 0.0 or estado in [E.GOLPE, E.FERIDO, E.CAIDO]:
+		return
+	var h := mestre.jogo.heroi
+	var d := _ate_heroi().length()
+	if estado == E.MARCHA:
+		if d < (ficha.vista * 0.55 if not ficha.chefe else ficha.vista) and not h.morto:
+			estado = E.PERSEGUE
+		elif ficha.quem == "sineiro" and _espera <= 0.0:
+			var f := mestre.jogo.fogo_perto(global_position, 5.0)
+			if f:
+				_sopra(f)
+		elif _no_portao and _espera <= 0.0 and not ficha.golpes.is_empty():
+			_ataca(ficha.golpes[0])
+		return
+	if estado == E.RONDA:
+		if d < ficha.vista and not h.morto:
+			estado = E.PERSEGUE
+			AudioBusManager.toca("rosna_" + ficha.quem, global_position)
+			if ficha.chefe:
+				mestre.chefe_mudou.emit(self)
+			for i in mestre.todos: # chama os vizinhos
+				if i.ativo and i.estado == E.RONDA and not i.ficha.chefe and i.global_position.distance_to(global_position) < 9.0:
+					i.estado = E.PERSEGUE
+		return
+	if marcha and (h.morto or d > ficha.vista * 1.3):
+		estado = E.MARCHA
+		return
+	if h.morto or d > ficha.vista * 2.2 or (not marcha and global_position.distance_to(casa) > 55.0):
+		estado = E.RONDA
+		_alvo = casa
+		return
+	if _espera <= 0.0 and d < _alcance_max():
+		var g := _escolhe(d)
+		if not g.is_empty() and mestre.pede_vez(self, float(g.bate[0]) / _ritmo_de(g)):
+			_ataca(g)
+			return
+	estado = E.RODEIA if d < ficha.alcance * 1.9 else E.PERSEGUE
+
+
+func _alcance_max() -> float:
+	var m := 0.0
+	for g in ficha.golpes:
+		m = maxf(m, float(g.alc) + float(g.passo) * 0.8)
+	return m
+
+
+func _escolhe(d: float) -> Dictionary:
+	var l: Array[Dictionary] = []
+	for g in ficha.golpes:
+		if g.get("furia", false) and not furia:
+			continue
+		if g.get("longe", false) != (d > ficha.alcance * 1.6) and not g.get("projetil", false):
+			continue
+		if d < float(g.alc) + float(g.passo) * 0.7:
+			l.append(g)
+	return l.pick_random() if not l.is_empty() else {}
+
+
+func _ataca(g: Dictionary) -> void:
+	estado = E.GOLPE
+	_golpe = g
+	_batidas = 0
+	_t = 0.0
+	figura.faz(g.a, {"ritmo": _ritmo(), "entra": 0.14, "sai": 0.3})
+	AudioBusManager.toca("aviso" if not ficha.flutua else "sussurro", global_position, -4.0)
+	_olho.visible = true
+
+
+func _ritmo() -> float:
+	return _ritmo_de(_golpe)
+
+
+## Por mais depressa que bata, há sempre o tempo mínimo para ler o aviso.
+func _ritmo_de(g: Dictionary) -> float:
+	return minf(float(g.ritmo) * (1.18 if furia else 1.0), float(g.bate[0]) / MestreCalcada.LEITURA)
+
+
+func leva(dano: float, de: Vector3, forca := 3.0) -> void:
+	if morto or not ativo:
+		return
+	if aberto > 0.0:
+		dano *= 1.8
+	vida -= dano
+	mestre.levou.emit(self, dano)
+	figura.acende(1.0)
+	var fora := (global_position - de) * Vector3(1, 0, 1)
+	var peito := global_position + Vector3(0, ficha.altura * 0.62, 0)
+	mestre.jogo.efeitos.golpe(peito, -fora.normalized(), ficha.materia)
+	mestre.jogo.hud.numero(peito + Vector3(0, 0.5, 0), dano)
+	AudioBusManager.toca("carne" if ficha.materia == "carne" else "metal" if ficha.materia == "metal" else "alma", peito)
+	_empurra = fora.normalized() * forca * (14.0 / (14.0 + ficha.firmeza)) * 1.6
+	if estado in [E.RONDA, E.MARCHA]:
+		estado = E.PERSEGUE
+		if ficha.chefe:
+			mestre.chefe_mudou.emit(self)
+	if vida <= 0.0:
+		_morre()
+		return
+	if ficha.chefe and not furia and vida < vida_cheia * 0.5:
+		furia = true
+		_abalo = 0.0
+		figura.faz("chamar", {"ritmo": 1.6, "sai": 0.3})
+		estado = E.FERIDO
+		_t = 0.0
+		_espera = 1.3
+		mestre.jogo.efeitos.anel(global_position, Color(0.3, 0.8, 1.0), 7.0)
+		mestre.jogo.camara.treme(0.7)
+		AudioBusManager.toca("rosna_" + ficha.quem, global_position, 4.0)
+		return
+	_abalo += dano
+	if _abalo >= ficha.firmeza:
+		_abalo = 0.0
+		aberto = 1.1
+		_olho.visible = false
+		_t = 0.0
+		if dano > vida_cheia * 0.3 and not ficha.chefe and not ficha.flutua:
+			estado = E.CAIDO
+			figura.faz("derrubado", {"entra": 0.06, "fixa": true})
+		else:
+			estado = E.FERIDO
+			figura.faz(["ferido", "ferido_b"].pick_random(), {"entra": 0.05, "ritmo": 0.75})
+			_espera = 0.45
+
+
+func _morre() -> void:
+	morto = true
+	estado = E.MORTO
+	_t = 0.0
+	_olho.visible = false
+	collision_layer = 0
+	figura.faz("morte", {"entra": 0.08, "fixa": true, "ritmo": 1.15})
+	AudioBusManager.toca("morte_" + ficha.quem, global_position)
+	mestre.morreu.emit(self)
+	if ficha.chefe:
+		mestre.chefe_mudou.emit(null)
+
+
+func _physics_process(delta: float) -> void:
+	if not ativo:
+		return
+	_t += delta
+	_espera = maxf(_espera - delta, 0.0)
+	aberto = maxf(aberto - delta, 0.0)
+	if sobe > 0.0 and not morto:
+		sobe -= delta
+		figura.position.y = -1.9 * clampf(sobe / 1.4, 0.0, 1.0)
+		rotation.y = lerp_angle(rotation.y, 0.0, delta * 3.0)
+		_anima(delta, global_position.distance_to(mestre.jogo.heroi.global_position))
+		return
+	var lume := _ve_lume(delta)
+	if morto and estado != E.MORTO:
+		return
+	_abalo = maxf(_abalo - delta * ficha.firmeza * 0.25, 0.0)
+	var h := mestre.jogo.heroi
+	var longe := global_position.distance_to(h.global_position)
+	var vai := Vector3.ZERO
+	var olha := Vector3.ZERO
+	match estado:
+		E.MARCHA:
+			var alvo := mestre.jogo.passo_da_marcha(self)
+			if not ativo: # chegou à praça e levou alguém
+				return
+			var d := (alvo - global_position) * Vector3(1, 0, 1)
+			olha = d
+			if d.length() > 0.5:
+				vai = d.normalized() * ficha.velocidade * 0.62
+		E.RONDA:
+			var d := (_alvo - global_position) * Vector3(1, 0, 1)
+			if d.length() < 0.6 or _t > 9.0:
+				if _espera <= 0.0:
+					_alvo = casa + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))
+					_espera = randf_range(2.0, 5.0)
+					_t = 0.0
+			elif _espera <= 0.0 or d.length() > 7.0:
+				vai = d.normalized() * ficha.andar
+				olha = d
+		E.PERSEGUE:
+			olha = _ate_heroi()
+			if olha.length() > ficha.alcance * 0.85:
+				vai = olha.normalized() * ficha.velocidade
+		E.RODEIA:
+			olha = _ate_heroi()
+			var dir := olha.normalized()
+			var falta := olha.length() - ficha.alcance * (1.15 if _espera <= 0.0 else 1.5)
+			if _t > 2.2:
+				_t = 0.0
+				_lado = -_lado if randf() < 0.6 else _lado
+			vai = (dir * clampf(falta, -1.0, 1.0) + Vector3(-dir.z, 0, dir.x) * _lado * 0.75).limit_length(1.0) * ficha.andar * 1.35
+		E.GOLPE:
+			_quadro_golpe(delta, h)
+			olha = _ate_heroi() if _batidas == 0 or _golpe.get("furia", false) else Vector3.ZERO
+			var c := _t * _ritmo()
+			var b: float = _golpe.bate[mini(_batidas, _golpe.bate.size() - 1)]
+			if c > b - 0.28 and c < b + 0.02 and _ate_heroi().length() > ficha.raio + 1.0:
+				vai = -global_basis.z * float(_golpe.passo) / 0.3 * _ritmo() / _golpe.bate.size()
+		E.FERIDO:
+			if _t > (0.42 if not ficha.chefe else 1.3 if furia and _espera > 0.0 else 0.5):
+				estado = E.RODEIA
+		E.CAIDO:
+			if _t > 1.5 and figura.acao == "":
+				figura.faz("levantar", {"entra": 0.2, "ritmo": 1.2})
+				_t = -1.2
+			elif _t > -0.05 and _t < 0.1 and figura.acao == "levantar":
+				estado = E.RODEIA
+		E.MORTO:
+			if _t > 2.3:
+				_some = (_t - 2.3) / 1.6
+				figura.desfaz(clampf(_some, 0.001, 1.0))
+				if _some >= 1.0:
+					recolhe()
+					return
+	if olha.length() > 0.1:
+		var alvo := atan2(-olha.x, -olha.z)
+		rotation.y = lerp_angle(rotation.y, alvo, 1.0 - exp(-(4.0 if estado == E.GOLPE else 8.0) * delta))
+	_empurra = _empurra.lerp(Vector3.ZERO, 1.0 - exp(-6.0 * delta))
+	var acel := 1.0 - exp(-10.0 * delta)
+	vai = _contorna(vai, delta) * lume
+	velocity.x = lerpf(velocity.x, vai.x + _empurra.x, acel)
+	velocity.z = lerpf(velocity.z, vai.z + _empurra.z, acel)
+	velocity.y = velocity.y - 22.0 * delta if not is_on_floor() else -1.0
+	if longe < 55.0 and mestre.jogo.mundo.blocos.firme(global_position, 4.0):
+		move_and_slide()
+	elif estado != E.MORTO:
+		# longe do herói não há colisões: anda pela altura do mapa
+		global_position += Vector3(velocity.x, 0, velocity.z) * delta
+		global_position.y = mestre.jogo.mundo.altura(global_position.x, global_position.z)
+	var m := mestre.jogo.mundo.altura(global_position.x, global_position.z)
+	if global_position.y < m - 1.5:
+		global_position.y = m + 0.2
+	if ficha.flutua:
+		_boia += delta
+		figura.position.y = 0.32 + 0.09 * sin(_boia * 1.9) - (0.3 if morto else 0.0) * minf(_t, 1.0)
+	_anima(delta, longe)
+
+
+## Parede no caminho: segue-a por um instante. Se por ali não der, tenta o outro lado.
+func _contorna(vai: Vector3, delta: float) -> Vector3:
+	var v := vai.length()
+	if v < 0.6 or estado == E.GOLPE:
+		_preso_t = 0.0
+		return vai
+	if _volta_t > 0.0:
+		_volta_t -= delta
+		return _volta * v
+	var anda := (get_real_velocity() * Vector3(1, 0, 1)).dot(vai / v)
+	_preso_t = _preso_t + delta if is_on_wall() and anda < v * 0.4 else 0.0
+	if _preso_t > 0.3:
+		_preso_t = 0.0
+		var n := (get_wall_normal() * Vector3(1, 0, 1)).normalized()
+		_volta = (Vector3(-n.z, 0, n.x) * _volta_lado + n * 0.2).normalized()
+		_volta_t = randf_range(0.8, 1.5)
+		if randf() < 0.4:
+			_volta_lado = -_volta_lado
+		return _volta * v
+	return vai
+
+
+func _quadro_golpe(_d: float, h: HeroiCalcada) -> void:
+	var c := _t * _ritmo()
+	var b: Array = _golpe.bate
+	if _batidas < b.size():
+		var falta := (float(b[_batidas]) - c) / _ritmo()
+		_olho.visible = falta < 0.42 and falta > 0.05
+		_olho.scale = Vector3.ONE * (0.9 if ficha.raio < 0.45 else 1.5) * clampf(1.0 - absf(falta - 0.22) * 4.0, 0.05, 1.0)
+		if c >= float(b[_batidas]):
+			_batidas += 1
+			if marcha and _no_portao and _ate_heroi().length() > float(_golpe.alc) + 0.6:
+				mestre.jogo.bate_portao(ficha.dano * float(_golpe.forca), self)
+			else:
+				_bate(h)
+	elif c > float(_golpe.fim):
+		_olho.visible = false
+		if _golpe.has("segue") and _ate_heroi().length() < 4.6 and (furia or randf() < 0.65):
+			_ataca(ficha.golpes[int(_golpe.segue)])
+			return
+		_espera = randf_range(ficha.espera.x, ficha.espera.y) * (0.6 if furia else 1.0)
+		estado = E.RODEIA if not marcha or _ate_heroi().length() < ficha.vista * 0.55 else E.MARCHA
+		_t = 0.0
+
+
+func _bate(h: HeroiCalcada) -> void:
+	var j := mestre.jogo
+	if _golpe.has("chama"):
+		for i in int(_golpe.get("quantos", 2)):
+			var a := randf() * TAU
+			var p := global_position + Vector3(cos(a), 0, sin(a)) * 3.5
+			p.y = j.mundo.altura(p.x, p.z) + 0.1
+			var n := mestre.solta(_golpe.chama, p, rotation.y)
+			if n:
+				n.marcha = marcha
+				n.casa = casa
+				n.estado = E.PERSEGUE
+				n.sobe = 1.0
+		j.efeitos.anel(global_position, Color(0.3, 0.9, 0.8), 5.0)
+		AudioBusManager.toca("canto", global_position, 2.0)
+		if _golpe.has("apaga"):
+			var f := j.fogo_perto(global_position, 60.0)
+			if f:
+				j.apaga_fogo(f)
+		return
+	if _golpe.has("onda"):
+		j.solta_onda(global_position, float(_golpe.onda), ficha.dano * float(_golpe.forca), self)
+		return
+	if _golpe.get("projetil", false):
+		figura.faz("magia_solta", {"entra": 0.05, "sai": 0.3})
+		var de := figura.osso("hand_l") + Vector3(0, 0.1, 0)
+		for i in int(_golpe.get("tiros", 1)):
+			var lado := (float(i) - (float(_golpe.get("tiros", 1)) - 1.0) * 0.5) * 0.8
+			j.atira(de + global_basis.x * lado, h, ficha.dano, "alma", -global_basis.z)
+		return
+	AudioBusManager.toca("corta", global_position, 0.0 if ficha.raio < 0.45 else 3.0)
+	var frente := -global_basis.z
+	if _golpe.get("chao", false):
+		var p := global_position + frente * float(_golpe.alc) * 0.7
+		j.efeitos.pancada(j.no_chao(p), 1.6)
+		j.camara.treme(0.55 if longe_de(h) < 9.0 else 0.2)
+		AudioBusManager.toca("pancada", p)
+	var d := _ate_heroi()
+	if d.length() < float(_golpe.alc) and absf(h.global_position.y - global_position.y) < 2.0 and rad_to_deg(d.angle_to(frente)) < float(_golpe.arco) * 0.5:
+		h.leva(ficha.dano * float(_golpe.forca), global_position, ficha.raio > 0.45, self)
+
+
+func longe_de(n: Node3D) -> float:
+	return global_position.distance_to(n.global_position)
+
+
+## O herói aparou no momento certo.
+func aparado() -> void:
+	_olho.visible = false
+	_t = 0.0
+	estado = E.FERIDO
+	_espera = 1.1
+	_abalo = 0.0
+	aberto = 1.4
+	figura.faz("ferido_b", {"entra": 0.04, "ritmo": 0.4})
+
+
+## Longe da câmara a animação avança menos vezes.
+func _anima(delta: float, longe: float) -> void:
+	figura.anda(Vector2(velocity.x, velocity.z).length() if estado != E.GOLPE else 0.0)
+	_salta_anima += delta
+	if longe > 55.0:
+		return
+	if longe > 26.0 and _salta_anima < 0.05:
+		return
+	figura.pes.active = longe < 18.0 and not ficha.flutua and not morto
+	figura.anima(_salta_anima)
+	_salta_anima = 0.0
+
+
+## Perto de um fogo aceso a marcha perde a pressa e a pele arde, até certo ponto.
+func _ve_lume(delta: float) -> float:
+	if not marcha or morto or ficha.chefe:
+		return 1.0
+	var f := mestre.jogo.fogo_perto(global_position, 11.0)
+	if f == null:
+		return 1.0
+	_queima += delta
+	if _queima > 1.0 and ficha.quem != "sineiro":
+		_queima = 0.0
+		# o fogo enfraquece, não mata: com azeite, morde mais fundo
+		var azeite := mestre.jogo.partida.obra("azeite")
+		if vida > vida_cheia * (0.65 - 0.15 * azeite):
+			vida -= 2.0 + 2.0 * azeite
+			figura.acende(0.35)
+	return 0.62
+
+
+## O Sineiro toca e o fogo encolhe. Três toques apagam-no.
+func _sopra(f: FogoCalcada) -> void:
+	_espera = 2.4
+	figura.faz("chamar", {"ritmo": 1.3})
+	AudioBusManager.toca("badalada", global_position, -2.0)
+	mestre.jogo.efeitos.anel(global_position, Color(0.95, 0.85, 0.4), 5.0)
+	f.folga -= 0.34 / (1.0 + mestre.jogo.partida.obra("azeite"))
+	if f.folga <= 0.0:
+		mestre.jogo.apaga_fogo(f)
+
+
+func chegou_ao_portao(sim: bool) -> void:
+	_no_portao = sim

@@ -46,13 +46,18 @@ var _pe_alto: Array[bool] = [false, false]
 
 func _ready() -> void:
 	var d: Dictionary = Elenco.LISTA[quem]
-	var m: Node3D = (load(Elenco.M + d.modelo + ".glb") as PackedScene).instantiate()
+	var novo := ProxyContract.corpo(quem)
+	var m: Node3D = (novo if novo else load(Elenco.M + d.modelo + ".glb") as PackedScene).instantiate()
 	add_child(m)
 	m.rotation.y = PI # o modelo olha para +Z; o jogo usa -Z como frente
 	scale = Vector3.ONE * float(d.get("escala", 1.0))
 	esqueleto = m.find_children("*", "Skeleton3D", true, false)[0]
 	esqueleto.motion_scale = esqueleto.get_bone_rest(esqueleto.find_bone("pelvis")).origin.length() / ANCA
-	malhas = Elenco.veste(m, quem)
+	if novo: # um modelo trazido de fora traz as suas matérias
+		malhas.assign(m.find_children("*", "MeshInstance3D", true, false))
+	else:
+		malhas = Elenco.veste(m, quem)
+	ProxyContract.veste_corpo(self, esqueleto)
 	for mi in malhas:
 		mi.custom_aabb = AABB(Vector3(-1.4, -0.6, -1.4), Vector3(2.8, 3.2, 2.8))
 	_monta_arvore(m)
@@ -78,6 +83,14 @@ func empunha(nome: String) -> void:
 	malhas.append(arma)
 	mao.add_child(arma)
 	arma.transform = pega(nome)
+	ProxyContract.marca(arma, ProxyContract.CHAO)
+	ProxyContract.marca(arma, ProxyContract.BOCA, Vector3(0, arma.get_aabb().end.y, 0))
+
+
+## De onde sai um feitiço: a ponta da arma ou, sem ela, a palma direita.
+func boca() -> Vector3:
+	var b := ProxyContract.acha(arma if arma else self, ProxyContract.BOCA if arma else ProxyContract.MAO_D)
+	return b.global_position if b else osso("hand_r")
 
 
 ## Encaixe da arma na palma direita.
