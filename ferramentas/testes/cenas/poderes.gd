@@ -13,7 +13,7 @@ func monta(n := 4, dist := 7.0):
 		if i: i.vida = 100000.0; l.append(i); i.sobe = 0.0
 	return l
 func corre():
-	var a := r.args()
+	var a: PackedStringArray = r.args()
 	var perfil := int(a[3]) if a.size() > 3 else 3
 	var hora: String = a[4] if a.size() > 4 else "tarde"
 	OpcoesCalcada.auto = false; OpcoesCalcada.perfil = perfil
@@ -24,7 +24,7 @@ func corre():
 	j.aplica_opcoes()
 	j.mundo.atmosfera.muda({"dia":0,"tarde":1,"noite":2}[hora], 0.0)
 	var onde := Vector3(0,0,205)
-	if a.size() > 6: var s := a[6].split(","); onde = Vector3(float(s[0]),0,float(s[1]))
+	if a.size() > 6: var s: PackedStringArray = a[6].split(","); onde = Vector3(float(s[0]),0,float(s[1]))
 	await j.muda_para(onde, float(a[7]) if a.size() > 7 else 0.0)
 	j.hud.esquece()
 	await r.seg(0.5)

@@ -17,6 +17,7 @@ func acha(nome):
 	for a in j.painel._alvos:
 		if a[1] is int and String(j.painel._pag.itens[a[1]].nome).begins_with(nome): return a[0].get_center()
 		if a[1] is Callable:
+			if a[1].get_method() == &"_faz" and String(j.painel._pag.itens[int(a[1].get_bound_arguments()[0])].nome).begins_with(nome): return a[0].get_center()
 			for q in j.painel._pag.itens:
 				if String(q.nome).begins_with(nome) and q.faz == a[1]: return a[0].get_center()
 	return Vector2.INF
