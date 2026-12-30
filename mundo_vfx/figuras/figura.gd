@@ -230,6 +230,18 @@ func desfaz(k: float) -> void:
 		capa.visible = k < 0.15
 
 
+var _tinta := Color(0, 0, 0, 0)
+
+
+## Cobre a figura com a cor de um mal (gelo, fogo, veneno). Alfa 0 limpa.
+func tinge(cor: Color) -> void:
+	if cor.is_equal_approx(_tinta):
+		return
+	_tinta = cor
+	for mi in malhas:
+		mi.set_instance_shader_parameter("mal", cor)
+
+
 ## Luz na silhueta, para se ler a figura de noite.
 func recorta(k: float) -> void:
 	for mi in malhas:

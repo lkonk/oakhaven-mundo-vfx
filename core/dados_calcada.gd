@@ -65,16 +65,6 @@ const ATRIBUTOS: Array[Dictionary] = [
 	{"id": "fe", "icone": "luz", "nome": "Fé", "frase": "+8% de dano dos poderes"},
 ]
 
-## Dano de cada batida, descanso (s) e gemas de fulgor, pela ordem do lançador de VFX.
-const PODERES: Array[Dictionary] = [
-	{"icone": "brasa", "dano": 80.0, "descanso": 4.0, "gemas": 1, "nivel": 1}, {"icone": "gelo", "dano": 78.0, "descanso": 5.0, "gemas": 1, "nivel": 3},
-	{"icone": "vazio", "dano": 48.0, "descanso": 7.0, "gemas": 2}, {"icone": "raio", "dano": 34.0, "descanso": 6.0, "gemas": 2, "nivel": 8},
-	{"icone": "noite", "dano": 66.0, "descanso": 4.0, "gemas": 1, "nivel": 5}, {"icone": "agua", "dano": 42.0, "descanso": 6.0, "gemas": 2},
-	{"icone": "luz", "dano": 26.0, "descanso": 5.0, "gemas": 1, "nivel": 7}, {"icone": "raiz", "dano": 48.0, "descanso": 6.0, "gemas": 2},
-	{"icone": "estrela", "dano": 42.0, "descanso": 9.0, "gemas": 3}, {"icone": "corvo", "dano": 9.0, "descanso": 5.0, "gemas": 1, "nivel": 10},
-	{"icone": "corrente", "dano": 45.0, "descanso": 6.0, "gemas": 2}, {"icone": "tufao", "dano": 14.0, "descanso": 8.0, "gemas": 3},
-]
-
 const AMULETOS := {
 	"dente": {"nome": "Dente do Círculo", "frase": "Aparar devolve 12 de vida."},
 	"sal": {"nome": "Bolsa de Sal", "frase": "Menos 20% de dano dos afogados."},

@@ -117,7 +117,7 @@ func _ensaio(id: String) -> void:
 	var p := Partida.new()
 	p.heroi = id
 	p.turfa = 99
-	p.poderes = range(DadosCalcada.PODERES.size())
+	p.poderes = range(PowersRegistry.TOTAL)
 	p.amuletos = DadosCalcada.AMULETOS.keys()
 	p.fogueiras = LugaresCalcada.LISTA.filter(func(l: Dictionary) -> bool: return l.has("fogueira")).map(func(l: Dictionary) -> String: return l.id)
 	_deixa_a_cena()
@@ -497,8 +497,8 @@ func _pausa_em(a: int) -> void:
 				l.append(item(q.nome, q.frase, _sobe_atributo.bind(q.id), false, p.pontos <= 0, {"icone": q.icone, "valor": str(int(p.atributos[q.id]))}))
 		"Poderes":
 			sub = "Um losango azul é uma gema de fulgor. Enche-se ao lutar."
-			for i in DadosCalcada.PODERES.size():
-				var q := DadosCalcada.PODERES[i]
+			for i in PowersRegistry.TOTAL:
+				var q := PowersRegistry.LISTA[i]
 				var tem: bool = i in p.poderes
 				l.append(item(jogo.nome_poder(i) if tem else "?", "%d gema%s" % [int(q.gemas), "" if int(q.gemas) == 1 else "s"] if tem else "Nível %d" % int(q.nivel) if q.has("nivel") else "Numa arca, longe daqui", _usa_poder.bind(i), i == p.poder, not tem, {"icone": q.icone if tem else "cadeado"}))
 		"Amuletos":

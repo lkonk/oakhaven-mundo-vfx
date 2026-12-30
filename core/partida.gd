@@ -4,11 +4,12 @@ extends RefCounted
 ## Quem a guarda em disco é o SaveManager; quem sabe se é ensaio é o GameState.
 
 signal mudou(o_que: String)
+signal aprendeu(i: int)
 signal subiu_nivel(n: int)
 
 const VERSAO := 1
 ## Campos guardados. Um campo novo com valor por omissão não estraga partidas antigas.
-const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos"]
+const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos"]
 
 var heroi := "brites"
 var dificuldade := 1
@@ -24,7 +25,9 @@ var xp := 0
 var pontos := 0
 var atributos := {"vigor": 0, "folego": 0, "forca": 0, "fe": 0}
 var arma := 0
-var poderes: Array = [0]
+var poderes: Array = [0, 12, 15, 19]
+## Os quatro que se trocam em luta, sem abrir o menu.
+var mao: Array = [0, 12, 15, 19]
 var poder := 0
 var amuletos: Array = []
 var postos: Array = []
@@ -114,10 +117,8 @@ func ganha(o_que: String, n: int) -> void:
 			var agora := nivel()
 			if agora > antes:
 				pontos += agora - antes
-				for i in DadosCalcada.PODERES.size():
-					if int(DadosCalcada.PODERES[i].get("nivel", 99)) <= agora and i not in poderes:
-						poderes.append(i)
 				subiu_nivel.emit(agora)
+				aprende_de("nivel", agora)
 	mudou.emit(o_que)
 
 
@@ -125,14 +126,62 @@ func aprende(i: int) -> bool:
 	if i in poderes:
 		return false
 	poderes.append(i)
+	if mao.size() < PowersRegistry.NA_MAO:
+		mao.append(i)
 	mudou.emit("poderes")
+	aprendeu.emit(i)
 	return true
+
+
+## Aprende tudo o que esta via já dá: aprende_de("fogueira", "nau"), aprende_de("folha", 5).
+func aprende_de(via: String, qual: Variant) -> Array[int]:
+	var l: Array[int] = []
+	for i in PowersRegistry.aprende_de(via, qual):
+		if aprende(i):
+			l.append(i)
+	return l
+
+
+## Põe um poder na mão, no lugar do que está em uso. Se já lá está, só passa a ser o de uso.
+func empunha(i: int) -> void:
+	if i not in poderes:
+		return
+	if i not in mao:
+		if mao.size() < PowersRegistry.NA_MAO:
+			mao.append(i)
+		else:
+			mao[maxi(mao.find(poder), 0)] = i
+	poder = i
+	mudou.emit("poderes")
+
+
+## Partidas de antes dos 43 poderes: dá o que já deviam ter e arruma a mão.
+func acerta_poderes() -> void:
+	for i in PowersRegistry.LISTA.size():
+		var v: Variant = PowersRegistry.LISTA[i].vem
+		var tem_ja := false
+		if v is String:
+			tem_ja = v == "inicio"
+		else:
+			match v[0]:
+				"nivel": tem_ja = nivel() >= int(v[1])
+				"folha": tem_ja = folhas.size() >= int(v[1])
+				"fogueira": tem_ja = v[1] in fogueiras
+				"senhor": tem_ja = v[1] in badalos
+		if tem_ja and i not in poderes:
+			poderes.append(i)
+	mao = mao.filter(func(i: int) -> bool: return i in poderes)
+	for i: int in poderes:
+		if mao.size() < PowersRegistry.NA_MAO and i not in mao:
+			mao.append(i)
+	if poder not in mao:
+		poder = mao[0]
 
 
 ## Um poder que ainda não se tem, dos que só vêm das arcas.
 func poder_novo() -> int:
-	for i in DadosCalcada.PODERES.size():
-		if not DadosCalcada.PODERES[i].has("nivel") and i not in poderes:
+	for i in PowersRegistry.aprende_de("arca", null):
+		if i not in poderes:
 			return i
 	return -1
 
@@ -182,6 +231,7 @@ static func de_dicionario(d: Dictionary) -> Partida:
 	for c in CAMPOS:
 		if d.has(c):
 			p._poe(c, d[c])
+	p.acerta_poderes()
 	return p
 
 

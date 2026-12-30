@@ -16,15 +16,15 @@ var mestre: MestreCalcada
 var efeitos: EfeitosCalcada
 var camara: CamaraCalcada
 var vfx: VfxLancador
+var impacto: HitstopController
+var magia: MagiaCalcada
 var vigilia: VigiliaCalcada
 var moradores: Array[MoradorCalcada] = []
 ## O tempo anda (não há menu, carga nem conversa por cima).
 var a_correr := false
 var pronto := false
 
-var _descanso := 0.0
 var _tiros: Array[ProjetilCalcada] = []
-var _pausa := 0
 var _lento := 0.0
 var _colheitas: Array[Node3D] = []
 var _viajantes: Array[MoradorCalcada] = []
@@ -51,6 +51,8 @@ func _ready() -> void:
 	_tamanho()
 	painel.carrega("A desenhar o mapa…", 0.02)
 	await _quadros(3)
+	impacto = HitstopController.new()
+	add_child(impacto)
 	mundo = MundoCalcada.new()
 	add_child(mundo)
 	mundo.andou.connect(func(q: float) -> void: painel.carrega("A assentar as pedras…", q * 0.55))
@@ -67,6 +69,9 @@ func _ready() -> void:
 	add_child(heroi)
 	heroi.prepara(self)
 	heroi.veste("brites")
+	magia = MagiaCalcada.new()
+	add_child(magia)
+	magia.prepara(self)
 	vigilia = VigiliaCalcada.new()
 	add_child(vigilia)
 	vigilia.prepara(self)
@@ -78,7 +83,7 @@ func _ready() -> void:
 	mestre.morreu.connect(_morreu)
 	aplica_opcoes()
 	painel.carrega("A chamar a gente da Portagem…", 0.62)
-	for i in 9:
+	for i in 14:
 		var t := ProjetilCalcada.new()
 		add_child(t)
 		t.prepara(self)
@@ -94,12 +99,15 @@ func _ready() -> void:
 	painel.carrega("A acordar os afogados…", 0.72)
 	await mestre.enche()
 	vfx = LANCADOR.instantiate()
+	vfx.peso = PowersRegistry.PESO_CENA
+	vfx.fabrica = func(_i: int) -> VfxPoder: return VfxRig3D.new()
 	add_child(vfx)
 	vfx.altura_do_chao = func(x: float, z: float) -> float: return maxf(mundo.altura(x, z), MapaRelevo.NIVEL_AGUA)
 	painel.carrega("A acender os poderes…", 0.92)
 	poe_heroi(Vector3(ALTAR.x, 0, ALTAR.y), 0.0)
 	await _quadros(2)
 	await vfx.aquece()
+	await VfxRig3D.aquece(vfx)
 	vfx.impacto.connect(_ao_impacto)
 	vfx.abalo.connect(camara.treme)
 	pronto = true
@@ -135,7 +143,7 @@ func aplica_opcoes() -> void:
 	mundo.blocos.muda_relva(f.densidade, f.relva)
 	ManchaContacto.muda(get_tree(), int(f.sombra) == 0)
 	camara.sensivel = OpcoesCalcada.sensivel
-	camara.tremor_ligado = OpcoesCalcada.tremor
+	impacto.com_tremor = OpcoesCalcada.tremor
 	hud.comandos.arruma()
 	AudioBusManager.ajusta()
 
@@ -169,6 +177,7 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 	await hud.cobre(true)
 	painel.fecha()
 	mestre.recolhe_tudo()
+	magia.limpa()
 	_lugares_vivos.clear()
 	_tira_viajantes()
 	troca.call()
@@ -180,6 +189,8 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 	p.mudou.connect(func(o: String) -> void:
 		if o in ["xp", "amuletos", "poderes"]:
 			heroi.mede())
+	p.aprendeu.connect(func(i: int) -> void:
+		hud.titulo(nome_poder(i), PowersRegistry.de(i).frase + ("" if i in p.mao else " Põe-no na mão em Menu, Poderes.")))
 	p.subiu_nivel.connect(func(n: int) -> void:
 		AudioBusManager.diz("nivel")
 		hud.titulo("Nível %d" % n, "Um ponto para gastar no Menu, em Herói."))
@@ -317,7 +328,7 @@ func _acao(nome: String, desce: bool) -> void:
 
 
 func _troca(d: int) -> void:
-	var l: Array = partida.poderes
+	var l: Array = partida.mao
 	partida.poder = l[posmod(l.find(partida.poder) + d, l.size())]
 	hud.aviso(nome_poder(partida.poder))
 	AudioBusManager.diz("toque")
@@ -337,7 +348,6 @@ func _mira() -> void:
 func _process(delta: float) -> void:
 	if not pronto:
 		return
-	_descanso = maxf(_descanso - delta, 0.0)
 	mundo.segue(heroi.global_position, camara.lente.global_position, delta)
 	_ve_fluidez(delta)
 	_quadro_ondas(delta)
@@ -485,10 +495,12 @@ func _morreu(i: InimigoCalcada) -> void:
 func _caiu_senhor(i: InimigoCalcada) -> void:
 	AudioBusManager.musica("noite" if partida.fase == "noite" else "dia")
 	if i.ficha.quem == "cantora":
+		partida.aprende_de("senhor", "cantora")
 		hud.titulo("Ausenda calou-se", "O mar ficou à escuta.")
 		return
 	if i.ficha.quem not in partida.badalos:
 		partida.badalos.append(i.ficha.quem)
+		partida.aprende_de("senhor", i.ficha.quem)
 	AudioBusManager.diz("badalada", 3.0)
 	partida.ganha("moedas", 60)
 	partida.ganha("ferro", 5)
@@ -503,7 +515,7 @@ func usavel() -> Dictionary:
 
 
 func _procura_usavel() -> Dictionary:
-	if heroi.estado != HeroiCalcada.E.LIVRE:
+	if not heroi.fsm.livre():
 		return {}
 	var h := heroi.global_position
 	# as funções anónimas copiam as variáveis soltas: o melhor guarda-se num dicionário
@@ -582,6 +594,7 @@ func _fogueira(id: String) -> void:
 		partida.anda_recado("fogueira")
 		partida.ganha("xp", 30)
 		hud.titulo("Fogueira de vigia", "Podes voltar aqui pelo mapa.")
+		partida.aprende_de("fogueira", id)
 	partida.onde = id
 	heroi.cura_tudo()
 	SaveManager.grava()
@@ -602,8 +615,7 @@ func _abre_arca(a: ArcaCalcada) -> void:
 			var i := partida.poder_novo()
 			if i >= 0:
 				partida.aprende(i)
-				partida.poder = i
-				hud.titulo(nome_poder(i), "Um poder novo. Gasta %d gema%s." % [int(DadosCalcada.PODERES[i].gemas), "" if int(DadosCalcada.PODERES[i].gemas) == 1 else "s"])
+				partida.empunha(i)
 			else:
 				partida.ganha("ferro", 4)
 				hud.nota("+4 ferro", "ferro")
@@ -633,6 +645,7 @@ func _le_folha(i: int) -> void:
 	AudioBusManager.diz("folha")
 	if not GameState.is_training_area:
 		partida.folhas.append(i)
+		partida.aprende_de("folha", partida.folhas.size())
 		partida.ganha("xp", 25)
 		partida.anda_recado("folha")
 	painel.folha(i)
@@ -729,6 +742,13 @@ func no_chao(p: Vector3) -> Vector3:
 	return r.position if r else Vector3(p.x, mundo.altura(p.x, p.z), p.z)
 
 
+## O piso onde um poder assenta: ponte, chão ou o espelho da água.
+func chao_de(p: Vector3) -> Vector3:
+	var q := no_chao(p)
+	q.y = maxf(q.y, MapaRelevo.NIVEL_AGUA)
+	return q
+
+
 ## Função (x, z) -> altura do piso debaixo de um corpo, contando pontes e degraus.
 func chao_em(corpo: Node3D) -> Callable:
 	return func(x: float, z: float) -> float:
@@ -741,54 +761,32 @@ func chao_em(corpo: Node3D) -> Callable:
 # ---------- Poderes, tiros, ondas ----------
 
 func pode_lancar() -> bool:
-	var i := partida.poder
-	if _descanso > 0.0 or not pronto:
-		return false
-	if heroi.fulgor < float(DadosCalcada.PODERES[i].gemas) - 0.001 and not GameState.is_training_area:
-		hud.aviso("Falta fulgor")
-		return false
-	return true
+	return pronto and magia.pode(partida.poder)
 
 
 ## 0 = pronto, 1 = acabou de lançar.
-func descanso() -> float:
-	return _descanso / float(DadosCalcada.PODERES[partida.poder].descanso)
+func descanso(i := -1) -> float:
+	return magia.descanso(partida.poder if i < 0 else i)
 
 
 func lanca_poder() -> void:
-	var i := partida.poder
-	var d := DadosCalcada.PODERES[i]
-	_descanso = float(d.descanso) * (0.4 if GameState.is_training_area else 1.0)
-	if not GameState.is_training_area:
-		heroi.fulgor -= float(d.gemas)
-	var a := heroi.alvo if heroi.preso else mestre.mais_perto(heroi.global_position, heroi.frente(), 18.0)
-	var p := a.global_position if a else heroi.global_position + heroi.frente() * 9.0
-	p.y = maxf(mundo.altura(p.x, p.z), MapaRelevo.NIVEL_AGUA)
-	vfx.lanca(i, heroi.global_position, p)
-	AudioBusManager.toca("poder", heroi.global_position)
+	magia.lanca(partida.poder)
 
 
 func nome_poder(i: int) -> String:
-	var e := vfx.poderes[i].get_state()
-	for p in e.get_node_property_count(0):
-		if e.get_node_property_name(0, p) == &"nome":
-			return e.get_node_property_value(0, p)
-	return "Poder %d" % (i + 1)
+	return PowersRegistry.de(i).nome
 
 
+## Só as cenas próprias (poderes 0 a 11) avisam quando batem; os outros correm pelo relógio da magia.
 func _ao_impacto(pos: Vector3, raio: float, p: VfxPoder) -> void:
-	var i := 0
-	for k in vfx.poderes.size():
-		if vfx.poderes[k].resource_path == p.scene_file_path:
-			i = k
-	mestre.fere(pos, raio, float(DadosCalcada.PODERES[i].dano) * partida.fe(), Vector3.ZERO, 360.0, 4.0)
-	AudioBusManager.toca("pancada" if raio > 3.0 else "estoura", pos)
+	magia.bateu(p.indice, pos, raio)
+	AudioBusManager.impacto_de(PowersRegistry.de(p.indice), pos, 80.0 if raio > 3.0 else 30.0)
 
 
-func atira(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir := Vector3.FORWARD) -> void:
+func atira(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir := Vector3.FORWARD, efeito: Array = []) -> void:
 	for p in _tiros:
 		if not p.ativo:
-			p.voa(de, alvo, dano, tipo, dir)
+			p.voa(de, alvo, dano, tipo, dir, efeito)
 			return
 
 
@@ -838,16 +836,6 @@ func _quadro_circulo(delta: float) -> void:
 		_anel_cura.visible = false
 
 
-## Congela um instante no golpe certeiro. Só o mundo: a interface corre no seu próprio relógio.
-func pausa_golpe(segundos: float) -> void:
-	_pausa += 1
-	var eu := _pausa
-	Engine.time_scale = 0.05
-	await get_tree().create_timer(segundos, true, false, true).timeout
-	if eu == _pausa:
-		Engine.time_scale = 1.0
-
-
 # ---------- Serviço ao inimigo ----------
 
 func passo_da_marcha(i: InimigoCalcada) -> Vector3:
@@ -870,3 +858,4 @@ func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 	Elenco.solta()
 	PecasCalcada.solta()
+	FormasPoder.solta()

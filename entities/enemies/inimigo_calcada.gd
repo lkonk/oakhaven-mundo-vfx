@@ -40,6 +40,12 @@ var _preso_t := 0.0 # há quanto tempo empurra uma parede
 var _volta_t := 0.0 # segundos que ainda anda ao longo dela
 var _volta := Vector3.ZERO
 var _volta_lado := 1.0
+## Males em curso: nome -> [segundos, força]. Os chefes sacodem-nos depressa e não gelam nem flutuam.
+var males := {}
+var _conta := 0.0 # dano guardado enquanto as engrenagens o prendem
+var _arde := 0.0
+var _puxao := Vector3.ZERO
+var _alto := 0.0
 
 
 func _ready() -> void:
@@ -88,6 +94,11 @@ func nasce(onde: Vector3, olha := 0.0) -> void:
 	_queima = 0.0
 	_abalo = 0.0
 	_empurra = Vector3.ZERO
+	males.clear()
+	_conta = 0.0
+	_puxao = Vector3.ZERO
+	_alto = 0.0
+	figura.tinge(Color(0, 0, 0, 0))
 	velocity = Vector3.ZERO
 	visible = true
 	process_mode = Node.PROCESS_MODE_INHERIT
@@ -128,13 +139,126 @@ func dificil() -> Dictionary:
 	return DadosCalcada.DIFICULDADES[mestre.jogo.partida.dificuldade]
 
 
+## Para onde quer ir: o herói, ou o reflexo que ele deixou.
 func _ate_heroi() -> Vector3:
-	return (mestre.jogo.heroi.global_position - global_position) * Vector3(1, 0, 1)
+	var q: Vector3 = mestre.jogo.heroi.global_position if mestre.jogo.magia.isco == null or ficha.chefe else mestre.jogo.magia.isco
+	return (q - global_position) * Vector3(1, 0, 1)
+
+
+# ---------- Males ----------
+
+func sofre(que: String, segundos: float, q: float, de := Vector3.ZERO) -> void:
+	if morto or not ativo:
+		return
+	if ficha.chefe:
+		segundos *= 0.4
+		if que in ["gela", "ergue", "prende"]:
+			que = "abranda"
+			q = 0.5
+	elif que == "ergue" and ficha.raio > 0.45:
+		que = "prende" # os pesados não saem do chão
+	if que == "atordoa":
+		if estado not in [E.CAIDO, E.MORTO]:
+			_atordoa(segundos)
+		return
+	var ja: Array = males.get(que, [0.0, 0.0])
+	males[que] = [maxf(ja[0], segundos), minf(ja[1], q) if que == "abranda" and ja[0] > 0.0 else maxf(ja[1], q)]
+	if que in ["gela", "ergue"] and estado == E.GOLPE:
+		estado = E.RODEIA
+		_olho.visible = false
+		figura.solta_acao(0.15)
+	if estado in [E.RONDA, E.MARCHA] and de != Vector3.ZERO:
+		estado = E.PERSEGUE
+
+
+func tem_mal(que: String) -> bool:
+	return males.has(que)
+
+
+## Tira aprumo sem tirar vida.
+func abala(q: float) -> void:
+	if morto or not ativo:
+		return
+	_abalo += q
+	if _abalo >= ficha.firmeza and estado not in [E.CAIDO, E.MORTO]:
+		_abalo = 0.0
+		_atordoa(0.5)
+		aberto = 1.1
+
+
+func puxa_para(onde: Vector3, v: float) -> void:
+	var d := (onde - global_position) * Vector3(1, 0, 1)
+	if d.length() > 0.5:
+		_puxao = d.normalized() * v * (0.25 if ficha.chefe else 0.7 if ficha.raio > 0.45 else 1.0) * minf(d.length(), 1.0)
+
+
+## Verdadeiro se o golpe ficou guardado para o fim, por ter o tempo preso.
+func guarda_conta(dano: float) -> bool:
+	if mestre.conta_em(global_position) <= 0.0:
+		return false
+	_conta += dano
+	figura.acende(0.5)
+	return true
+
+
+func paga_conta() -> void:
+	if _conta <= 0.0:
+		return
+	var q := _conta * 1.25
+	_conta = 0.0
+	leva(q, global_position + global_basis.z, 4.0, "feitico")
+
+
+func _atordoa(segundos: float) -> void:
+	_olho.visible = false
+	estado = E.FERIDO
+	_t = minf(0.42 - segundos, 0.0)
+	_espera = maxf(_espera, segundos)
+	figura.faz(["ferido", "ferido_b"].pick_random(), {"entra": 0.05, "ritmo": clampf(0.42 / segundos, 0.3, 0.8)})
+
+
+## Passa o tempo dos males; devolve quanto da velocidade sobra (0 = preso).
+func _passa_males(delta: float) -> float:
+	var v := 1.0
+	var tom := Color(0, 0, 0, 0)
+	for m: String in males.keys():
+		var l: Array = males[m]
+		l[0] = float(l[0]) - delta
+		if l[0] <= 0.0:
+			males.erase(m)
+			continue
+		match m:
+			"queima", "veneno":
+				_arde += delta
+				if _arde > 0.5:
+					_arde = 0.0
+					vida -= float(l[1]) * 0.5
+					mestre.jogo.hud.numero(global_position + Vector3(0, ficha.altura * 0.9, 0), float(l[1]) * 0.5)
+					if vida <= 0.0:
+						_morre()
+						return 0.0
+				tom = Color(1.0, 0.30, 0.05, 0.55) if m == "queima" else Color(0.35, 0.85, 0.18, 0.5)
+			"gela":
+				v = 0.0
+				tom = Color(0.45, 0.78, 1.0, 1.0)
+			"prende", "ergue":
+				v = 0.0
+			"abranda":
+				v = minf(v, float(l[1]))
+				if tom.a <= 0.0:
+					tom = Color(0.35, 0.6, 0.9, 0.35)
+			"marca":
+				if tom.a <= 0.0:
+					tom = Color(1.0, 0.12, 0.06, 0.6)
+	figura.tinge(tom)
+	var quer := 1.5 if males.has("ergue") else 0.0
+	_alto = lerpf(_alto, quer, 1.0 - exp(-(5.0 if quer > 0.0 else 12.0) * delta)) if absf(_alto - quer) > 0.01 else quer
+	return v
 
 
 ## Chamado pelo mestre algumas vezes por segundo.
 func decide() -> void:
-	if morto or sobe > 0.0 or estado in [E.GOLPE, E.FERIDO, E.CAIDO]:
+	if morto or sobe > 0.0 or estado in [E.GOLPE, E.FERIDO, E.CAIDO] or males.has("gela") or males.has("ergue"):
 		return
 	var h := mestre.jogo.heroi
 	var d := _ate_heroi().length()
@@ -211,9 +335,13 @@ func _ritmo_de(g: Dictionary) -> float:
 	return minf(float(g.ritmo) * (1.18 if furia else 1.0), float(g.bate[0]) / MestreCalcada.LEITURA)
 
 
-func leva(dano: float, de: Vector3, forca := 3.0) -> void:
+func leva(dano: float, de: Vector3, forca := 3.0, _tipo := "arma") -> void:
 	if morto or not ativo:
 		return
+	if males.has("marca"):
+		dano *= float(males.marca[1])
+	if males.has("gela"):
+		dano *= 1.25
 	if aberto > 0.0:
 		dano *= 1.8
 	vida -= dano
@@ -274,6 +402,12 @@ func _morre() -> void:
 func _physics_process(delta: float) -> void:
 	if not ativo:
 		return
+	# o tempo pode correr mais devagar para ele do que para o herói
+	var real := delta
+	var tempo := mestre.tempo_em(global_position)
+	if males.has("gela"):
+		tempo = 0.0
+	delta *= tempo
 	_t += delta
 	_espera = maxf(_espera - delta, 0.0)
 	aberto = maxf(aberto - delta, 0.0)
@@ -348,24 +482,31 @@ func _physics_process(delta: float) -> void:
 	if olha.length() > 0.1:
 		var alvo := atan2(-olha.x, -olha.z)
 		rotation.y = lerp_angle(rotation.y, alvo, 1.0 - exp(-(4.0 if estado == E.GOLPE else 8.0) * delta))
-	_empurra = _empurra.lerp(Vector3.ZERO, 1.0 - exp(-6.0 * delta))
-	var acel := 1.0 - exp(-10.0 * delta)
-	vai = _contorna(vai, delta) * lume
+	var solto := _passa_males(real) if not morto else 1.0
+	if morto and estado != E.MORTO:
+		return
+	_empurra = _empurra.lerp(Vector3.ZERO, 1.0 - exp(-6.0 * real))
+	_puxao = _puxao.lerp(Vector3.ZERO, 1.0 - exp(-9.0 * real))
+	var acel := 1.0 - exp(-10.0 * real)
+	vai = _contorna(vai, delta) * lume * solto * tempo + _puxao
 	velocity.x = lerpf(velocity.x, vai.x + _empurra.x, acel)
 	velocity.z = lerpf(velocity.z, vai.z + _empurra.z, acel)
-	velocity.y = velocity.y - 22.0 * delta if not is_on_floor() else -1.0
+	velocity.y = velocity.y - 22.0 * real if not is_on_floor() else -1.0
 	if longe < 55.0 and mestre.jogo.mundo.blocos.firme(global_position, 4.0):
 		move_and_slide()
 	elif estado != E.MORTO:
 		# longe do herói não há colisões: anda pela altura do mapa
-		global_position += Vector3(velocity.x, 0, velocity.z) * delta
+		global_position += Vector3(velocity.x, 0, velocity.z) * real
 		global_position.y = mestre.jogo.mundo.altura(global_position.x, global_position.z)
 	var m := mestre.jogo.mundo.altura(global_position.x, global_position.z)
 	if global_position.y < m - 1.5:
 		global_position.y = m + 0.2
 	if ficha.flutua:
 		_boia += delta
-		figura.position.y = 0.32 + 0.09 * sin(_boia * 1.9) - (0.3 if morto else 0.0) * minf(_t, 1.0)
+		figura.position.y = 0.32 + 0.09 * sin(_boia * 1.9) - (0.3 if morto else 0.0) * minf(_t, 1.0) + _alto
+	elif _alto > 0.0 or figura.position.y != 0.0:
+		figura.position.y = _alto
+		figura.pes.peso = 0.0 if _alto > 0.05 else 1.0
 	_anima(delta, longe)
 
 
@@ -451,6 +592,8 @@ func _bate(h: HeroiCalcada) -> void:
 		j.efeitos.pancada(j.no_chao(p), 1.6)
 		j.camara.treme(0.55 if longe_de(h) < 9.0 else 0.2)
 		AudioBusManager.toca("pancada", p)
+	if j.magia.isco != null and not ficha.chefe:
+		return # bateu no reflexo
 	var d := _ate_heroi()
 	if d.length() < float(_golpe.alc) and absf(h.global_position.y - global_position.y) < 2.0 and rad_to_deg(d.angle_to(frente)) < float(_golpe.arco) * 0.5:
 		h.leva(ficha.dano * float(_golpe.forca), global_position, ficha.raio > 0.45, self)

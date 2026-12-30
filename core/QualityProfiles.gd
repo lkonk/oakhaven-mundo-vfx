@@ -8,11 +8,11 @@ extends RefCounted
 ##   sombra    lado do mapa de sombra, em pixels (0 = só a mancha de contacto debaixo dos pés)
 
 const TABELA: Array[Dictionary] = [
-	{"nome": "Mínima", "reserva": 4, "vozes": 4, "relva": 45.0, "sombra": 0, "cascatas": 0, "sombra_m": 20.0, "escala": 0.50, "densidade": 0.30, "lotacao": 7, "fps": 30, "msaa": 0},
-	{"nome": "Baixa", "reserva": 8, "vozes": 5, "relva": 75.0, "sombra": 1024, "cascatas": 1, "sombra_m": 45.0, "escala": 0.60, "densidade": 0.45, "lotacao": 8, "fps": 60, "msaa": 0},
-	{"nome": "Média", "reserva": 16, "vozes": 8, "relva": 110.0, "sombra": 2048, "cascatas": 2, "sombra_m": 70.0, "escala": 0.72, "densidade": 0.70, "lotacao": 10, "fps": 60, "msaa": 1},
-	{"nome": "Alta", "reserva": 28, "vozes": 10, "relva": 160.0, "sombra": 2048, "cascatas": 3, "sombra_m": 100.0, "escala": 0.85, "densidade": 1.0, "lotacao": 12, "fps": 60, "msaa": 1},
-	{"nome": "Ultra", "reserva": 48, "vozes": 12, "relva": 220.0, "sombra": 4096, "cascatas": 4, "sombra_m": 140.0, "escala": 1.0, "densidade": 1.0, "lotacao": 14, "fps": 60, "msaa": 1},
+	{"nome": "Mínima", "reserva": 4, "vozes": 4, "relva": 45.0, "sombra": 0, "cascatas": 0, "sombra_m": 20.0, "escala": 0.50, "densidade": 0.30, "lotacao": 7, "fps": 30, "fxaa": 0},
+	{"nome": "Baixa", "reserva": 8, "vozes": 5, "relva": 75.0, "sombra": 1024, "cascatas": 1, "sombra_m": 45.0, "escala": 0.60, "densidade": 0.45, "lotacao": 8, "fps": 60, "fxaa": 0},
+	{"nome": "Média", "reserva": 16, "vozes": 8, "relva": 110.0, "sombra": 2048, "cascatas": 2, "sombra_m": 70.0, "escala": 0.72, "densidade": 0.70, "lotacao": 10, "fps": 60, "fxaa": 1},
+	{"nome": "Alta", "reserva": 28, "vozes": 10, "relva": 160.0, "sombra": 2048, "cascatas": 3, "sombra_m": 100.0, "escala": 0.85, "densidade": 1.0, "lotacao": 12, "fps": 60, "fxaa": 1},
+	{"nome": "Ultra", "reserva": 48, "vozes": 12, "relva": 220.0, "sombra": 4096, "cascatas": 4, "sombra_m": 140.0, "escala": 1.0, "densidade": 1.0, "lotacao": 14, "fps": 60, "fxaa": 1},
 ]
 
 
@@ -24,7 +24,9 @@ static func agora() -> Dictionary:
 static func aplica(vista: Viewport, sol: DirectionalLight3D) -> void:
 	var p := agora()
 	vista.scaling_3d_scale = p.escala
-	vista.msaa_3d = Viewport.MSAA_2X if int(p.msaa) else Viewport.MSAA_DISABLED
+	# sem MSAA de propósito: no Godot 4.3 Mobile ele deixa vazia a profundidade que a água, a névoa e os avisos no chão leem
+	vista.msaa_3d = Viewport.MSAA_DISABLED
+	vista.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if int(p.fxaa) else Viewport.SCREEN_SPACE_AA_DISABLED
 	Engine.max_fps = p.fps
 	sol.shadow_enabled = int(p.sombra) > 0
 	if not sol.shadow_enabled:

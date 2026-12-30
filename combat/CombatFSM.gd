@@ -1,0 +1,128 @@
+class_name CombatFSM
+extends RefCounted
+## Estados do herói em luta, sem nós nem imagem: que ordens cortam que estado, a memória dos comandos,
+## a mira presa e o laço (alternar arma e feitiço soma 7% por elo).
+
+signal mudou(de: int, para: int)
+signal enlacou(elos: int)
+
+enum E { IDLE, MOVE, AIR, DODGE, ATTACK, CAST, PARRY, DRINK, STAGGER, SWIM, CLIMB, DEAD }
+
+const LACO := 0.07
+const LACO_MAX := 5
+## Segundos para dar o elo seguinte antes de o laço se desfazer.
+const LACO_SEG := 5.0
+## Estado -> ordens que o cortam. O instante a partir do qual cortam é do próprio golpe.
+const CORTES := {
+	E.ATTACK: ["esquiva", "salto", "poder", "pesado"],
+	E.DODGE: ["golpe", "pesado", "esquiva", "salto", "poder", "frasco"],
+	E.CAST: ["esquiva", "golpe"],
+	E.PARRY: ["golpe", "pesado", "esquiva", "salto", "poder"],
+	E.DRINK: ["esquiva"],
+}
+
+var estado := E.IDLE
+var antes := E.IDLE
+## Segundos neste estado.
+var t := 0.0
+## Ordem guardada: quem aperta cedo não a perde. A janela, em segundos, escolhe-se nas Opções.
+var ordem := ""
+var laco := 0
+## Mira presa: só dá o alvo; a câmera acompanha-o, mas a mão do jogador manda sempre.
+var preso := false
+var alvo: InimigoCalcada
+
+var _ordem_t := 0.0
+var _elo := ""
+var _laco_t := 0.0
+
+
+func passo(delta: float) -> void:
+	t += delta
+	_ordem_t = maxf(_ordem_t - delta, 0.0)
+	if _ordem_t <= 0.0:
+		ordem = ""
+	if laco > 0 or _elo != "":
+		_laco_t -= delta
+		if _laco_t <= 0.0:
+			desfaz_laco()
+
+
+func vai(novo: int) -> void:
+	t = 0.0
+	if novo == estado:
+		return
+	antes = estado
+	estado = novo as E
+	mudou.emit(antes, estado)
+
+
+func livre() -> bool:
+	return estado == E.IDLE or estado == E.MOVE
+
+
+## Parado ou a andar: troca-se sem repor o relógio.
+func anda(sim: bool) -> void:
+	if livre():
+		estado = E.MOVE if sim else E.IDLE
+
+
+func pede(o_que: String, janela: float) -> void:
+	ordem = o_que
+	_ordem_t = janela
+
+
+func gasta() -> void:
+	ordem = ""
+
+
+## A ordem guardada pode interromper o estado em que se está.
+func corta() -> bool:
+	return ordem != "" and ordem in (CORTES.get(estado, []) as Array)
+
+
+# ---------- Laço ----------
+
+## Um golpe de `tipo` ("arma" ou "feitico") acertou. Só conta quando é diferente do anterior.
+func elo(tipo: String) -> void:
+	if tipo == _elo:
+		return
+	if _elo != "" and laco < LACO_MAX:
+		laco += 1
+		enlacou.emit(laco)
+	_elo = tipo
+	_laco_t = LACO_SEG
+
+
+func bonus() -> float:
+	return 1.0 + LACO * laco
+
+
+## 1 = acabado de dar, 0 = prestes a desfazer-se.
+func folga_do_laco() -> float:
+	return clampf(_laco_t / LACO_SEG, 0.0, 1.0) if laco > 0 else 0.0
+
+
+func desfaz_laco() -> void:
+	_elo = ""
+	_laco_t = 0.0
+	if laco > 0:
+		laco = 0
+		enlacou.emit(0)
+
+
+# ---------- Mira ----------
+
+func prende(a: InimigoCalcada) -> void:
+	alvo = a
+	preso = a != null
+
+
+func larga() -> void:
+	alvo = null
+	preso = false
+
+
+## Falso se o alvo morreu, se recolheu ou ficou longe de mais.
+func alvo_vale(onde: Vector3, ate: float) -> bool:
+	return alvo != null and is_instance_valid(alvo) and alvo.ativo and not alvo.morto and alvo.global_position.distance_to(onde) < ate

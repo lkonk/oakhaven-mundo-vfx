@@ -17,14 +17,12 @@ var lente: Camera3D
 var _foco := Vector3.ZERO
 var _dist := 4.6
 var _desvio := Vector2.ZERO # volta (x) e subida (y) da câmera quando há parede atrás
-var _tremor := 0.0
 var _t := 0.0
 var _quieta := 9.0
 var _lado := 0.42
 var _lume: OmniLight3D
 var _coice := Vector3.ZERO
 var sensivel := 1.0
-var tremor_ligado := true
 var _raio := SphereShape3D.new()
 var _braco: SpringArm3D
 var _saida := Vector2.ZERO
@@ -70,14 +68,13 @@ func gira(d: Vector2) -> void:
 
 
 func treme(f: float) -> void:
-	if tremor_ligado:
-		_tremor = maxf(_tremor, f)
+	jogo.impacto.abana(f)
 
 
 ## Empurrão curto no sentido da pancada, com um pouco de tremor.
 func golpe(dir: Vector3, f: float) -> void:
 	treme(f)
-	if tremor_ligado:
+	if jogo.impacto.com_tremor:
 		_coice = dir * f * 0.22
 
 
@@ -96,9 +93,8 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_quieta += delta
-	_tremor = maxf(_tremor - delta * 1.8, 0.0)
 	var h := jogo.heroi
-	var p := h.global_position + Vector3(0, 1.5 if h.estado != HeroiCalcada.E.NADA else 1.75, 0)
+	var p := h.global_position + Vector3(0, 1.5 if h.estado != CombatFSM.E.SWIM else 1.75, 0)
 	var k := 1.0 - exp(-13.0 * delta)
 	_foco.x = lerpf(_foco.x, p.x, k)
 	_foco.z = lerpf(_foco.z, p.z, k)
@@ -107,7 +103,7 @@ func _process(delta: float) -> void:
 		var a := h.alvo.global_position + Vector3(0, h.alvo.ficha.altura * 0.55, 0) - _foco
 		giro = lerp_angle(giro, atan2(-a.x, -a.z), 1.0 - exp(-6.0 * delta))
 		inclina = lerpf(inclina, clampf(atan2(a.y, Vector2(a.x, a.z).length()) - 0.2, -0.7, 0.2), 1.0 - exp(-4.0 * delta))
-	elif _quieta > 1.6 and h.mover.length() > 0.4 and h.estado == HeroiCalcada.E.LIVRE:
+	elif _quieta > 1.6 and h.mover.length() > 0.4 and h.fsm.livre():
 		# volta devagar para trás do herói, sem roubar a mão do jogador
 		var lado := angle_difference(giro, h.rotation.y)
 		if absf(lado) < 2.4:
@@ -132,11 +128,11 @@ func _process(delta: float) -> void:
 	var c := de + b.z * _dist
 	c.y = maxf(c.y, jogo.mundo.altura(c.x, c.z) + 0.3)
 	c.y = maxf(c.y, MapaRelevo.NIVEL_AGUA + 0.35)
-	var s := _tremor * _tremor
+	var s := jogo.impacto.tremor()
 	_coice = _coice.lerp(Vector3.ZERO, 1.0 - exp(-11.0 * delta))
 	c += _coice
-	lente.global_transform = Transform3D(b, c + b.x * sin(_t * 47.0) * 0.14 * s + b.y * sin(_t * 61.0 + 1.0) * 0.14 * s)
-	lente.rotate_object_local(Vector3.BACK, sin(_t * 39.0) * 0.012 * s)
+	lente.global_transform = Transform3D(b, c + b.x * s.x + b.y * s.y)
+	lente.rotate_object_local(Vector3.BACK, s.z)
 	_fov = lerpf(_fov, (74.0 if pe else 62.0) + 7.0 * clampf((h.figura.velocidade - 5.0) / 1.7, 0.0, 1.0), 1.0 - exp(-4.0 * delta))
 	lente.fov = _fov
 	_conversa(delta)

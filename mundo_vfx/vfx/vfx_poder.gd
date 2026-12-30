@@ -15,6 +15,10 @@ signal terminou
 ## Raio do dano, em metros.
 @export var raio := 4.5
 
+## Lugar na lista do lançador.
+var indice := 0
+var dono: Node3D
+var lugares := 0 # ocupados na reserva enquanto dura
 var t := 0.0
 var ativo := false
 var origem := Vector3.ZERO

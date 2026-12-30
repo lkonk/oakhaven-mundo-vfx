@@ -20,6 +20,7 @@ instance uniform float desfaz = 0.0;
 instance uniform float contorno = 0.0; // recorta a silhueta no escuro
 uniform vec3 cor_contorno : source_color = vec3(0.42, 0.72, 0.80);
 instance uniform vec4 cor_desfaz : source_color = vec4(1.0, 0.35, 0.08, 1.0);
+instance uniform vec4 mal : source_color = vec4(0.0); // cor do mal que sofre (gelo, fogo, veneno); a = quanto cobre
 varying float alto;
 
 void vertex() {
@@ -64,6 +65,12 @@ void fragment() {
 	AO = oc;
 	EMISSION = cor_brilho * brilho + cor_borda * f * borda * 0.35 + vec3(1.0, 0.62, 0.40) * clarao * (0.05 + f * 0.8);
 	EMISSION += cor_contorno * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2) * contorno;
+	if (mal.a > 0.0) {
+		float q = smoothstep(0.62, 0.38, n.g * 0.8 + (1.0 - mal.a) * 0.45);
+		ALBEDO = mix(ALBEDO, mal.rgb * (0.25 + dot(a, vec3(0.6))), q * mal.a);
+		ROUGHNESS = mix(ROUGHNESS, 0.28, q * mal.a);
+		EMISSION += mal.rgb * (q * 0.10 + f * 0.9) * mal.a;
+	}
 	if (desfaz > 0.0) {
 		float k = texture(ruido, UV * 1.6).r * 0.7 + alto * 0.16;
 		if (k < desfaz * 1.25) {

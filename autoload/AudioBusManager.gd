@@ -206,3 +206,24 @@ func _process(delta: float) -> void:
 			v.play()
 		elif q <= 0.0015 and quer == 0.0 and v.playing:
 			v.stop()
+
+
+# ---------- Poderes ----------
+
+## Cada escola tem duas vozes: a que junta (p_) e a que bate (i_). Sem ficheiro próprio, usa-se a comum.
+func poder(p: Dictionary, de: Vector3, ate: Vector3) -> void:
+	toca("p_" + String(p.escola) if acha_calado("p_" + String(p.escola)) else "poder", de, -2.0)
+	# o aviso ouve-se onde vai cair, a acabar no instante do golpe
+	var fases: Array = p.fases
+	if float(fases[1]) > 0.3 and p.mira in ["alvo", "frente"]:
+		get_tree().create_timer(float(fases[0]), false, true).timeout.connect(func() -> void: toca("aviso", ate, -9.0, clampf(0.55 / float(fases[1]), 0.6, 1.2)))
+
+
+func impacto_de(p: Dictionary, onde: Vector3, dano: float) -> void:
+	var n := "i_" + String(p.escola)
+	var db := clampf(-7.0 + dano * 0.07, -7.0, 3.0)
+	toca(n if acha_calado(n) else "pancada" if dano > 50.0 else "estoura", onde, db, clampf(1.12 - dano * 0.0016, 0.78, 1.12))
+
+
+func acha_calado(nome: String) -> bool:
+	return ResourceLoader.exists("res://assets/sons/%s.ogg" % nome)

@@ -18,6 +18,8 @@ const LEITURA := 0.42
 var jogo: JogoCalcada
 var fichas: Array[FichaInimigo] = []
 var todos: Array[InimigoCalcada] = []
+## Zonas onde o tempo quase para: atos com {pos, raio, lento, guarda?}, postos por MagiaCalcada.
+var lentos: Array[Dictionary] = []
 var _vez := 0
 var _folga := 0.0
 var _marcadas: Array[Array] = [] # [instante da pancada, quem]
@@ -78,6 +80,23 @@ func pede_vez(quem: InimigoCalcada, em := 0.5) -> bool:
 	_marcadas.append([_t + em, quem])
 	_marcadas.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	return true
+
+
+## A que velocidade corre o tempo neste ponto, para inimigos e tiros deles.
+func tempo_em(onde: Vector3) -> float:
+	var q := 1.0
+	for z in lentos:
+		if onde.distance_to(z.pos) < float(z.raio):
+			q = minf(q, float(z.lento))
+	return q
+
+
+## Maior do que zero onde o dano fica guardado para o fim.
+func conta_em(onde: Vector3) -> float:
+	for z in lentos:
+		if z.has("guarda") and onde.distance_to(z.pos) < float(z.raio):
+			return float(z.guarda)
+	return 0.0
 
 
 func solta(quem: String, onde: Vector3, olha := 0.0) -> InimigoCalcada:

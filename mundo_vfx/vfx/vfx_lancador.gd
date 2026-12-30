@@ -13,8 +13,18 @@ var altura_do_chao: Callable
 var _livres := {}
 
 
-func lanca(indice: int, de: Vector3, ate: Vector3) -> VfxPoder:
+## Quantas instâncias da reserva pesa um poder com cena própria. Zero fora do jogo completo.
+@export var peso := 0
+## Faz os poderes sem cena (índices acima da lista): func(indice) -> VfxPoder.
+var fabrica: Callable
+
+
+## `quem` é quem lança: os poderes que andam com o herói seguem-no.
+func lanca(indice: int, de: Vector3, ate: Vector3, quem: Node3D = null) -> VfxPoder:
 	var p := _tira(indice)
+	p.dono = quem
+	if indice < poderes.size() and peso > 0:
+		p.lugares = PoolManager.reserva_lugares(peso)
 	var chao := altura_do_chao
 	if not chao.is_valid():
 		var y := ate.y
@@ -41,8 +51,12 @@ func _tira(indice: int) -> VfxPoder:
 	for p: VfxPoder in l:
 		if not p.ativo:
 			return p
-	var novo: VfxPoder = poderes[indice].instantiate()
+	var novo: VfxPoder = poderes[indice].instantiate() if indice < poderes.size() else fabrica.call(indice)
+	novo.indice = indice
 	add_child(novo)
+	novo.terminou.connect(func() -> void:
+		PoolManager.liberta_lugares(novo.lugares)
+		novo.lugares = 0)
 	novo.impacto.connect(func(pos: Vector3, r: float) -> void: impacto.emit(pos, r, novo))
 	novo.abalo.connect(func(f: float) -> void: abalo.emit(f))
 	l.append(novo)

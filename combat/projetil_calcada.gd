@@ -11,6 +11,7 @@ var _alvo: Node3D
 var _v := Vector3.ZERO
 var _t := 0.0
 var _dano := 0.0
+var _efeito: Array = []
 var _bola: MeshInstance3D
 var _cauda: GPUParticles3D
 var _luz: OmniLight3D
@@ -33,8 +34,10 @@ func prepara(j: JogoCalcada) -> void:
 
 
 ## tipo: "chama", "lanca", "virote" (do nosso lado) ou "alma" (contra o herói).
-func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3) -> void:
+## efeito: [nome, segundos, força] que deixa em quem acerta.
+func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3, efeito: Array = []) -> void:
 	_tipo = tipo
+	_efeito = efeito
 	var amigo := tipo != "alma"
 	var haste := tipo in ["lanca", "virote"]
 	_haste.visible = haste
@@ -57,7 +60,7 @@ func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3) -> 
 	_luz.light_color = cores[1]
 	_luz.light_energy = 0.8
 	_cauda.restart()
-	var d := (_mira() - de).normalized() if alvo else dir
+	var d := (_mira() - de).normalized() if alvo and tipo != "magia" else dir # a magia sai aberta e curva depois
 	_v = d * (34.0 if haste else 17.0 if amigo else 9.5)
 	if haste:
 		look_at(global_position + d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT)
@@ -68,6 +71,8 @@ func _mira() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	if not _amigo:
+		delta *= jogo.mestre.tempo_em(global_position)
 	_t += delta
 	if _alvo and is_instance_valid(_alvo) and _t < 1.3:
 		var quer := (_mira() - global_position).normalized() * _v.length()
@@ -81,16 +86,36 @@ func _physics_process(delta: float) -> void:
 	if _amigo:
 		for i in jogo.mestre.vivos():
 			if ((i.global_position + Vector3(0, i.ficha.altura * 0.5, 0) - global_position) * Vector3(1, 0.5, 1)).length() < i.ficha.raio + 0.4:
-				i.leva(_dano, antes - _v, 2.5)
+				i.leva(_dano, antes - _v, 2.5, "feitico" if _tipo == "magia" else "arma")
+				if not _efeito.is_empty():
+					i.sofre(_efeito[0], _efeito[1], _efeito[2], antes)
+				if _tipo != "virote":
+					jogo.heroi.fsm.elo("feitico" if _tipo == "magia" else "arma")
 				if _tipo in ["chama", "lanca"]:
 					jogo.heroi.acende_fulgor(0.09)
 				bateu = true
 				break
+	elif _aparado():
+		pass
 	elif global_position.distance_to(jogo.heroi.global_position + Vector3(0, 1.0, 0)) < 0.75:
 		jogo.heroi.leva(_dano, global_position - _v, false)
 		bateu = true
-	if bateu:
+	if bateu and ativo:
 		_acaba()
+
+
+## Uma guarda de magia engole o tiro ou manda-o de volta a quem estiver mais perto dele.
+func _aparado() -> bool:
+	match jogo.magia.apara_tiro(global_position):
+		"engole":
+			_acaba()
+			return true
+		"devolve":
+			var a := jogo.mestre.mais_perto(global_position, -_v.normalized(), 26.0)
+			AudioBusManager.toca("aparo", global_position)
+			voa(global_position, a, _dano * 2.2, "magia", -_v.normalized())
+			return true
+	return false
 
 
 func _acaba() -> void:

@@ -239,9 +239,9 @@ func _botao(n: String) -> void:
 	var desenho := n
 	match n:
 		"poder":
-			desenho = DadosCalcada.PODERES[jogo.partida.poder].icone
+			desenho = PowersRegistry.LISTA[jogo.partida.poder].icone
 			_anel_poder(c, r - 5)
-			var gemas: int = DadosCalcada.PODERES[jogo.partida.poder].gemas
+			var gemas: int = PowersRegistry.LISTA[jogo.partida.poder].gemas
 			if h.fulgor < gemas - 0.001 and not GameState.is_training_area:
 				cor = Color(OSSO, 0.36)
 			for i in gemas:
@@ -268,7 +268,7 @@ func _anel_poder(c: Vector2, r: float) -> void:
 
 ## Com controle ou teclado, só o que muda: poder, frasco e as letras certas.
 func _letreiros() -> void:
-	var p: Dictionary = DadosCalcada.PODERES[jogo.partida.poder]
+	var p: Dictionary = PowersRegistry.LISTA[jogo.partida.poder]
 	var h := jogo.heroi
 	var c := margem.end + Vector2(-52, -70)
 	disco(c, 42, Color(TINTA, 0.62))

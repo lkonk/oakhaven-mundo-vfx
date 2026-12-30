@@ -92,7 +92,7 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta / maxf(Engine.time_scale, 0.05), 0.1) # a pausa do golpe não congela a interface
 	var h := jogo.heroi
-	var luta := h.preso or h.estado == HeroiCalcada.E.GOLPE or h._repouso < 4.0
+	var luta := h.preso or h.estado == CombatFSM.E.ATTACK or h._repouso < 4.0
 	calma = move_toward(calma, 0.0 if luta else 1.0, delta * (3.0 if luta else 0.7))
 	if jogo.a_correr: # com o ecrã coberto o tempo de leitura não conta
 		avisos.quadro(delta)
