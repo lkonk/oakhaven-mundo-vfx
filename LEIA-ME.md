@@ -14,27 +14,37 @@ De **dia**, explore: acenda fogueiras (turfa), abra arcas, colha turfa e ferro, 
 | Golpe / pesado | espada / martelo | J / K | X / Y ou RT |
 | Esquiva / salto | seta curva / setas para cima | Shift / espaço | B / A |
 | Defender e aparar | escudo | L | LB ou LT |
-| Poder / trocar | chama / seta ao lado | F / E, Q | RB / direcional ← → |
+| Poder / trocar | desenho do poder / seta ao lado | F / E, Q | RB / direcional ← → |
 | Frasco / usar | frasco / botão que aparece | H / R | direcional ↓ / ↑ |
 | Mapa / menu | minimapa / três riscas | M / Esc | Back / Start |
 
 As letras mudam em **Opções**: Automático, Switch (GameSir Nova Lite), Xbox ou PlayStation.
 
+Levam-se **quatro poderes** de cada vez, de 43. Aprendem-se com o nível, nas fogueiras, nas arcas, com as folhas do Livro Afogado e com os três senhores. Escolhem-se em **Menu, Poderes**. Alternar arma e feitiço faz o **laço**: mais 7% por elo.
+
 **Ensaio**, na tela inicial, tem todos os poderes e chefes e nunca grava na partida.
 
 ## Onde fica cada coisa
+Segue a Especificação Técnica 1.0.
+
 | Pasta | O quê |
 |---|---|
-| `calcada/dados/` | inimigos (`.tres`), luz de cada hora, água, terreno, mapa |
-| `calcada/jogo/dados_calcada.gd` | heróis, poderes, obras, noites, caravanas, falas, finais |
-| `calcada/jogo/partida.gd` | estado da partida e gravação com cópia de segurança |
-| `calcada/jogo/vigilia_calcada.gd` | dia, entardecer, noite e manhã |
-| `calcada/jogo/hud_calcada.gd`, `painel_calcada.gd` | tela de jogo e menus |
-| `calcada/mundo/mapa_calcada.gd` | relevo, rio, estradas e pontes |
-| `calcada/mundo/lugares.gd`, `pecas.gd` | os 13 lugares e as peças das construções |
-| `mundo_vfx/` | personagens, poderes e o teste anterior (tem o seu `LEIA-ME.md`) |
+| `autoload/` | `GameState` (fase, ensaio), `SaveManager` (partida, cópia rotativa, código para levar a partida), `InputRouter` (toque, teclado, controles e letras), `AudioBusManager`, `PoolManager` |
+| `core/` | `jogo_calcada.gd` liga tudo; `partida.gd` guarda os números; `dados_calcada.gd` tem heróis, obras, noites e falas; `QualityProfiles.gd` os 5 perfis; `ProxyContract.gd` a troca por `.glb`; `SceneValidator.gd` as provas do mundo |
+| `world/` | `TerrainGenerator.gd` (altura, rio, estradas, pontes), `ChunkStreamer.gd`, `BiomeAtmosphere.gd`, `pecas.gd` e `regions/` (os lugares) |
+| `combat/` | `CombatFSM.gd`, `HitstopController.gd`, `PowersRegistry.gd` (os 43 poderes), `magia_calcada.gd` (o que fazem), `VfxRig3D.gd` e `coreografias.gd` (como se veem) |
+| `entities/` | heróis, inimigos, soldados e gente |
+| `shaders/`, `data/`, `assets/` | shaders, luz de cada hora, inimigos (`.tres`), texturas, sons e desenhos |
+| `ui/` | `HudRoot.tscn`, fila de avisos, chamada ao muro, menus |
+| `ferramentas/` | guiões que desenham o mapa, os ícones e os sons; `testes/` |
+| `mundo_vfx/` | personagens, os 12 primeiros poderes e o teste anterior (tem o seu `LEIA-ME.md`) |
+| `.claude/skills/` | regras para quem mexer no jogo com o Claude |
 
-Trocar uma peça por um `.glb` seu: as peças nascem em `pecas.gd` com o pivô no chão, ao centro. Basta devolver a malha do `.glb` na mesma função.
+**Trocar uma peça por um `.glb`:** pivô `origin_ground` na base, em (0, 0, 0), e os encaixes `socket_hand_r`, `socket_hand_l`, `socket_back` e `socket_vfx_muzzle`. Ver `core/ProxyContract.gd`.
+
+**Poder novo ou mudado:** números e textos em `PowersRegistry.LISTA`; imagem na função com o mesmo nome em `coreografias.gd`; ícone numa linha de `ferramentas/ui_tinta.py`.
+
+**Provas sem abrir o jogo:** `godot --headless --fixed-fps 60 -s ferramentas/testes/valida.gd` (mundo) e `godot --headless --fixed-fps 30 -s ferramentas/testes/prova.gd -- poderes` (também `nucleo`, `orcamento`, `noites 2 brites`, `estradas 0`, `chefes brites`).
 
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
@@ -46,9 +56,10 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
 - [ ] Atravessar as duas pontes e subir à Torre do Alcaide: não cai nem fica preso.
 - [ ] Controle: as letras certas aparecem; andar, correr, golpe, defesa, poder e menus respondem.
+- [ ] Trocar o controle em Opções: as letras do jogo e do mapa mudam na hora.
 - [ ] Som do golpe e do poder sai junto com a imagem; a música muda de dia para noite.
 - [ ] Jogar o Ensaio, voltar e ver que **Continuar** está igual.
 - [ ] Fechar o Xogot a meio do dia e abrir: a partida volta à última fogueira, conversa ou manhã.
 
 ## Origem
-Corpos e animações: Quaternius (CC0). Fontes: ver `mundo_vfx/fontes/`. Mundo, efeitos, textos, sons e música: feitos para este jogo, por código.
+Corpos e animações: Quaternius (CC0). Fontes: ver `mundo_vfx/fontes/`. Texturas de pedra, terra, folha e casca: Poly Haven (CC0). Mundo, efeitos, ícones, textos, sons e música: feitos para este jogo, por código.

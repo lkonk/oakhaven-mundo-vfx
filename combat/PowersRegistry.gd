@@ -177,7 +177,8 @@ static func onde(i: int) -> String:
 
 
 ## Para os testes: devolve o que estiver mal escrito na lista.
-static func confere() -> Array[String]:
+## `icones` são as casas de IconesTinta (vem de fora: os autoloads não podem depender de imagens por importar).
+static func confere(icones: Dictionary) -> Array[String]:
 	var e: Array[String] = []
 	if LISTA.size() != TOTAL:
 		e.append("são %d, deviam ser %d" % [LISTA.size(), TOTAL])
@@ -195,7 +196,7 @@ static func confere() -> Array[String]:
 			e.append(n + ": escola sem cor")
 		if (p.get("fases", []) as Array).size() != 4 or (p.fases as Array).any(func(f: float) -> bool: return f <= 0.0):
 			e.append(n + ": faltam fases")
-		if not IconesTinta.ONDE.has(p.get("icone", "")):
+		if not icones.has(p.get("icone", "")):
 			e.append("%s: sem desenho '%s'" % [n, p.icone])
 		if p.has("efeito") and p.efeito[0] not in EFEITOS:
 			e.append(n + ": efeito desconhecido")
