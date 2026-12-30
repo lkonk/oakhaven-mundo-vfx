@@ -1,0 +1,153 @@
+class_name RelvaMundo
+extends Node3D
+## Três tapetes de relva (perto, meio, longe) e um de flores. Cada casa é um grupo de tufos que se muda
+## para a frente quando se anda; quem decide o tamanho e a cor é o shader, pelas cartas do mundo.
+
+const CASA := 12.0
+
+class Tapete:
+	var de := 0.0
+	var ate := 0.0
+	var nos: Array[MultiMeshInstance3D] = []
+	var casa := 12.0
+	var em := Vector2i(1 << 20, 0)
+	var mat: ShaderMaterial
+
+var mapa: MapaMundo
+var tapetes: Array[Tapete] = []
+var _base: ShaderMaterial
+
+
+func prepara(m: MapaMundo, mat: ShaderMaterial, densidade: float, alcance: float) -> void:
+	mapa = m
+	_base = mat
+	for t in tapetes:
+		for n in t.nos:
+			n.queue_free()
+	tapetes.clear()
+	var perto := clampf(14.0 + 16.0 * densidade, 14.0, 30.0)
+	var meio := clampf(alcance * 0.42, 26.0, 74.0)
+	_tapete(_tufo(6, 0.62, 0.030, 3), int(620 * densidade), CASA, 0.0, perto, 1.0, false)
+	_tapete(_tufo(5, 0.66, 0.05, 2), int(190 * (0.4 + 0.6 * densidade)), CASA, perto - 4.0, meio, 1.15, false)
+	_tapete(_tufo(5, 0.8, 0.11, 1), int(260 * (0.4 + 0.6 * densidade)), CASA * 2.0, meio - 6.0, alcance, 1.5, false)
+	_tapete(_flor(), int(150 * densidade), CASA, 0.0, meio * 0.8, 1.0, true)
+
+
+func _tapete(malha: ArrayMesh, quantos: int, casa: float, de: float, ate: float, grosso: float, flores: bool) -> void:
+	if quantos < 1:
+		return
+	var t := Tapete.new()
+	t.de = de
+	t.ate = ate
+	t.casa = casa
+	t.mat = _base.duplicate()
+	t.mat.set_shader_parameter("de", de)
+	t.mat.set_shader_parameter("ate", ate)
+	t.mat.set_shader_parameter("grosso", grosso)
+	t.mat.set_shader_parameter("flores", flores)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = malha
+	mm.instance_count = quantos
+	var r := RandomNumberGenerator.new()
+	r.seed = 77 + tapetes.size()
+	var lado := ceili(sqrt(quantos))
+	for i in quantos:
+		var p := Vector2((i % lado + r.randf()) / lado, (i / lado + r.randf()) / lado) * casa
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.75, 1.3)), Vector3(p.x, 0, p.y)))
+		mm.set_instance_custom_data(i, Color(r.randf(), r.randf(), 0, 0))
+	var n := ceili(ate / casa) * 2 + 1
+	for k in n * n:
+		var c := MultiMeshInstance3D.new()
+		c.multimesh = mm
+		c.material_override = t.mat
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.visible = false
+		add_child(c)
+		t.nos.append(c)
+	tapetes.append(t)
+
+
+func segue(olho: Vector3, pes: Vector3) -> void:
+	for t in tapetes:
+		t.mat.set_shader_parameter("olho", olho)
+		t.mat.set_shader_parameter("pisa", pes)
+		var c := Vector2i(int(floorf(olho.x / t.casa)), int(floorf(olho.z / t.casa)))
+		if c == t.em:
+			continue
+		t.em = c
+		var lado := int(sqrt(t.nos.size()))
+		var m := lado / 2
+		# cada casa do mundo calha sempre no mesmo nó: só se mudam as da beira
+		for k in lado:
+			for i in lado:
+				var q := c + Vector2i(i - m, k - m)
+				var no := t.nos[posmod(q.y, lado) * lado + posmod(q.x, lado)]
+				var o := Vector2(q) * t.casa
+				var meio := o + Vector2.ONE * t.casa * 0.5
+				var d := meio.distance_to(Vector2(olho.x, olho.z))
+				if d > t.ate + t.casa * 1.3 or d < t.de - t.casa * 1.6:
+					no.visible = false
+					continue
+				var h := [mapa.chao(meio.x, meio.y), mapa.chao(o.x, o.y), mapa.chao(o.x + t.casa, o.y), mapa.chao(o.x, o.y + t.casa), mapa.chao(o.x + t.casa, o.y + t.casa)]
+				no.visible = true
+				no.position = Vector3(o.x, 0, o.y)
+				no.custom_aabb = AABB(Vector3(-1, float(h.min()) - 2.0, -1), Vector3(t.casa + 2.0, float(h.max()) - float(h.min()) + 5.0, t.casa + 2.0))
+
+
+## Lâminas curvas em leque; a cor vermelha guarda a altura (0 no pé, 1 na ponta).
+static func _tufo(laminas: int, alto: float, larg: float, partes: int) -> ArrayMesh:
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	for i in laminas:
+		var a := TAU * i / laminas + r.randf() * 0.9
+		var d := Vector3(cos(a), 0, sin(a))
+		var l := Vector3(-d.z, 0, d.x)
+		var o := d * r.randf_range(0.02, 0.16)
+		var h := alto * r.randf_range(0.62, 1.12)
+		var cai := r.randf_range(0.22, 0.6) * h
+		var ant: Array[Vector3] = []
+		for q in partes + 1:
+			var t := float(q) / (partes + 1)
+			var c := o + d * cai * t * t + Vector3.UP * h * t * (1.0 - 0.12 * t)
+			var w := larg * (1.0 - t * 0.55)
+			var ago: Array[Vector3] = [c - l * w, c + l * w]
+			if q > 0:
+				var t0 := float(q - 1) / (partes + 1)
+				for v: Array in [[ant[0], t0], [ant[1], t0], [ago[0], t], [ant[1], t0], [ago[1], t], [ago[0], t]]:
+					s.set_color(Color(v[1], v[1], v[1]))
+					s.add_vertex(v[0])
+			ant = ago
+		var tp := float(partes) / (partes + 1)
+		var p := o + d * cai + Vector3.UP * h * 0.88
+		for v: Array in [[ant[0], tp], [ant[1], tp], [p, 1.0]]:
+			s.set_color(Color(v[1], v[1], v[1]))
+			s.add_vertex(v[0])
+	return s.commit()
+
+
+static func _flor() -> ArrayMesh:
+	var s := SurfaceTool.new()
+	s.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	for i in 4:
+		var a := r.randf() * TAU
+		var o := Vector3(cos(a), 0, sin(a)) * r.randf_range(0.04, 0.4)
+		var h := r.randf_range(0.42, 0.74)
+		var q := r.randf_range(0.05, 0.085)
+		s.set_color(Color(0.1, 0.1, 0.1))
+		s.add_vertex(o - Vector3(0.01, 0, 0))
+		s.add_vertex(o + Vector3(0.01, 0, 0))
+		s.add_vertex(o + Vector3.UP * h)
+		for k in 5:
+			var e := TAU * k / 5.0 + a
+			s.set_color(Color(0.6, 0.6, 0.6))
+			s.add_vertex(o + Vector3.UP * (h - 0.02))
+			s.set_color(Color(1, 1, 1))
+			s.add_vertex(o + Vector3(cos(e - 0.52) * q, h + 0.045, sin(e - 0.52) * q))
+			s.add_vertex(o + Vector3(cos(e + 0.52) * q, h + 0.045, sin(e + 0.52) * q))
+	return s.commit()

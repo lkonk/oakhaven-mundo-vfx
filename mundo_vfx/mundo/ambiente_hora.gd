@@ -12,6 +12,8 @@ extends Resource
 @export_range(0.01, 0.2) var raio_astro := 0.03
 @export_group("Céu")
 @export var topo := Color(0.2, 0.32, 0.5)
+## A cor do céu a meia altura (só no céu pintado).
+@export var meio := Color(0.4, 0.5, 0.6)
 @export var horizonte := Color(0.6, 0.65, 0.68)
 @export var nuvem := Color(0.4, 0.43, 0.48)
 @export var nuvem_luz := Color(0.9, 0.88, 0.84)

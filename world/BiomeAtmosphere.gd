@@ -1,115 +1,106 @@
 class_name BiomeAtmosphere
-extends AtmosferaMundo
-## O ar do mundo: céu, sol quente, sombras de ardósia, névoa só muito ao longe e cor final.
-## Junta a hora do dia (AmbienteHora) com a terra em que se está (AmbienteTerra) e passa de uma
-## para outra devagar. Quem joga nunca vê a troca, só dá por ela.
-## Monta os seus próprios nós: Ambiente, Astro (o sol ou a lua), Contraluz e Cinzas.
+extends Node3D
+## O ar do mundo: céu pintado, sol dourado ou lua, sombra azul, névoa só muito ao longe.
+## Junta a hora do dia (AmbienteHora) com a terra em que se está (AresTerra) e passa de uma para outra devagar.
+## Monta os seus próprios nós: Ambiente, Astro (o sol ou a lua), Contraluz e Ar (pólen, neve, cinza).
 
-## Na ordem de TerrainGenerator.terra(); a última é a terra neutra.
-const TERRAS: Array[AmbienteTerra] = [
-	preload("res://data/terra_mata.tres"), preload("res://data/terra_campo.tres"), preload("res://data/terra_cinza.tres"),
-	preload("res://data/terra_paul.tres"), preload("res://data/terra_serra.tres"), preload("res://data/terra_cidade.tres"),
-]
-## Tira de 32 quadros de 32 x 32, feita por ferramentas/cores.py.
-const CORES := preload("res://assets/texturas/cores.png")
-const CHAO := preload("res://data/terreno_calcada.tres")
-const PAREDE := preload("res://data/alvenaria.tres")
-const MAR := preload("res://data/agua_calcada.tres")
-const CEU := preload("res://mundo_vfx/shaders/ceu.gdshader")
-const RUIDO := preload("res://mundo_vfx/texturas/ruido.png")
+signal hora_mudou(nome: String)
+
+const HORAS: Array[AmbienteHora] = [preload("res://data/hora_dia.tres"), preload("res://data/hora_entardecer.tres"), preload("res://data/hora_noite.tres"), preload("res://data/hora_lua.tres")]
+const CEU := preload("res://shaders/ceu_aventura.gdshader")
 ## Camada de desenho das figuras: só elas recebem a luz por trás.
 const CAMADA_FIGURAS := 1 << 1
 ## Segundos que leva a mudar de ar ao passar de uma terra para outra.
 const RITMO := 2.6
+## Onde a névoa começa, em metros. Mais perto do que isto o ar está sempre limpo.
+const NEVOA_DE := 420.0
+const NEVOA_ATE := 5200.0
 
-var mapa: TerrainGenerator
+var cenario: CenarioAventura
+var luz: DirectionalLight3D
 var contraluz: DirectionalLight3D
+var ambiente: WorldEnvironment
 var cinzas: GPUParticles3D
+var atual := 0
 var chuva := 0.0
+var vento := 1.0
+var janelas := 0.0
+var sombra_nuvem := 0.3
 
-var _pesos := PackedFloat32Array([0, 0, 0, 0, 0, 1])
-var _terra := AmbienteTerra.new()
+var _agora: AmbienteHora
+var _tween: Tween
+var _ar := AresTerra.PADRAO.duplicate()
 var _vez := 0.0
 var _po: ShaderMaterial
+var _ceu: ShaderMaterial
 
 
 func _init() -> void:
 	name = "Atmosfera"
-	hora_inicial = 0
-	var w := WorldEnvironment.new()
-	w.name = "Ambiente"
-	w.environment = _ambiente()
-	add_child(w)
-	var sol := DirectionalLight3D.new()
-	sol.name = "Astro"
-	sol.shadow_enabled = true
-	sol.shadow_blur = 1.3
-	sol.shadow_bias = 0.06
-	sol.shadow_normal_bias = 1.6
-	add_child(sol)
+	ambiente = WorldEnvironment.new()
+	ambiente.name = "Ambiente"
+	ambiente.environment = _faz_ambiente()
+	add_child(ambiente)
+	luz = DirectionalLight3D.new()
+	luz.name = "Astro"
+	luz.shadow_enabled = true
+	luz.shadow_blur = 1.4
+	luz.shadow_bias = 0.06
+	luz.shadow_normal_bias = 1.8
+	add_child(luz)
 	contraluz = DirectionalLight3D.new()
 	contraluz.name = "Contraluz"
 	contraluz.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	contraluz.light_cull_mask = CAMADA_FIGURAS
-	contraluz.light_specular = 0.7
+	contraluz.light_specular = 0.6
 	add_child(contraluz)
 	cinzas = _poeira()
 	add_child(cinzas)
 
 
-static func _ambiente() -> Environment:
+func _ready() -> void:
+	_aplica(HORAS[atual])
+
+
+func _faz_ambiente() -> Environment:
 	var e := Environment.new()
 	e.background_mode = Environment.BG_SKY
 	var s := Sky.new()
-	var m := ShaderMaterial.new()
-	m.shader = CEU
-	m.set_shader_parameter("ruido", RUIDO)
-	s.sky_material = m
-	# o reflexo do céu serve só o aço e a água: chega pequeno e às fatias
-	s.radiance_size = Sky.RADIANCE_SIZE_64
+	_ceu = ShaderMaterial.new()
+	_ceu.shader = CEU
+	_ceu.set_shader_parameter("grao", load("res://assets/pintura/grao.png"))
+	_ceu.set_shader_parameter("pintura", load("res://assets/pintura/obra.png"))
+	s.sky_material = _ceu
+	s.radiance_size = Sky.RADIANCE_SIZE_32
 	s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	e.sky = s
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_sky_contribution = 0.0
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	# ombro firme: as luzes comprimem antes de rebentar e o preto fica preto
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_white = 6.0
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_white = 4.0
 	e.glow_enabled = true
 	e.glow_normalized = false
-	e.glow_intensity = 0.5
+	e.glow_intensity = 0.42
 	e.glow_strength = 0.95
 	e.glow_bloom = 0.0
 	e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	e.glow_hdr_threshold = 1.05
 	e.glow_hdr_scale = 1.6
 	e.fog_enabled = true
-	e.fog_sun_scatter = 0.10
-	e.fog_height = MapaRelevo.NIVEL_AGUA + 1.4
+	e.fog_mode = Environment.FOG_MODE_DEPTH
+	e.fog_depth_begin = NEVOA_DE
+	e.fog_depth_end = NEVOA_ATE
+	e.fog_depth_curve = 0.62
+	e.fog_sun_scatter = 0.12
 	e.fog_sky_affect = 0.0
 	e.adjustment_enabled = true
-	e.adjustment_color_correction = _tabela()
 	return e
-
-
-## A tira de cores passa a textura de três dimensões.
-static func _tabela() -> ImageTexture3D:
-	var tira := CORES.get_image()
-	if tira.is_compressed():
-		tira.decompress()
-	tira.convert(Image.FORMAT_RGB8)
-	var n := tira.get_height()
-	var l: Array[Image] = []
-	for i in n:
-		l.append(tira.get_region(Rect2i(i * n, 0, n, n)))
-	var t := ImageTexture3D.new()
-	t.create(Image.FORMAT_RGB8, n, n, n, false, l)
-	return t
 
 
 func _poeira() -> GPUParticles3D:
 	var p := GPUParticles3D.new()
-	p.name = "Cinzas"
+	p.name = "Ar"
 	p.amount = 220
 	p.lifetime = 9.0
 	p.preprocess = 9.0
@@ -137,9 +128,31 @@ func _poeira() -> GPUParticles3D:
 	return p
 
 
-func _ready() -> void:
-	super()
-	_assenta_terra()
+func muda(indice: int, segundos := 3.0) -> void:
+	atual = posmod(indice, HORAS.size())
+	var de := _agora
+	var para := HORAS[atual]
+	hora_mudou.emit(para.nome)
+	if _tween:
+		_tween.kill()
+	if segundos <= 0.0 or de == null:
+		_aplica(para)
+		return
+	_tween = create_tween().set_trans(Tween.TRANS_SINE)
+	_tween.tween_method(func(k: float) -> void: _aplica(_mistura(de, para, k)), 0.0, 1.0, segundos)
+
+
+static func _mistura(a: AmbienteHora, b: AmbienteHora, k: float) -> AmbienteHora:
+	var r := AmbienteHora.new()
+	for p in a.get_script().get_script_property_list():
+		var n: StringName = p.name
+		if p.type in [TYPE_FLOAT, TYPE_COLOR, TYPE_VECTOR2]:
+			r.set(n, lerp(a.get(n), b.get(n), k))
+	return r
+
+
+func relogio(t: float) -> void:
+	_ceu.set_shader_parameter("relogio", t)
 
 
 ## Uma vez por quadro: onde está quem joga e por onde se olha.
@@ -151,94 +164,96 @@ func segue(p: Vector3, olho: Camera3D, delta: float) -> void:
 		var de := (-b.z * 0.72 + b.x * 0.62 + Vector3.UP * 0.55).normalized()
 		contraluz.global_basis = Basis.looking_at(-de)
 	_vez -= delta
-	if _vez > 0.0 or mapa == null:
+	if _vez > 0.0 or cenario == null:
 		return
-	_vez = 0.2
-	if _anda(p, 1.0 - exp(-0.2 / RITMO * 2.0)) > 0.002:
-		_assenta_terra()
+	_vez = 0.25
+	if _anda(p, 1.0 - exp(-0.25 / RITMO * 2.0)) > 0.002 and _agora:
+		_aplica(_agora)
 
 
 ## Põe já o ar da terra onde se chega, sem transição: ao viajar ou ao abrir a partida.
 func salta(p: Vector3) -> void:
-	if mapa:
+	if cenario:
 		_anda(p, 1.0)
-		_assenta_terra()
+		if _agora:
+			_aplica(_agora)
 
 
 func chove(quanto: float) -> void:
 	chuva = quanto
-	_aplica(_agora)
-
-
-## Aproxima os pesos das terras dos do sítio `p`. Devolve quanto mexeu.
-func _anda(p: Vector3, k: float) -> float:
-	var t := mapa.terra(p.x, p.z)
-	var soma := 0.0
-	for v in t:
-		soma += v
-	t.append(maxf(1.0 - soma, 0.0))
-	soma = maxf(soma, 1.0)
-	var mexeu := 0.0
-	for i in t.size():
-		var d := (t[i] / soma - _pesos[i]) * k
-		_pesos[i] += d
-		mexeu = maxf(mexeu, absf(d))
-	return mexeu
-
-
-func _assenta_terra() -> void:
-	var r := AmbienteTerra.new()
-	for q in r.get_script().get_script_property_list():
-		if q.type != TYPE_FLOAT and q.type != TYPE_COLOR:
-			continue
-		var n: StringName = q.name
-		var v: Variant = TERRAS[0].get(n) * _pesos[0]
-		for i in range(1, TERRAS.size()):
-			v += TERRAS[i].get(n) * _pesos[i]
-		r.set(n, v)
-	_terra = r
 	if _agora:
 		_aplica(_agora)
 
 
+## Aproxima o ar do da terra em `p`. Devolve quanto mexeu.
+func _anda(p: Vector3, k: float) -> float:
+	var alvo: Dictionary = AresTerra.TERRAS.get(cenario.mapa.terra(p.x, p.z), {})
+	var mexeu := 0.0
+	for n: String in AresTerra.PADRAO:
+		var quer: Variant = alvo.get(n, AresTerra.PADRAO[n])
+		var novo: Variant = lerp(_ar[n], quer, k)
+		if quer is Color:
+			mexeu = maxf(mexeu, absf(quer.r - _ar[n].r) + absf(quer.g - _ar[n].g) + absf(quer.b - _ar[n].b))
+		else:
+			mexeu = maxf(mexeu, absf(float(quer) - float(_ar[n])))
+		_ar[n] = novo
+	return mexeu
+
+
 func _aplica(h: AmbienteHora) -> void:
-	var t := _terra
-	var r: AmbienteHora = h.duplicate()
-	r.luz = h.luz * t.luz
-	r.energia_luz = h.energia_luz * t.energia_luz * (1.0 - 0.38 * chuva)
-	r.ambiente = h.ambiente * t.ambiente
-	r.energia_ambiente = h.energia_ambiente * t.energia_ambiente
-	r.nevoa = h.nevoa * t.nevoa
-	r.densidade_nevoa = h.densidade_nevoa * t.densidade * (1.0 + 0.3 * chuva)
-	r.nevoa_baixa = h.nevoa_baixa * t.baixa
-	r.horizonte = h.horizonte * t.ceu
-	r.nuvem = h.nuvem * t.ceu * (1.0 - 0.15 * chuva)
-	r.nuvem_luz = h.nuvem_luz * t.ceu * (1.0 - 0.35 * chuva)
-	r.nuvens = clampf(h.nuvens + t.nuvens + 0.16 * chuva, 0.0, 1.0)
-	r.vento = h.vento * t.vento + chuva * 0.8
-	super(r)
 	_agora = h
+	var a := _ar
+	luz.rotation_degrees = Vector3(h.direcao_graus.x, h.direcao_graus.y, 0)
+	luz.light_color = h.luz * (a.luz as Color)
+	luz.light_energy = h.energia_luz * float(a.forca) * (1.0 - 0.55 * chuva)
+	var cinza := Color(0.62, 0.70, 0.76)
+	var ceu: Color = a.ceu
+	var topo := h.topo * ceu
+	var meio := h.meio * ceu
+	var horizonte := h.horizonte * ceu
+	var claro := clampf(h.horizonte.get_luminance(), 0.1, 0.9)
+	if chuva > 0.0:
+		topo = topo.lerp(cinza * claro * 0.7, 0.62 * chuva)
+		meio = meio.lerp(cinza * claro * 0.9, 0.62 * chuva)
+		horizonte = horizonte.lerp(cinza * claro, 0.5 * chuva)
+	vento = h.vento * float(a.vento) + chuva * 0.8
+	janelas = clampf(h.janelas + 0.25 * chuva, 0.0, 1.0)
+	sombra_nuvem = 0.6 * (1.0 - 0.7 * h.janelas) * (1.0 - chuva)
+	var nuvens := clampf(h.nuvens + float(a.nuvens) + 0.45 * chuva, 0.0, 1.0)
 	var e := ambiente.environment
+	e.ambient_light_color = h.ambiente * (a.ambiente as Color)
+	e.ambient_light_energy = h.energia_ambiente
+	var nevoa := h.nevoa * (a.nevoa as Color)
+	nevoa = nevoa.lerp(cinza * claro, 0.45 * chuva)
+	e.fog_light_color = nevoa
+	e.fog_density = clampf(h.densidade_nevoa, 0.0, 1.0)
+	e.fog_depth_begin = NEVOA_DE * float(a.perto) * (1.0 - 0.5 * chuva)
+	e.fog_depth_end = NEVOA_ATE * lerpf(0.45, 1.0, float(a.perto)) * (1.0 - 0.4 * chuva)
 	e.tonemap_exposure = h.exposicao
-	e.adjustment_contrast = t.contraste
-	e.adjustment_saturation = t.saturacao * (1.0 - 0.08 * chuva)
+	e.adjustment_contrast = 1.06
+	e.adjustment_saturation = float(a.cor) * (1.0 - 0.1 * chuva)
+	for q: Array in [["cor_topo", topo], ["cor_meio", meio], ["cor_horizonte", horizonte], ["cor_nuvem", (h.nuvem * ceu).lerp(cinza * claro * 0.6, 0.6 * chuva)], ["cor_nuvem_luz", (h.nuvem_luz * ceu).lerp(cinza * claro, 0.6 * chuva)], ["cor_astro", h.cor_astro], ["brilho_astro", h.brilho_astro * (1.0 - 0.8 * chuva)], ["raio_astro", h.raio_astro], ["nuvens", nuvens], ["estrelas", h.estrelas * (1.0 - 0.8 * chuva)]]:
+		_ceu.set_shader_parameter(q[0], q[1])
 	contraluz.light_color = h.cor_contraluz
 	contraluz.light_energy = h.contraluz
 	contraluz.visible = h.contraluz > 0.01
-	var refl := r.horizonte.lerp(r.topo, 0.45).srgb_to_linear()
-	var ceu := Vector4(refl.r, refl.g, refl.b, 1.0)
-	for m: ShaderMaterial in [CHAO, PAREDE, MAR]:
-		m.set_shader_parameter("mundo_ceu", ceu)
-	for m: ShaderMaterial in [CHAO, PAREDE]:
-		m.set_shader_parameter("molhado", chuva)
-	PAREDE.set_shader_parameter("noite", h.janelas)
-	FloraCalcada.vento(Vector4(0.9, 0.0, 0.42, r.vento))
-	FloraCalcada.sol(luz.global_basis.z if luz.is_inside_tree() else Vector3.UP)
-	# o pó apanha a luz que houver
-	var claro := r.ambiente * (r.energia_ambiente * 0.55) + r.luz * (r.energia_luz * 0.30)
-	var cor := Vector3(t.po.r * claro.r, t.po.g * claro.g, t.po.b * claro.b)
-	_po.set_shader_parameter("cor", cor * minf(1.0, 0.62 / maxf(cor.length(), 0.01)))
-	(cinzas.draw_pass_1 as QuadMesh).size = Vector2.ONE * 0.035 * t.po_tamanho
-	(cinzas.process_material as ParticleProcessMaterial).gravity = Vector3(0, -t.po_queda * 0.3, 0)
-	cinzas.amount_ratio = clampf(t.po_quanto * float(QualityProfiles.agora().densidade), 0.0, 1.0)
+	if cenario:
+		var refl := horizonte.lerp(meio, 0.55).srgb_to_linear()
+		var l := h.luz.srgb_to_linear()
+		var forte := clampf(0.16 + 0.24 * h.energia_luz + 0.12 * h.energia_ambiente, 0.0, 1.05) * (1.0 - 0.25 * chuva)
+		var d := luz.basis.z
+		cenario.todos(&"mundo_ceu", Vector4(refl.r, refl.g, refl.b, forte))
+		cenario.todos(&"astro", Vector4(d.x, d.y, d.z, minf(h.brilho_astro, 1.6) * (1.0 - 0.85 * chuva)))
+		cenario.todos(&"astro_cor", Vector4(l.r, l.g, l.b, 0.0))
+		cenario.todos(&"noite", janelas)
+	if is_inside_tree():
+		get_tree().call_group("fogos", "acende", h.fogos)
+	# o que anda no ar apanha a luz que houver
+	var luzes := e.ambient_light_color * (e.ambient_light_energy * 0.5) + luz.light_color * (luz.light_energy * 0.26)
+	var po: Color = a.po
+	var cor := Vector3(po.r * luzes.r, po.g * luzes.g, po.b * luzes.b)
+	_po.set_shader_parameter("cor", cor * minf(1.0, 0.8 / maxf(cor.length(), 0.01)))
+	(cinzas.draw_pass_1 as QuadMesh).size = Vector2.ONE * 0.035 * float(a.po_tamanho)
+	(cinzas.process_material as ParticleProcessMaterial).gravity = Vector3(0, -float(a.po_queda) * 0.3, 0)
+	cinzas.amount_ratio = clampf(float(a.po_quanto) * float(QualityProfiles.agora().densidade), 0.02, 1.0)
 	cinzas.emitting = chuva < 0.5
