@@ -144,7 +144,7 @@ func frente() -> Vector3:
 
 
 func _rumo() -> Vector3:
-	var b := Basis(Vector3.UP, jogo.camara.giro)
+	var b := Basis(Vector3.UP, jogo.camara.vista())
 	return (b * Vector3(mover.x, 0, mover.y)).limit_length(1.0)
 
 

@@ -4,6 +4,9 @@ extends Node3D
 
 @export var distancia := 4.6
 @export var ombro := 0.42
+## Saídas quando há parede atrás: volta e inclinação a mais.
+const SAIDAS: Array[Vector2] = [Vector2(0.6, -0.1), Vector2(-0.6, -0.1), Vector2(1.15, -0.15), Vector2(-1.15, -0.15), Vector2(1.55, -0.2), Vector2(-1.55, -0.2), Vector2(0, -0.6), Vector2(0, -1.0), Vector2(0.9, -0.85), Vector2(-0.9, -0.85)]
+
 var jogo: JogoCalcada
 var giro := 0.0
 var inclina := -0.16
@@ -11,6 +14,7 @@ var lente: Camera3D
 
 var _foco := Vector3.ZERO
 var _dist := 4.6
+var _desvio := Vector2.ZERO # volta (x) e subida (y) da câmera quando há parede atrás
 var _tremor := 0.0
 var _t := 0.0
 var _quieta := 9.0
@@ -67,6 +71,7 @@ func salta_para(onde: Vector3, g: float) -> void:
 	_foco = onde + Vector3(0, 1.5, 0)
 	_dist = distancia
 	_coice = Vector3.ZERO
+	_desvio = Vector2.ZERO
 
 
 func _process(delta: float) -> void:
@@ -98,7 +103,8 @@ func _process(delta: float) -> void:
 		giro = lerp_angle(giro, atan2(-d.x, -d.z) - 0.42, 1.0 - exp(-5.0 * delta))
 		inclina = lerpf(inclina, -0.03, 1.0 - exp(-5.0 * delta))
 		_foco = _foco.lerp(com.global_position + Vector3(0, 1.5, 0) - d * 0.12, 1.0 - exp(-9.0 * delta))
-	var b := Basis.from_euler(Vector3(inclina, giro, 0))
+	_desvio = _desvio.lerp(Vector2.ZERO if com else _foge_da_parede(), 1.0 - exp(-4.5 * delta))
+	var b := Basis.from_euler(Vector3(maxf(inclina + _desvio.y, -1.4), giro + _desvio.x, 0))
 	# preso a um alvo, afasta-se para o lado: o herói não tapa quem o ataca
 	_lado = lerpf(_lado, -0.12 if com else 1.15 if h.preso and h.alvo else ombro, 1.0 - exp(-4.0 * delta))
 	var de := _foco + b.x * _livre_lado(b.x)
@@ -120,6 +126,28 @@ func _process(delta: float) -> void:
 	lente.fov = lerpf(lente.fov, fov, 1.0 - exp(-4.0 * delta))
 
 
+## Para onde o jogador está mesmo a olhar.
+func vista() -> float:
+	return giro + _desvio.x
+
+
+## Encostado a uma parede, a câmera roda para o lado mais aberto, ou sobe, em vez de entrar no herói.
+func _foge_da_parede() -> Vector2:
+	var bom := Vector2.ZERO
+	var nota := _livre(_foco, Basis.from_euler(Vector3(inclina, giro, 0)).z, 3.0)
+	if nota > 2.3 and _desvio.length() < 0.12:
+		return bom
+	for g: Vector2 in SAIDAS:
+		var n := _livre(_foco, Basis.from_euler(Vector3(maxf(inclina + g.y, -1.4), giro + g.x, 0)).z, 3.0)
+		n -= absf(g.x) * 0.6 + absf(g.y) * 0.35
+		if g.dot(_desvio) > 0.1:
+			n += 0.4 # já ia para ali: não hesita
+		if n > nota + 0.2:
+			nota = n
+			bom = g
+	return bom
+
+
 func _livre_lado(x: Vector3) -> float:
 	return signf(_lado) * minf(absf(_lado), _livre(_foco, x * signf(_lado), absf(_lado) + 0.01))
 
@@ -131,4 +159,4 @@ func _livre(de: Vector3, dir: Vector3, d: float) -> float:
 	q.motion = dir * d
 	q.collision_mask = 1
 	var r := get_world_3d().direct_space_state.cast_motion(q)
-	return maxf(d * r[0], minf(0.7, d)) if r.size() > 0 else d
+	return maxf(d * r[0], minf(0.3, d)) if r.size() > 0 else d
