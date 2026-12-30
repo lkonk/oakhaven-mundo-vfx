@@ -29,6 +29,10 @@ var _raio := SphereShape3D.new()
 var _braco: SpringArm3D
 var _saida := Vector2.ZERO
 var _procura := 0.0
+var _fov := 62.0
+var _cena := 0.0 # 0 a jogar, 1 no retrato de quem fala
+var _plano := Transform3D.IDENTITY
+var _posou := false # a última cena foi a do menu: ao sair, corta depressa
 
 
 func prepara(j: JogoCalcada) -> void:
@@ -84,6 +88,7 @@ func salta_para(onde: Vector3, g: float) -> void:
 	_dist = distancia
 	_coice = Vector3.ZERO
 	_desvio = Vector2.ZERO
+	_cena = 0.0
 
 
 func _process(delta: float) -> void:
@@ -108,24 +113,18 @@ func _process(delta: float) -> void:
 		if absf(lado) < 2.4:
 			giro += lado * (1.0 - exp(-0.9 * delta))
 		inclina = lerpf(inclina, -0.16, 1.0 - exp(-0.6 * delta))
-	var com: MoradorCalcada = jogo.hud.com_quem()
-	if com:
-		# conversa: por cima do ombro, à altura do rosto
-		var d := com.global_position - h.global_position
-		giro = lerp_angle(giro, atan2(-d.x, -d.z) - 0.42, 1.0 - exp(-5.0 * delta))
-		inclina = lerpf(inclina, -0.03, 1.0 - exp(-5.0 * delta))
-		_foco = _foco.lerp(com.global_position + Vector3(0, 1.5, 0) - d * 0.12, 1.0 - exp(-9.0 * delta))
 	_procura -= delta
 	if _procura <= 0.0:
 		_procura = 0.07
 		_saida = _foge_da_parede()
-	_desvio = _desvio.lerp(Vector2.ZERO if com else _saida, 1.0 - exp(-4.5 * delta))
+	_desvio = _desvio.lerp(_saida, 1.0 - exp(-4.5 * delta))
 	var b := Basis.from_euler(Vector3(maxf(inclina + _desvio.y, -1.4), giro + _desvio.x, 0))
 	# preso a um alvo, afasta-se para o lado: o herói não tapa quem o ataca
-	_lado = lerpf(_lado, -0.12 if com else 1.15 if h.preso and h.alvo else ombro, 1.0 - exp(-4.0 * delta))
+	var pe := jogo.painel.de_pe() # em pé o ecrã é estreito: menos ombro, mais campo de vista
+	_lado = lerpf(_lado, (1.15 if h.preso and h.alvo else ombro) * (0.42 if pe else 1.0), 1.0 - exp(-4.0 * delta))
 	var de := _foco + b.x * _livre_lado(b.x)
 	_lume.light_energy = lerpf(_lume.light_energy, 5.6 if jogo.partida.fase == "noite" else 3.0, 1.0 - exp(-delta))
-	var quer := 1.9 if com else distancia * (1.3 if h.preso and h.alvo and h.alvo.ficha.raio > 0.45 else 1.0)
+	var quer := distancia * (1.3 if h.preso and h.alvo and h.alvo.ficha.raio > 0.45 else 1.0)
 	_braco.global_transform = Transform3D(b, de)
 	_braco.spring_length = quer
 	var livre := clampf(_braco.get_hit_length(), minf(0.1, quer), quer)
@@ -138,10 +137,52 @@ func _process(delta: float) -> void:
 	c += _coice
 	lente.global_transform = Transform3D(b, c + b.x * sin(_t * 47.0) * 0.14 * s + b.y * sin(_t * 61.0 + 1.0) * 0.14 * s)
 	lente.rotate_object_local(Vector3.BACK, sin(_t * 39.0) * 0.012 * s)
-	var fov := 62.0 + 7.0 * clampf((h.figura.velocidade - 5.0) / 1.7, 0.0, 1.0)
+	_fov = lerpf(_fov, (74.0 if pe else 62.0) + 7.0 * clampf((h.figura.velocidade - 5.0) / 1.7, 0.0, 1.0), 1.0 - exp(-4.0 * delta))
+	lente.fov = _fov
+	_conversa(delta)
+
+
+## A conversa tem câmera própria. A do jogo continua por baixo: ao acabar, volta-se ao mesmo sítio.
+func _conversa(delta: float) -> void:
+	var com := jogo.hud.com_quem()
+	var posa := jogo.painel.mostra_heroi()
+	_cena = move_toward(_cena, 1.0 if com or posa else 0.0, delta * (1.9 if com or posa else 9.0 if _posou else 2.6))
 	if com:
-		fov = 48.0
-	lente.fov = lerpf(lente.fov, fov, 1.0 - exp(-4.0 * delta))
+		_plano = _retrato(com)
+	elif posa:
+		_plano = _pose()
+	if com or posa:
+		_posou = posa
+	var k := smoothstep(0.0, 1.0, _cena)
+	if k > 0.0:
+		lente.global_transform = lente.global_transform.interpolate_with(_plano, k)
+		lente.fov = lerpf(_fov, 44.0 if jogo.painel.de_pe() else 35.0, k)
+
+
+## O herói de frente, no lado do ecrã que a folha do menu deixa livre (por cima dela, em pé).
+func _pose() -> Transform3D:
+	var pe := jogo.painel.de_pe()
+	var h := jogo.heroi
+	var alvo := h.global_position + Vector3(0, 1.42 if pe else 1.0, 0)
+	var dir := h.frente().rotated(Vector3.UP, 0.52 if pe or h.quem != "fernao" else -0.30) # o martelo não tapa a cara
+	var b := Basis.looking_at(-dir, Vector3.UP)
+	var quer := 3.0 if pe else 3.7
+	var longe := _livre(alvo, dir, quer)
+	var desvio := Vector2(0.0, -0.62) if pe else Vector2(-1.62, 0.12)
+	return Transform3D(b, alvo + dir * longe + (b.x * desvio.x + b.y * desvio.y) * (longe / quer))
+
+
+## De frente, à altura dos olhos, por cima do ombro do herói. O rosto fica no terço de cima: em baixo há texto.
+func _retrato(com: MoradorCalcada) -> Transform3D:
+	var pe := jogo.painel.de_pe()
+	var rosto := com.global_position + Vector3(0, 1.58, 0)
+	var u := (jogo.heroi.global_position - com.global_position) * Vector3(1, 0, 1)
+	u = u.normalized() if u.length() > 0.3 else com.global_basis.z
+	var dir := (u + Vector3.UP.cross(u) * (0.30 if pe else 0.44)).normalized()
+	var longe := _livre(rosto, dir, 3.1 if pe else 2.6)
+	var c := rosto + dir * longe + Vector3(0, 0.02, 0)
+	var b := Basis.looking_at(rosto - c, Vector3.UP)
+	return Transform3D(b.rotated(Vector3.UP, 0.0 if pe else 0.09) * Basis(Vector3.RIGHT, -0.16 if pe else -0.125), c)
 
 
 ## Para onde o jogador está mesmo a olhar.

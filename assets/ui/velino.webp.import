@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dn6pv1chgfkep"
-path="res://.godot/imported/mapa.png-ee7dddae4c8b219f023b34bac80ea40b.ctex"
+uid="uid://5pk4tqg2o7xw"
+path="res://.godot/imported/velino.webp-1810ab320ac00c69e0a443603603b455.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://data/mapa.png"
-dest_files=["res://.godot/imported/mapa.png-ee7dddae4c8b219f023b34bac80ea40b.ctex"]
+source_file="res://assets/ui/velino.webp"
+dest_files=["res://.godot/imported/velino.webp-1810ab320ac00c69e0a443603603b455.ctex"]
 
 [params]
 
@@ -21,7 +21,7 @@ compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

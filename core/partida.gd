@@ -8,7 +8,7 @@ signal subiu_nivel(n: int)
 
 const VERSAO := 1
 ## Campos guardados. Um campo novo com valor por omissão não estraga partidas antigas.
-const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda"]
+const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos"]
 
 var heroi := "brites"
 var dificuldade := 1
@@ -43,6 +43,12 @@ var abatidos := 0
 var acabou := false
 var azar := 0
 var corda := 0
+var vistos: Array = ["portagem"] # lugares com nome no mapa
+
+
+## Um lugar tem nome no mapa depois de lá se ter posto o pé.
+func viu(lugar: String) -> bool:
+	return lugar in vistos or lugar in fogueiras or limpos.has(lugar)
 
 
 func obra(id: String) -> int:

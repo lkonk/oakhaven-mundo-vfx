@@ -37,8 +37,8 @@ var _usavel := {}
 var _no_lugar := ""
 var _anel_cura: MeshInstance3D
 
-@onready var hud: HudCalcada = $Interface/Hud
-@onready var painel: PainelCalcada = $Interface/Painel
+@onready var hud: HudRoot = $HudRoot
+@onready var painel: PainelCalcada = $HudRoot/Painel
 
 
 func _ready() -> void:
@@ -136,6 +136,7 @@ func aplica_opcoes() -> void:
 	ManchaContacto.muda(get_tree(), int(f.sombra) == 0)
 	camara.sensivel = OpcoesCalcada.sensivel
 	camara.tremor_ligado = OpcoesCalcada.tremor
+	hud.comandos.arruma()
 	AudioBusManager.ajusta()
 
 
@@ -381,8 +382,8 @@ func _ve_lugares() -> void:
 	var id: String = l.get("id", "")
 	if id != _no_lugar:
 		_no_lugar = id
-		if id != "" and partida.fase != "noite" and not heroi.preso:
-			hud.titulo(l.nome, l.frase)
+		if id != "":
+			_entra_no_lugar(l)
 	if partida.fase == "noite" or GameState.is_training_area:
 		return
 	for q in LugaresCalcada.LISTA:
@@ -396,6 +397,20 @@ func _ve_lugares() -> void:
 			for i in mestre.vivos():
 				if i.lugar == q.id:
 					i.recolhe()
+
+
+## A primeira vez é uma descoberta, com o desenho do mapa; depois basta o nome.
+func _entra_no_lugar(l: Dictionary) -> void:
+	var novo: bool = not partida.viu(l.id)
+	if l.id not in partida.vistos:
+		partida.vistos.append(l.id)
+	if partida.fase == "noite" or heroi.preso:
+		return
+	if novo:
+		hud.titulo(l.nome, l.frase, l.id)
+		AudioBusManager.diz("folha")
+	else:
+		hud.nota(l.nome, l.id)
 
 
 func _povoa(q: Dictionary) -> void:
@@ -655,6 +670,15 @@ func _colhe(i: int) -> void:
 
 
 # ---------- Caravanas ----------
+
+## Há viajantes à espera de resposta do lado de fora do portão do mar.
+func espera_gente() -> bool:
+	return partida.fase == "dia" and not partida.caravana.is_empty() and not partida.caravana.get("feita", false)
+
+
+func viajantes() -> Array[MoradorCalcada]:
+	return _viajantes
+
 
 func _ve_caravana() -> void:
 	if not partida.caravana.is_empty() or partida.relogio < DadosCalcada.DIA_SEG * 0.3:

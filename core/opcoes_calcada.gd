@@ -15,6 +15,8 @@ static var zona_morta := 0.18
 ## Segundos em que um comando dado cedo de mais ainda conta.
 static var memoria := 0.32
 static var fluidez := false
+## Tamanho dos botões de toque.
+static var botoes := 1.0
 static var _lido := false
 
 
@@ -36,11 +38,12 @@ static func le() -> void:
 	fluidez = bool(c.get_value("a", "fluidez", fluidez))
 	zona_morta = clampf(float(c.get_value("a", "zona_morta", zona_morta)), 0.05, 0.4)
 	memoria = clampf(float(c.get_value("a", "memoria", memoria)), 0.1, 0.5)
+	botoes = clampf(float(c.get_value("a", "botoes", botoes)), 0.85, 1.2)
 
 
 static func grava() -> void:
 	var c := ConfigFile.new()
-	var d := {"perfil": perfil, "auto": auto, "tremor": tremor, "sensivel": sensivel, "controle": controle, "zona_morta": zona_morta, "memoria": memoria, "fluidez": fluidez}
+	var d := {"perfil": perfil, "auto": auto, "tremor": tremor, "sensivel": sensivel, "controle": controle, "zona_morta": zona_morta, "memoria": memoria, "fluidez": fluidez, "botoes": botoes}
 	d.merge(volumes)
 	for k: String in d:
 		c.set_value("a", k, d[k])

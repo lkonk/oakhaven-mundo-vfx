@@ -1,0 +1,88 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://ui/HudRoot.gd" id="1"]
+[ext_resource type="Script" path="res://ui/NotificationQueue.gd" id="2"]
+[ext_resource type="Script" path="res://ui/EtiquetasHud.gd" id="3"]
+[ext_resource type="Script" path="res://ui/BarrasHud.gd" id="4"]
+[ext_resource type="Script" path="res://ui/MinimapaHud.gd" id="5"]
+[ext_resource type="Script" path="res://ui/NpcCallChip.gd" id="6"]
+[ext_resource type="Script" path="res://ui/ComandosHud.gd" id="7"]
+[ext_resource type="Script" path="res://ui/AvisosHud.gd" id="8"]
+[ext_resource type="Script" path="res://ui/painel_calcada.gd" id="9"]
+[ext_resource type="Shader" path="res://mundo_vfx/shaders/viagem.gdshader" id="10"]
+[ext_resource type="Texture2D" path="res://mundo_vfx/texturas/ruido.png" id="11"]
+
+[sub_resource type="ShaderMaterial" id="veu"]
+shader = ExtResource("10")
+shader_parameter/ruido = ExtResource("11")
+shader_parameter/k = 0.0
+
+[node name="HudRoot" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="Fila" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="Etiquetas" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="Barras" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("4")
+
+[node name="Minimapa" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("5")
+
+[node name="Chamada" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("6")
+
+[node name="Comandos" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("7")
+
+[node name="Avisos" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("8")
+
+[node name="Painel" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("9")
+
+[node name="Veu" type="ColorRect" parent="."]
+visible = false
+material = SubResource("veu")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

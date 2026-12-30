@@ -10,30 +10,35 @@ const MAR := Color(0.30, 0.58, 0.60)
 const TITULO := preload("res://mundo_vfx/fontes/GrenzeGotisch.ttf")
 const TEXTO := preload("res://mundo_vfx/fontes/AlegreyaSans-Medium.ttf")
 const FORTE := preload("res://mundo_vfx/fontes/AlegreyaSans-Bold.ttf")
-const MAPA := preload("res://data/mapa.png")
+const MAPA := preload("res://assets/ui/mapa_canto.webp")
+const PERGAMINHO := preload("res://assets/ui/pergaminho.webp")
+const VELINO := preload("res://assets/ui/velino.webp")
+## Pinceladas e lavagens, brancas: a cor dá-se ao desenhar. As casas estão em ferramentas/ui_tinta.py.
+const TINTAS := preload("res://assets/ui/tinta.png")
+const BARRA := Rect2(0, 130, 1024, 60)
+const LINHA := Rect2(0, 192, 1024, 32)
+const DISCO := Rect2(0, 256, 256, 256)
+const ANEL := Rect2(256, 256, 256, 256)
+const MANCHA := Rect2(512, 256, 256, 256)
+const ANEL_LARGO := Rect2(768, 256, 256, 256)
+const LAVAGEM := Rect2(0, 512, 1024, 256)
+const CANTO := Rect2(0, 768, 256, 256)
 
 var jogo: JogoCalcada
 var margem := Rect2()
+static var _folha_velino: StyleBoxTexture
 
 
 func prende(j: JogoCalcada) -> void:
 	jogo = j
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_anchors_preset(PRESET_FULL_RECT)
 	resized.connect(arruma)
 	arruma()
 
 
-## Margem que foge do entalhe, dos cantos redondos e da barra de baixo.
 func arruma() -> void:
-	var w := Vector2(DisplayServer.window_get_size())
-	var s := DisplayServer.get_display_safe_area()
-	var e := size / Vector2(maxf(w.x, 1), maxf(w.y, 1))
-	var a := Vector2(24, 16)
-	var b := Vector2(24, 16)
-	if OS.has_feature("mobile") and s.size.x > 0:
-		a = a.max(Vector2(s.position) * e)
-		b = b.max((w - Vector2(s.end)) * e)
-	margem = Rect2(a, size - a - b)
+	margem = AreaSegura.margem(size)
 	queue_redraw()
 
 
@@ -69,19 +74,50 @@ func paragrafo(t: String, p: Vector2, largo: float, tam: int, cor: Color, letras
 	return y - p.y
 
 
-func parte(t: String, largo: float, tam: int) -> PackedStringArray:
+## Parte o texto em linhas. As primeiras `quantas` são mais curtas em `recuo`.
+func parte(t: String, largo: float, tam: int, recuo := 0.0, quantas := 0) -> PackedStringArray:
 	var l := PackedStringArray()
 	for trecho in t.split("\n"):
 		var linha := ""
 		for q in trecho.split(" "):
 			var nova := q if linha == "" else linha + " " + q
-			if linha != "" and TEXTO.get_string_size(nova, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > largo:
+			if linha != "" and TEXTO.get_string_size(nova, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > largo - (recuo if l.size() < quantas else 0.0):
 				l.append(linha)
 				linha = q
 			else:
 				linha = nova
 		l.append(linha)
 	return l
+
+
+## Abre com uma capitular à altura de duas linhas, como num livro. Devolve a altura que ocupou.
+func capitular(t: String, p: Vector2, largo: float, tam: int, cor: Color, letras := -1, forca := 1.0) -> float:
+	if t.length() < 60 or not t.unicode_at(0) > 64: # curto, ou a começar por aspas: sem capitular
+		return paragrafo(t, p, largo, tam, cor, letras)
+	var alto := tam * 1.32
+	var gt := int(tam * 2.9)
+	var w := TITULO.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, gt).x + tam * 0.34
+	var l := parte(t.substr(1), largo, tam, w, 2)
+	var y := p.y
+	if letras != 0:
+		draw_string(TITULO, Vector2(p.x, y + tam + alto * 0.94), t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, gt, Color(BRASA, forca))
+	letras = maxi(letras - 1, 0) if letras >= 0 else -1
+	for i in l.size():
+		var s := l[i]
+		if letras >= 0:
+			s = s.left(letras)
+			letras = maxi(letras - l[i].length() - 1, 0)
+		draw_string(TEXTO, Vector2(p.x + (w if i < 2 else 0.0), y + tam), s, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor)
+		y += alto
+	return maxf(y - p.y, alto * 2.0)
+
+
+## A mesma conta sem desenhar, para saber a altura antes.
+func altura_capitular(t: String, largo: float, tam: int) -> float:
+	if t.length() < 60 or not t.unicode_at(0) > 64:
+		return parte(t, largo, tam).size() * tam * 1.32
+	var w := TITULO.get_string_size(t[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(tam * 2.9)).x + tam * 0.34
+	return maxf(parte(t.substr(1), largo, tam, w, 2).size(), 2.0) * tam * 1.32
 
 
 func losango(c: Vector2, r: float, cor: Color, cheio := true) -> void:
@@ -93,21 +129,89 @@ func losango(c: Vector2, r: float, cor: Color, cheio := true) -> void:
 		draw_polyline(p, cor, 1.5, true)
 
 
+# ---------- Tinta ----------
+
+func tinta(qual: Rect2, onde: Rect2, cor: Color) -> void:
+	draw_texture_rect_region(TINTAS, onde, qual, cor)
+
+
+## Uma pincelada ao comprido. As pontas secas não esticam; `vira` põe a ponta comprida à esquerda.
+func faixa(r: Rect2, cor: Color, vira := false) -> void:
+	var k := r.size.y / 128.0
+	var e := minf(80.0 * k, r.size.x * 0.25)
+	var d := minf(260.0 * k, r.size.x * 0.45)
+	var partes: Array[Vector3] = [Vector3(0, 80, e), Vector3(80, 684, r.size.x - e - d), Vector3(764, 260, d)] # x, largura, largura no ecrã
+	if vira:
+		partes.reverse()
+	var x := r.position.x
+	for q in partes:
+		tinta(Rect2(q.x, 0, -q.y if vira else q.y, 128), Rect2(x, r.position.y, q.z, r.size.y), cor)
+		x += q.z
+
+
+func disco(c: Vector2, r: float, cor: Color) -> void:
+	tinta(DISCO, Rect2(c - Vector2.ONE * r * 1.10, Vector2.ONE * r * 2.20), cor)
+
+
+func anel(c: Vector2, r: float, cor: Color, largo := false) -> void:
+	var e := r * (1.16 if largo else 1.13)
+	tinta(ANEL_LARGO if largo else ANEL, Rect2(c - Vector2.ONE * e, Vector2.ONE * e * 2.0), cor)
+
+
+## Sombra macia por trás do que se lê: escurece o fundo sem desenhar uma caixa.
+func mancha(c: Vector2, meia: Vector2, cor: Color) -> void:
+	tinta(MANCHA, Rect2(c - meia, meia * 2.0), cor)
+
+
+## Risco de pena, grosso no meio e fino nas pontas.
+func fio(c: Vector2, meio: float, cor: Color, alto := 9.0) -> void:
+	tinta(LINHA, Rect2(c - Vector2(meio, alto * 0.5), Vector2(meio * 2.0, alto)), cor)
+
+
+## Barra fina de pincel: fundo a tinta, o que se perdeu há pouco (`lenta`) e o que resta, em `cor`.
+func barra(r: Rect2, k: float, cor: Color, lenta := 0.0) -> void:
+	tinta(BARRA, r.grow(1.5), Color(TINTA, 0.78 * cor.a))
+	k = clampf(k, 0.0, 1.0)
+	lenta = clampf(lenta, 0.0, 1.0)
+	if lenta > k + 0.004:
+		tinta(Rect2(BARRA.position + Vector2(BARRA.size.x * k, 0), Vector2(BARRA.size.x * (lenta - k), BARRA.size.y)), Rect2(r.position + Vector2(r.size.x * k, 0), Vector2(r.size.x * (lenta - k), r.size.y)), Color(OSSO, 0.62 * cor.a))
+	if k > 0.004:
+		tinta(Rect2(BARRA.position, Vector2(BARRA.size.x * k, BARRA.size.y)), Rect2(r.position, Vector2(r.size.x * k, r.size.y)), cor)
+
+
 ## Um filete com losango ao meio, das cercaduras de livro.
 func filete(c: Vector2, meio: float, cor: Color) -> void:
-	losango(c, 4.5, Color(BRASA, cor.a))
 	for s: float in [-1.0, 1.0]:
-		draw_line(c + Vector2(14 * s, 0), c + Vector2(meio * s, 0), cor, 1.2)
-		losango(c + Vector2(meio * s, 0), 2.2, cor)
+		tinta(Rect2(512, 192, 512 * s, 32), Rect2(c + Vector2(12.0 if s > 0.0 else -meio, -4), Vector2(meio - 12.0, 8)), cor)
+	losango(c, 5.0, Color(BRASA, cor.a))
 
 
-func quadro(r: Rect2, forca := 0.95) -> void:
-	draw_rect(r, Color(TINTA, forca))
-	draw_rect(r, Color(OSSO, 0.30), false, 1.2)
-	draw_rect(r.grow(-6), Color(OSSO, 0.10), false, 1.0)
-	for c: Vector2 in [r.position, r.end, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y)]:
-		losango(c, 6.0, TINTA)
-		losango(c, 6.0, Color(BRASA, 0.9), false)
+## Folha dos menus: velino queimado, com uma cercadura a pena nos cantos.
+func quadro(r: Rect2, forca := 1.0, cantos := true) -> void:
+	if _folha_velino == null:
+		_folha_velino = StyleBoxTexture.new()
+		_folha_velino.texture = VELINO
+		_folha_velino.set_texture_margin_all(72.0)
+	_folha_velino.modulate_color = Color(1, 1, 1, forca)
+	draw_style_box(_folha_velino, r.grow(14))
+	if not cantos:
+		return
+	var l := minf(74.0, minf(r.size.x, r.size.y) * 0.2)
+	for x: float in [0.0, 1.0]:
+		for y: float in [0.0, 1.0]:
+			var o := r.position + r.size * Vector2(x, y) - Vector2(l * x, l * y) + Vector2(8.0 - 16.0 * x, 8.0 - 16.0 * y)
+			tinta(Rect2(CANTO.position, CANTO.size * Vector2(1.0 - 2.0 * x, 1.0 - 2.0 * y)), Rect2(o, Vector2(l, l)), Color(BRASA, 0.62 * forca))
+
+
+## Ícone à pena, da folha de ferramentas/ui_tinta.py. `r` é meia altura.
+func icone(n: String, c: Vector2, r: float, cor: Color, giro := 0.0) -> void:
+	var e := r * 1.0833
+	if giro == 0.0:
+		draw_texture_rect_region(IconesTinta.FOLHA, Rect2(c - Vector2(e, e), Vector2(e, e) * 2.0), IconesTinta.casa(n), cor)
+		return
+	draw_set_transform(c, giro)
+	draw_texture_rect_region(IconesTinta.FOLHA, Rect2(-e, -e, e * 2.0, e * 2.0), IconesTinta.casa(n), cor)
+	draw_set_transform(Vector2.ZERO)
 
 
 func risco(c: Vector2, e: float, pts: Array, cor: Color, w := 2.6) -> void:
@@ -115,64 +219,6 @@ func risco(c: Vector2, e: float, pts: Array, cor: Color, w := 2.6) -> void:
 	for v: Vector2 in pts:
 		q.append(c + v * e)
 	draw_polyline(q, cor, w, true)
-
-
-## Ícones de um traço, numa caixa de -24 a 24.
-func icone(n: String, c: Vector2, r: float, cor: Color) -> void:
-	var e := r / 24.0
-	var w := maxf(1.6, r * 0.10)
-	match n:
-		"golpe":
-			risco(c, e, [Vector2(-10, 11), Vector2(11, -13), Vector2(14, -18), Vector2(8, -15), Vector2(-13, 7)], cor, w)
-			risco(c, e, [Vector2(-15, 1), Vector2(-3, 13)], cor, w)
-			risco(c, e, [Vector2(-11, 10), Vector2(-18, 17)], cor, w * 1.6)
-		"pesado":
-			risco(c, e, [Vector2(0, 18), Vector2(0, -5)], cor, w * 1.5)
-			risco(c, e, [Vector2(-13, -17), Vector2(13, -17), Vector2(13, -5), Vector2(-13, -5), Vector2(-13, -17)], cor, w)
-		"esquiva":
-			risco(c, e, [Vector2(12, -9), Vector2(3, -15), Vector2(-9, -11), Vector2(-14, 1), Vector2(-8, 12), Vector2(6, 14), Vector2(14, 6)], cor, w)
-			risco(c, e, [Vector2(5, 1), Vector2(14, 6), Vector2(17, -5)], cor, w)
-		"salto":
-			risco(c, e, [Vector2(-12, 1), Vector2(0, -13), Vector2(12, 1)], cor, w)
-			risco(c, e, [Vector2(-12, 13), Vector2(0, -1), Vector2(12, 13)], cor, w)
-		"defesa":
-			risco(c, e, [Vector2(-13, -14), Vector2(0, -18), Vector2(13, -14), Vector2(12, 4), Vector2(0, 18), Vector2(-12, 4), Vector2(-13, -14)], cor, w)
-			risco(c, e, [Vector2(0, -18), Vector2(0, 18)], cor, w * 0.6)
-		"poder":
-			risco(c, e, [Vector2(0, 17), Vector2(-11, 8), Vector2(-9, -3), Vector2(-3, -9), Vector2(-2, -19), Vector2(7, -8), Vector2(11, 3), Vector2(7, 13), Vector2(0, 17)], cor, w)
-			risco(c, e, [Vector2(0, 16), Vector2(-4, 8), Vector2(1, 1), Vector2(5, 8), Vector2(0, 16)], cor, w * 0.7)
-		"frasco":
-			risco(c, e, [Vector2(-4, -17), Vector2(-4, -6), Vector2(-11, 6), Vector2(-9, 16), Vector2(9, 16), Vector2(11, 6), Vector2(4, -6), Vector2(4, -17)], cor, w)
-			risco(c, e, [Vector2(-7, -17), Vector2(7, -17)], cor, w)
-			risco(c, e, [Vector2(-10, 5), Vector2(10, 5)], cor, w * 0.7)
-		"troca":
-			risco(c, e, [Vector2(-6, -13), Vector2(9, 0), Vector2(-6, 13)], cor, w * 1.2)
-		"mira":
-			losango(c, 5.0 * e, cor)
-			losango(c, 15.0 * e, cor, false)
-		"menu":
-			for y: float in [-9.0, 0.0, 9.0]:
-				risco(c, e, [Vector2(-13, y), Vector2(13, y)], cor, w)
-		"usar":
-			risco(c, e, [Vector2(-8, 16), Vector2(-14, 0), Vector2(-10, -3), Vector2(-5, 4), Vector2(-5, -16), Vector2(0, -16), Vector2(1, -3), Vector2(12, 0), Vector2(11, 16)], cor, w)
-		"gente":
-			draw_arc(c + Vector2(0, -8) * e, 6.5 * e, 0, TAU, 14, cor, w, true)
-			risco(c, e, [Vector2(-12, 16), Vector2(-9, 4), Vector2(9, 4), Vector2(12, 16)], cor, w)
-		"moedas":
-			draw_arc(c, 13 * e, 0, TAU, 18, cor, w, true)
-			losango(c, 6 * e, cor, false)
-		"ferro":
-			risco(c, e, [Vector2(-15, 9), Vector2(-9, -7), Vector2(9, -7), Vector2(15, 9), Vector2(-15, 9)], cor, w)
-		"turfa":
-			risco(c, e, [Vector2(-14, 12), Vector2(-14, 2), Vector2(14, 2), Vector2(14, 12), Vector2(-14, 12)], cor, w)
-			risco(c, e, [Vector2(-8, 2), Vector2(-8, -8), Vector2(9, -8), Vector2(9, 2)], cor, w)
-		"portao":
-			risco(c, e, [Vector2(-13, 15), Vector2(-13, -5), Vector2(0, -17), Vector2(13, -5), Vector2(13, 15)], cor, w)
-			for x: float in [-6.0, 0.0, 6.0]:
-				risco(c, e, [Vector2(x, 15), Vector2(x, -9 + absf(x) * 0.6)], cor, w * 0.7)
-		"xp":
-			losango(c, 12 * e, cor, false)
-			losango(c, 5 * e, cor)
 
 
 const COR_XBOX := {"A": Color(0.42, 0.72, 0.30), "B": Color(0.80, 0.28, 0.22), "X": Color(0.30, 0.52, 0.82), "Y": Color(0.86, 0.68, 0.22)}
@@ -254,8 +300,14 @@ func glifo(acao: String, c: Vector2, r: float, marca := -1, forca := 1.0) -> flo
 func rodela_do_mapa(c: Vector2, r: float, meio: Vector2, raio_mundo: float) -> void:
 	var p := PackedVector2Array()
 	var uv := PackedVector2Array()
-	for i in 40:
-		var d := Vector2.from_angle(TAU * i / 40)
+	for i in 48:
+		var d := Vector2.from_angle(TAU * i / 48)
 		p.append(c + d * r)
 		uv.append((meio + d * raio_mundo) / TerrainGenerator.LADO + Vector2(0.5, 0.5))
-	draw_colored_polygon(p, Color(0.94, 0.92, 0.88), uv, MAPA)
+	draw_colored_polygon(p, Color(0.90, 0.87, 0.82), uv, MAPA)
+
+
+## O herói visto de cima: ponta de seta a tinta, com um fio claro à volta para se ler em qualquer fundo.
+func seta_do_heroi(c: Vector2, r: float, giro: float) -> void:
+	icone("seta", c, r * 1.36, Color(0.95, 0.90, 0.78), giro)
+	icone("seta", c, r, Color(0.46, 0.07, 0.04), giro)

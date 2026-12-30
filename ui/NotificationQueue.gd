@@ -24,8 +24,8 @@ static func leitura(texto: String) -> float:
 	return maxf(1.8, 1.0 + 0.055 * texto.length())
 
 
-func titulo(nome: String, frase := "") -> void:
-	_junta({"tipo": TITULO, "texto": nome, "frase": frase, "icone": "", "dura": maxf(2.6, leitura(nome + frase))})
+func titulo(nome: String, frase := "", icone := "") -> void:
+	_junta({"tipo": TITULO, "texto": nome, "frase": frase, "icone": icone, "dura": maxf(2.6, leitura(nome + frase))})
 
 
 func aviso(texto: String) -> void:

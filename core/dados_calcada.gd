@@ -59,20 +59,20 @@ const HEROIS := {
 }
 
 const ATRIBUTOS: Array[Dictionary] = [
-	{"id": "vigor", "nome": "Vigor", "frase": "+9 de vida"},
-	{"id": "folego", "nome": "Fôlego", "frase": "+7 de fôlego e +5 de aprumo"},
-	{"id": "forca", "nome": "Força", "frase": "+5% de dano da arma"},
-	{"id": "fe", "nome": "Fé", "frase": "+8% de dano dos poderes"},
+	{"id": "vigor", "icone": "sangue", "nome": "Vigor", "frase": "+9 de vida"},
+	{"id": "folego", "icone": "vento", "nome": "Fôlego", "frase": "+7 de fôlego e +5 de aprumo"},
+	{"id": "forca", "icone": "golpe", "nome": "Força", "frase": "+5% de dano da arma"},
+	{"id": "fe", "icone": "luz", "nome": "Fé", "frase": "+8% de dano dos poderes"},
 ]
 
 ## Dano de cada batida, descanso (s) e gemas de fulgor, pela ordem do lançador de VFX.
 const PODERES: Array[Dictionary] = [
-	{"dano": 80.0, "descanso": 4.0, "gemas": 1, "nivel": 1}, {"dano": 78.0, "descanso": 5.0, "gemas": 1, "nivel": 3},
-	{"dano": 48.0, "descanso": 7.0, "gemas": 2}, {"dano": 34.0, "descanso": 6.0, "gemas": 2, "nivel": 8},
-	{"dano": 66.0, "descanso": 4.0, "gemas": 1, "nivel": 5}, {"dano": 42.0, "descanso": 6.0, "gemas": 2},
-	{"dano": 26.0, "descanso": 5.0, "gemas": 1, "nivel": 7}, {"dano": 48.0, "descanso": 6.0, "gemas": 2},
-	{"dano": 42.0, "descanso": 9.0, "gemas": 3}, {"dano": 9.0, "descanso": 5.0, "gemas": 1, "nivel": 10},
-	{"dano": 45.0, "descanso": 6.0, "gemas": 2}, {"dano": 14.0, "descanso": 8.0, "gemas": 3},
+	{"icone": "brasa", "dano": 80.0, "descanso": 4.0, "gemas": 1, "nivel": 1}, {"icone": "gelo", "dano": 78.0, "descanso": 5.0, "gemas": 1, "nivel": 3},
+	{"icone": "vazio", "dano": 48.0, "descanso": 7.0, "gemas": 2}, {"icone": "raio", "dano": 34.0, "descanso": 6.0, "gemas": 2, "nivel": 8},
+	{"icone": "noite", "dano": 66.0, "descanso": 4.0, "gemas": 1, "nivel": 5}, {"icone": "agua", "dano": 42.0, "descanso": 6.0, "gemas": 2},
+	{"icone": "luz", "dano": 26.0, "descanso": 5.0, "gemas": 1, "nivel": 7}, {"icone": "raiz", "dano": 48.0, "descanso": 6.0, "gemas": 2},
+	{"icone": "estrela", "dano": 42.0, "descanso": 9.0, "gemas": 3}, {"icone": "corvo", "dano": 9.0, "descanso": 5.0, "gemas": 1, "nivel": 10},
+	{"icone": "corrente", "dano": 45.0, "descanso": 6.0, "gemas": 2}, {"icone": "tufao", "dano": 14.0, "descanso": 8.0, "gemas": 3},
 ]
 
 const AMULETOS := {
@@ -114,14 +114,14 @@ const CARAVANAS: Array[Dictionary] = [
 
 # ---------- Melhorias da cidade ----------
 const OBRAS: Array[Dictionary] = [
-	{"id": "grade", "nome": "Grade dobrada", "frase": "O portão aguenta mais 120.", "max": 3},
-	{"id": "estacas", "nome": "Estacas na calçada", "frase": "Ferem e atrasam quem se aproxima do portão.", "max": 2},
-	{"id": "soldado", "nome": "Mais um soldado", "frase": "Luta à porta contigo, todas as noites.", "max": 3},
-	{"id": "azeite", "nome": "Azeite nos fogos", "frase": "Os fogos queimam mais e resistem ao Sineiro.", "max": 2},
-	{"id": "balista", "nome": "Balista na torre", "frase": "Dispara sozinha sobre a calçada.", "max": 2},
-	{"id": "frasco", "nome": "Boticária", "frase": "Mais um gole no frasco.", "max": 3},
-	{"id": "turfeira", "nome": "Turfeira", "frase": "Três turfas a cada manhã.", "max": 2},
-	{"id": "ferraria", "nome": "Forja maior", "frase": "A arma sobe de nível pela metade do preço.", "max": 1},
+	{"id": "grade", "icone": "portao", "nome": "Grade dobrada", "frase": "O portão aguenta mais 120.", "max": 3},
+	{"id": "estacas", "icone": "lancas", "nome": "Estacas na calçada", "frase": "Ferem e atrasam quem se aproxima do portão.", "max": 2},
+	{"id": "soldado", "icone": "gente", "nome": "Mais um soldado", "frase": "Luta à porta contigo, todas as noites.", "max": 3},
+	{"id": "azeite", "icone": "fogo", "nome": "Azeite nos fogos", "frase": "Os fogos queimam mais e resistem ao Sineiro.", "max": 2},
+	{"id": "balista", "icone": "mira", "nome": "Balista na torre", "frase": "Dispara sozinha sobre a calçada.", "max": 2},
+	{"id": "frasco", "icone": "frasco", "nome": "Boticária", "frase": "Mais um gole no frasco.", "max": 3},
+	{"id": "turfeira", "icone": "turfa", "nome": "Turfeira", "frase": "Três turfas a cada manhã.", "max": 2},
+	{"id": "ferraria", "icone": "ferro", "nome": "Forja maior", "frase": "A arma sobe de nível pela metade do preço.", "max": 1},
 ]
 
 # ---------- Gente da cidade ----------
