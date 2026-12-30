@@ -219,6 +219,8 @@ func chove(quanto: float) -> void:
 
 func segue(p: Vector3, camara: Vector3, delta: float) -> void:
 	blocos.segue(p, delta)
+	var olho := get_viewport().get_camera_3d()
+	FloraCalcada.olha(olho.global_position if olho else camara, p)
 	(_agua.material_override as ShaderMaterial).set_shader_parameter("mundo_ceu", AGUA_DO_CEU.get_shader_parameter("mundo_ceu"))
 	(atmosfera.get_node("Cinzas") as Node3D).global_position = p + Vector3(0, 6, 0)
 	if _clima and _clima.clima:

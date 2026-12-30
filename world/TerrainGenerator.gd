@@ -1,7 +1,13 @@
 class_name TerrainGenerator
 extends MapaRelevo
 ## Relevo do mapa de 1 x 1 km. Matemática pura: a mesma pergunta dá sempre a mesma resposta,
-## em qualquer linha de execução. Terreno, plantas, casas, inimigos e mapa em papel perguntam aqui.
+## em qualquer linha de execução. Há uma só função de altura, `get_terrain_height(x, z)`: malha,
+## colisão, pés, inimigos, adereços e mapa em papel perguntam todos aqui.
+##   base     soma de ruídos lisos (vales e planícies)
+##   cristas  ruído em lâmina (serras e montes que fecham o mapa)
+##   socalcos degraus suaves nas encostas altas
+##   máscaras estradas em vala, rio, calçada, praça e a base de cada construção
+## `materia(...)` diz de que é feito o chão, e `terra(...)` em que terra se está.
 ## x cresce para leste, z para sul. A cidade fica no meio; o paul e o mar, a sul.
 
 const LADO := 1024.0
@@ -13,6 +19,10 @@ const CALCADA_DE := 126.0
 const CALCADA_ATE := 432.0
 const ALTO_CALCADA := -0.9
 const GRADE := 32.0
+## O que devolve `terra`.
+enum { MATA, CAMPO, CINZA, PAUL, SERRA }
+## O que devolve `materia`: pesos do chão, na ordem em que o material os lê.
+enum { LAMA, ERVA, ROCHA, PO, VIA, SECO }
 
 ## Pontos de cada estrada. "dique" = passa por cima da água.
 const ESTRADAS: Array[Dictionary] = [
@@ -35,6 +45,10 @@ var _largo := FastNoiseLite.new()
 var _segs: Array[PackedFloat32Array] = [] # x0 z0 h0 x1 z1 h1 largo
 var _casa_seg := {} # quadrado de 32 m -> índices
 var _casa_base := {}
+var _casa_reserva := {}
+var _casa_planta := {}
+var reservas: Array[Vector3] = [] # x, z, raio
+var plantas: Array[PackedFloat32Array] = [] # x z cos sen meia_largura meio_fundo
 
 
 func _init(cfg: MundoConfig) -> void:
@@ -51,18 +65,39 @@ func rio_x(z: float) -> float:
 	return -160.0 + 26.0 * sin(z * 0.0135 + 0.4) + 7.0 * sin(z * 0.041)
 
 
-## 1 = plenamente dentro da terra. mata, campo, cinza, paul, serra.
-func terra(x: float, z: float) -> Dictionary:
+## Quanto se está dentro de cada terra, de 0 a 1: [MATA, CAMPO, CINZA, PAUL, SERRA].
+func terra(x: float, z: float) -> PackedFloat32Array:
 	var n := _largo.get_noise_2d(x + 400.0, z) * 60.0
-	var paul := smoothstep(118.0, 172.0, z + n * 0.5 + 24.0 * smoothstep(90.0, 0.0, absf(x)) * -1.0)
+	var paul := smoothstep(118.0, 172.0, z + n * 0.5 - 24.0 * smoothstep(90.0, 0.0, absf(x)))
 	var serra := smoothstep(-215.0, -300.0, z + n) * smoothstep(190.0, 120.0, x + n)
 	var cinza := smoothstep(150.0, 215.0, x + n) * smoothstep(-175.0, -235.0, z + n * 0.6)
 	var mata := smoothstep(-185.0, -225.0, x + n * 0.5) * (1.0 - paul) * (1.0 - serra * 0.7)
 	var campo := smoothstep(70.0, 130.0, x + n) * (1.0 - cinza) * (1.0 - paul) * (1.0 - serra)
-	return {"mata": mata, "campo": campo, "cinza": cinza, "paul": paul, "serra": serra}
+	return PackedFloat32Array([mata, campo, cinza, paul, serra])
 
 
-func altura(x: float, z: float) -> float:
+## De que é feito o chão num ponto: [LAMA, ERVA, ROCHA, PO, VIA, SECO].
+## VIA vai de 0 a 2: 1 é terra batida, 2 é calçada. O que falta a lama + erva + pó para 1 é manta de floresta.
+func materia(x: float, z: float, y: float, inclina: float) -> PackedFloat32Array:
+	var t := terra(x, z)
+	var m := _suave.get_noise_2d(x * 1.4 - 300.0, z * 1.4)
+	var lama := maxf(1.0 - smoothstep(0.25, 1.9, y - NIVEL_AGUA + m), t[PAUL] * smoothstep(0.05, 0.35, m + 0.05) * 0.8)
+	var folhagem := clampf(t[MATA] * 1.15 + t[SERRA] * 0.35, 0.0, 1.0) * smoothstep(-0.28, 0.10, _suave.get_noise_2d(x * 0.8 + 700.0, z * 0.8))
+	var po := t[CINZA]
+	var erva := (1.0 - lama) * (1.0 - po) * (1.0 - folhagem * 0.9)
+	var via := estrada(x, z)
+	if via > 0.0:
+		var d := Vector2(x - CIDADE.x, z - CIDADE.y).length()
+		var laje := 1.0 - smoothstep(RAIO_CIDADE + 2.0, RAIO_CIDADE + 16.0, d + m * 10.0)
+		if absf(x) < 9.0 and z > CALCADA_DE - 14.0:
+			laje = 1.0
+		# longe da cidade a calçada velha só aparece aos bocados
+		via *= 1.0 + maxf(laje, smoothstep(0.12, 0.34, _suave.get_noise_2d(x * 1.1, z * 1.1 + 50.0)) * 0.85)
+	return PackedFloat32Array([lama * (1.0 - po), erva, smoothstep(0.24, 0.42, inclina + m * 0.10), po, via, clampf(t[CAMPO] + m * 0.7 + t[SERRA] * 0.25 + 0.06, 0.0, 1.0)])
+
+
+## A altura do chão, em metros. É a única conta de altura do jogo.
+func get_terrain_height(x: float, z: float) -> float:
 	var h := _com_estradas(x, z)
 	var k := Vector2i(floori(x / GRADE), floori(z / GRADE))
 	if _casa_base.has(k):
@@ -72,6 +107,11 @@ func altura(x: float, z: float) -> float:
 			if d < b.z * 1.55 + 1.5:
 				h = lerpf(b.w, h, smoothstep(b.z, b.z * 1.55 + 1.5, d))
 	return h
+
+
+## Nome antigo da mesma conta, para as peças que vêm da biblioteca `mundo_vfx`.
+func altura(x: float, z: float) -> float:
+	return get_terrain_height(x, z)
 
 
 ## Aplana um círculo. `alto` = NAN usa a altura que o chão já tem ali.
@@ -87,6 +127,58 @@ func assenta(x: float, z: float, raio: float, alto := NAN) -> float:
 
 func junta_base(x: float, z: float, raio: float) -> void:
 	assenta(x, z, raio)
+
+
+## Guarda um sítio sem mexer no chão: ali não nascem árvores nem rochas.
+func reserva(x: float, z: float, raio: float) -> void:
+	_mete(_casa_reserva, reservas, Vector3(x, z, raio), Rect2(x - raio - 6.0, z - raio - 6.0, raio * 2.0 + 12.0, raio * 2.0 + 12.0))
+
+
+## A planta de uma construção: meia largura e meio fundo, rodados. O chão escurece à volta dela.
+func planta(x: float, z: float, giro: float, meia: Vector2) -> void:
+	var r := meia.length() + 3.0
+	_mete(_casa_planta, plantas, PackedFloat32Array([x, z, cos(giro), sin(giro), meia.x, meia.y]), Rect2(x - r, z - r, r * 2.0, r * 2.0))
+
+
+func _mete(casa: Dictionary, lista: Array, o: Variant, r: Rect2) -> void:
+	lista.append(o)
+	for a in range(floori(r.position.x / GRADE), floori(r.end.x / GRADE) + 1):
+		for b in range(floori(r.position.y / GRADE), floori(r.end.y / GRADE) + 1):
+			(casa.get_or_add(Vector2i(a, b), []) as Array).append(lista.size() - 1)
+
+
+## Longe das bases (casas, praças, muros) e dos sítios reservados?
+func livre(x: float, z: float, folga: float) -> bool:
+	var k := Vector2i(floori(x / GRADE), floori(z / GRADE))
+	for i: int in _casa_base.get(k, []):
+		if Vector2(x - bases[i].x, z - bases[i].y).length() < bases[i].z + folga:
+			return false
+	for i: int in _casa_reserva.get(k, []):
+		if Vector2(x - reservas[i].x, z - reservas[i].y).length() < reservas[i].z + folga:
+			return false
+	return true
+
+
+## Distância à parede mais próxima: negativa lá dentro, 9 se não há nenhuma perto.
+func ate_parede(x: float, z: float) -> float:
+	var melhor := 9.0
+	for i: int in _casa_planta.get(Vector2i(floori(x / GRADE), floori(z / GRADE)), []):
+		var p := plantas[i]
+		var dx := x - p[0]
+		var dz := z - p[1]
+		var q := Vector2(absf(dx * p[2] - dz * p[3]) - p[4], absf(dx * p[3] + dz * p[2]) - p[5])
+		melhor = minf(melhor, q.max(Vector2.ZERO).length() + minf(maxf(q.x, q.y), 0.0))
+	return melhor
+
+
+## A erva cresce até às paredes, mas não na praça nem dentro de casa.
+func livre_de_erva(x: float, z: float) -> bool:
+	return ate_parede(x, z) > 0.35
+
+
+## Sombra de contacto: 1 longe das paredes, 0 encostado a elas.
+func sombra(x: float, z: float) -> float:
+	return smoothstep(-0.6, 2.4, ate_parede(x, z))
 
 
 ## Distância à estrada mais próxima (99 se longe).
@@ -115,11 +207,11 @@ func estrada(x: float, z: float) -> float:
 
 func normal(x: float, z: float) -> Vector3:
 	var e := 1.0
-	return Vector3(altura(x - e, z) - altura(x + e, z), 2.0 * e, altura(x, z - e) - altura(x, z + e)).normalized()
+	return Vector3(get_terrain_height(x - e, z) - get_terrain_height(x + e, z), 2.0 * e, get_terrain_height(x, z - e) - get_terrain_height(x, z + e)).normalized()
 
 
 func humidade(x: float, z: float) -> float:
-	return 1.0 - smoothstep(0.2, 2.2, altura(x, z) - NIVEL_AGUA)
+	return 1.0 - smoothstep(0.2, 2.2, get_terrain_height(x, z) - NIVEL_AGUA)
 
 
 # ---------- Camadas ----------
@@ -128,9 +220,9 @@ func humidade(x: float, z: float) -> float:
 func _bruto(x: float, z: float) -> float:
 	var t := terra(x, z)
 	var h := 7.0 + _largo.get_noise_2d(x, z) * 13.0 + _suave.get_noise_2d(x, z) * 2.6
-	h = lerpf(h, 6.5 + _largo.get_noise_2d(x, z) * 6.0 + _suave.get_noise_2d(x, z) * 1.2, t.campo)
-	h = lerpf(h, 12.0 + _suave.get_noise_2d(x * 1.3, z * 1.3) * 5.0, t.cinza)
-	var serra: float = t.serra
+	h = lerpf(h, 6.5 + _largo.get_noise_2d(x, z) * 6.0 + _suave.get_noise_2d(x, z) * 1.2, t[CAMPO])
+	h = lerpf(h, 12.0 + _suave.get_noise_2d(x * 1.3, z * 1.3) * 5.0, t[CINZA])
+	var serra := t[SERRA]
 	if serra > 0.0:
 		var c := _crista.get_noise_2d(x * 0.8, z * 0.8) * 0.5 + 0.5
 		h += serra * (10.0 + 20.0 * c)
@@ -138,13 +230,13 @@ func _bruto(x: float, z: float) -> float:
 	var passo := 7.0
 	var q := h / passo + _suave.get_noise_2d(x * 0.6, z * 0.6) * 0.5
 	var degrau := (floorf(q) + smoothstep(0.52, 0.94, q - floorf(q))) * passo
-	h = lerpf(h, degrau - _suave.get_noise_2d(x * 0.6, z * 0.6) * 0.5 * passo, clampf(serra * 0.85 + 0.3 * float(t.mata) + 0.25 * float(t.cinza), 0.0, 0.85))
+	h = lerpf(h, degrau - _suave.get_noise_2d(x * 0.6, z * 0.6) * 0.5 * passo, clampf(serra * 0.85 + 0.3 * t[MATA] + 0.25 * t[CINZA], 0.0, 0.85))
 	# a cidade está num outeiro, com espaço à volta
 	var dc := Vector2(x - CIDADE.x, z - CIDADE.y).length()
 	h = lerpf(ALTO_CIDADE, h, smoothstep(RAIO_CIDADE + 6.0, RAIO_CIDADE + 58.0, dc))
 	# paul: ilhotas de lama entre poças
 	var ilhas := -4.7 + _suave.get_noise_2d(x * 1.7 + 90.0, z * 1.7) * 3.4 + _largo.get_noise_2d(x * 2.0, z * 2.0 + 70.0) * 2.0
-	h = lerpf(h, ilhas, float(t.paul) * smoothstep(RAIO_CIDADE + 3.0, RAIO_CIDADE + 22.0, dc))
+	h = lerpf(h, ilhas, t[PAUL] * smoothstep(RAIO_CIDADE + 3.0, RAIO_CIDADE + 22.0, dc))
 	# montes que fecham o mapa a norte, leste e oeste
 	var beira := maxf(maxf(absf(x), -z), 0.0)
 	var m := smoothstep(408.0, 505.0, beira + _suave.get_noise_2d(x, z) * 10.0) * (1.0 - smoothstep(300.0, 430.0, z) * 0.55)
@@ -172,12 +264,18 @@ func _com_estradas(x: float, z: float) -> float:
 			perto = minf(perto, a)
 		if soma > 0.0:
 			h = lerpf(alvo / soma, h, smoothstep(0.6, 8.0, perto))
+			# em vala: o leito gasto fica abaixo e a terra tirada faz um cômoro de cada lado
+			var gasto := 1.0 - smoothstep(-1.0, 0.7, perto)
+			var comoro := smoothstep(0.7, 2.4, perto) * (1.0 - smoothstep(3.0, 6.4, perto))
+			h += comoro * (0.42 + 0.55 * _suave.get_noise_2d(x * 4.0, z * 4.0)) - gasto * 0.16
 	# o rio corta tudo, menos o paul, onde se espraia
 	if z < 190.0:
 		var d := absf(x - rio_x(z))
 		var fundo := NIVEL_AGUA - 2.3 + _suave.get_noise_2d(x * 3.0, z * 3.0) * 0.7
 		var largo := 7.4 + 1.6 * _suave.get_noise_2d(z * 1.7, 40.0)
-		h = lerpf(minf(h, lerpf(NIVEL_AGUA + 3.0, h, smoothstep(largo, largo + 34.0, d))), h, smoothstep(largo + 20.0, largo + 40.0, d))
+		# entre os montes do norte o rio abre um vale largo; cá em baixo, só as margens
+		var abre := 34.0 + 150.0 * smoothstep(-330.0, -470.0, z)
+		h = lerpf(minf(h, lerpf(NIVEL_AGUA + 3.0, h, smoothstep(largo, largo + abre, d))), h, smoothstep(largo + abre * 0.6, largo + abre * 1.18, d))
 		h = lerpf(fundo, h, smoothstep(largo * 0.72, largo * 1.45, d)) if z < 130.0 else lerpf(fundo, h, maxf(smoothstep(largo * 0.72, largo * 1.45, d), smoothstep(130.0, 190.0, z)))
 	# a calçada: aterro direito pelo meio da água
 	if z > CALCADA_DE - 14.0 and z < CALCADA_ATE + 12.0 and absf(x) < 13.0:

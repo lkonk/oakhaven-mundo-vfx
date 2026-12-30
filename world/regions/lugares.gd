@@ -60,6 +60,13 @@ func marca(m: TerrainGenerator) -> void:
 		for a: Array in l.arcas:
 			if l.id not in ["calcada", "nau"]:
 				mapa.assenta(a[0], a[1], 1.0, mapa.altura(a[0], a[1]))
+			mapa.reserva(a[0], a[1], 2.2)
+		for b: Array in l.bando:
+			mapa.reserva(b[1], b[2], 3.0)
+		if l.has("senhor"):
+			mapa.reserva(l.senhor[1], l.senhor[2], 9.0)
+	for f in FOLHAS:
+		mapa.reserva(f[0], f[1], 1.8)
 
 
 ## Um modelo ou peça. `raio` > 0 aplana o chão por baixo.
