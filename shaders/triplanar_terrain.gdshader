@@ -27,7 +27,7 @@ const int NEVE = 6;
 const int TERRA = 7;
 const int CALCADA = 8;
 // a erva pinta-se por cima com malha: o chão dela fica mais fundo, para não brilhar entre os tufos
-const vec3 TOM[9] = { vec3(0.66, 0.72, 0.66), vec3(0.62, 0.60, 0.62), vec3(1.0), vec3(1.0), vec3(1.0), vec3(1.0), vec3(1.0), vec3(0.84, 0.84, 0.90), vec3(0.95) };
+const vec3 TOM[9] = { vec3(0.66, 0.72, 0.66), vec3(0.50, 0.58, 0.74), vec3(1.0), vec3(1.0), vec3(1.0), vec3(2.1, 2.05, 2.1), vec3(1.0), vec3(0.84, 0.84, 0.90), vec3(0.95) };
 const float ASPERO[9] = { 0.94, 0.96, 0.92, 0.62, 0.84, 0.97, 0.66, 0.93, 0.70 };
 
 varying vec3 v_world_pos;

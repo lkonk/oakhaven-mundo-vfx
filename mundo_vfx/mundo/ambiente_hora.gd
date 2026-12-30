@@ -19,9 +19,16 @@ extends Resource
 @export_range(0.0, 1.0) var estrelas := 0.0
 @export_group("Ar")
 @export var ambiente := Color(0.45, 0.5, 0.6)
-@export_range(0.0, 2.0) var energia_ambiente := 0.7
+@export_range(0.0, 5.0) var energia_ambiente := 0.7
 @export var nevoa := Color(0.55, 0.6, 0.65)
 @export_range(0.0, 0.03, 0.0005) var densidade_nevoa := 0.005
 @export_range(0.0, 1.0) var nevoa_baixa := 0.3
 @export_range(0.0, 3.0) var vento := 1.0
 @export_range(0.0, 3.0) var fogos := 0.6
+@export_group("Acabamento")
+## Luz fria por trás das figuras, para se lerem no escuro.
+@export_range(0.0, 3.0) var contraluz := 0.0
+@export var cor_contraluz := Color(0.55, 0.68, 0.95)
+@export_range(0.2, 3.0) var exposicao := 1.0
+## Quanto brilham as janelas: 0 de dia, 1 noite fechada.
+@export_range(0.0, 1.0) var janelas := 0.0

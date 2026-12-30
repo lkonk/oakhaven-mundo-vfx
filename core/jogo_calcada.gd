@@ -632,8 +632,10 @@ func _poe_colheitas() -> void:
 		m.rotation.y = c[1] * 0.7
 		m.visibility_range_end = 90.0
 		var q := QuadMesh.new()
-		q.size = Vector2.ONE * 0.9
-		VfxForja.peca(m, q, VfxForja.mat("clarao", {"cor": Color(0.45, 0.32, 0.15)}), Vector3(0, 0.8, 0)).visibility_range_end = 40.0
+		q.size = Vector2.ONE * 0.7
+		var lume := ShaderMaterial.new()
+		lume.shader = preload("res://shaders/lume.gdshader")
+		VfxForja.peca(m, q, lume, Vector3(0, 0.75, 0)).visibility_range_end = 40.0
 		_colheitas.append(m)
 
 

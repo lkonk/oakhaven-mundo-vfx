@@ -74,11 +74,6 @@ func prepara(mapa: TerrainGenerator) -> void:
 			_blocos[Vector2i(i, j)] = Bloco.new()
 
 
-## O vento da hora também passa nas plantas do mapa.
-func vento(v: Vector4) -> void:
-	FloraCalcada.vento(v)
-
-
 static func centro(k: Vector2i) -> Vector3:
 	return Vector3((k.x + 0.5 - N * 0.5) * LADO, 0, (k.y + 0.5 - N * 0.5) * LADO)
 
@@ -573,9 +568,13 @@ func _monta(r: Dictionary) -> void:
 	_multidao(b, FloraCalcada.da("cartao"), r.longe, true, false)
 	if lod == 0:
 		for i in 4:
-			var n := _multidao(b, FloraCalcada.da("arvore%d" % i), b.flora.perto[i], false, true)
+			var n := _multidao(b, FloraCalcada.da("arvore%d" % i), b.flora.perto[i], false, false)
 			if n:
 				b.arvores.append(n)
+		# a sombra das árvores é um cartão virado para o sol: não custa a árvore toda outra vez
+		var s := _multidao(b, FloraCalcada.da("sombra"), r.longe, true, true)
+		if s:
+			s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		b.fetos = _multidao(b, FloraCalcada.da("feto"), b.flora.fetos, false, false)
 		for q in 4:
 			var n := _multidao(b, FloraCalcada.da("tufo"), r.erva[q], true, false)

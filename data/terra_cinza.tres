@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="AmbienteTerra" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/AmbienteTerra.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nome = "Cinza"
+ambiente = Color(1.0, 0.93, 0.94, 1)
+energia_ambiente = 0.95
+densidade = 1.35
+baixa = 1.0
+nuvens = 0.1
+vento = 1.1
+contraste = 1.06
+po = Color(0.52, 0.5, 0.49, 1)
+po_quanto = 1.0
+po_tamanho = 1.5
+po_queda = 0.45
+luz = Color(1.0, 0.94, 0.88, 1)
+energia_luz = 0.92
+nevoa = Color(1.0, 0.96, 0.95, 1)
+ceu = Color(0.98, 0.95, 0.94, 1)
+saturacao = 0.78

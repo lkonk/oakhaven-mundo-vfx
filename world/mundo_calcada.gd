@@ -2,7 +2,6 @@ class_name MundoCalcada
 extends Node3D
 ## O mapa de 1 x 1 km: relevo, blocos, lugares, água, céu e clima. Não conhece regras do jogo.
 
-const BASE := "res://mundo_vfx/mundo/mundo.tscn"
 const CONFIG := preload("res://data/mundo_calcada.tres")
 
 signal andou(quanto: float)
@@ -11,8 +10,7 @@ var config: MundoConfig = CONFIG
 var mapa: TerrainGenerator
 var blocos: ChunkStreamer
 var lugares: LugaresCalcada
-var atmosfera: AtmosferaMundo
-const AGUA_DO_CEU := preload("res://mundo_vfx/dados/agua.tres") # a atmosfera escreve aqui a cor do céu
+var atmosfera: BiomeAtmosphere
 
 var fogos: Array[FogoCalcada] = []
 var fogueiras := {} # id do lugar -> FogoCalcada
@@ -58,6 +56,7 @@ func altura(x: float, z: float) -> float:
 
 ## Espera que o chão à volta de `p` esteja fino, antes de lá pôr alguém.
 func espera_chao(p: Vector3) -> void:
+	atmosfera.salta(p)
 	for i in 600:
 		blocos.despacha(p)
 		if blocos.firme(p):
@@ -87,24 +86,10 @@ func _process(delta: float) -> void:
 # ---------- Montagem ----------
 
 func _ceu() -> void:
-	var b := (load(BASE) as PackedScene).instantiate()
-	atmosfera = b.get_node("Atmosfera")
-	b.remove_child(atmosfera)
-	b.free()
-	for n in ["NevoaRio", "NevoaPantano"]:
-		var g: GPUParticles3D = atmosfera.get_node(n)
-		atmosfera.remove_child(g)
-		g.free()
-	var h: Array[AmbienteHora] = [preload("res://data/hora_dia.tres"), preload("res://data/hora_entardecer.tres"), preload("res://data/hora_noite.tres"), preload("res://data/hora_lua.tres")]
-	atmosfera.horas = h
+	atmosfera = BiomeAtmosphere.new()
+	atmosfera.mapa = mapa
+	atmosfera.horas.assign([preload("res://data/hora_dia.tres"), preload("res://data/hora_entardecer.tres"), preload("res://data/hora_noite.tres"), preload("res://data/hora_lua.tres")])
 	add_child(atmosfera)
-	atmosfera.hora_mudou.connect(func(_n: String) -> void: _sopra())
-	_sopra()
-
-
-func _sopra() -> void:
-	if blocos:
-		blocos.vento(Vector4(0.9, 0.0, 0.42, atmosfera.horas[atmosfera.atual].vento + chuva * 0.8))
 
 
 func _mar() -> void:
@@ -213,15 +198,13 @@ func chove(quanto: float) -> void:
 		_clima._ar(700, 1.1, Vector2(0.016, 0.7), Color(0.5, 0.6, 0.68, 0.24), Vector3(-5, -24, 4), Vector3(17, 14, 17), true)
 	if _clima.clima:
 		_clima.clima.emitting = quanto > 0.0
-	(ChunkStreamer.MAT_CHAO as ShaderMaterial).set_shader_parameter("molhado", quanto)
-	_sopra()
+	atmosfera.chove(quanto)
 
 
 func segue(p: Vector3, camara: Vector3, delta: float) -> void:
 	blocos.segue(p, delta)
 	var olho := get_viewport().get_camera_3d()
 	FloraCalcada.olha(olho.global_position if olho else camara, p)
-	(_agua.material_override as ShaderMaterial).set_shader_parameter("mundo_ceu", AGUA_DO_CEU.get_shader_parameter("mundo_ceu"))
-	(atmosfera.get_node("Cinzas") as Node3D).global_position = p + Vector3(0, 6, 0)
+	atmosfera.segue(p, olho, delta)
 	if _clima and _clima.clima:
 		_clima.clima.global_position = camara + Vector3(0, 9, 0)

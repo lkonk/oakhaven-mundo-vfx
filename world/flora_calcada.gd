@@ -7,6 +7,7 @@ extends RefCounted
 const MAT_FOLHA := preload("res://data/folha.tres")
 const MAT_FETO := preload("res://data/feto.tres")
 const MAT_LONGE := preload("res://data/arvore_longe.tres")
+const MAT_SOMBRA := preload("res://data/arvore_sombra.tres")
 const MAT_ERVA := preload("res://data/erva.tres")
 ## Altura de cada árvore, em metros.
 const ALTOS: Array[float] = [12.5, 15.0, 17.5, 9.5]
@@ -16,7 +17,7 @@ const CASCA := Vector4(0.7495, 0.9965, 0.6715, 0.9965)
 static var _feitas := {}
 
 
-## Malha pronta, feita uma só vez: "arvore0" a "arvore3", "feto", "tufo", "cartao".
+## Malha pronta, feita uma só vez: "arvore0" a "arvore3", "feto", "tufo", "cartao", "sombra".
 static func da(nome: String) -> ArrayMesh:
 	if not _feitas.has(nome):
 		var m: ArrayMesh
@@ -30,6 +31,9 @@ static func da(nome: String) -> ArrayMesh:
 			"cartao":
 				m = _cartao()
 				m.surface_set_material(0, MAT_LONGE)
+			"sombra":
+				m = _cartao()
+				m.surface_set_material(0, MAT_SOMBRA)
 			"arvore3":
 				m = _morta(ALTOS[3])
 				m.surface_set_material(0, MAT_FOLHA)
@@ -51,6 +55,11 @@ static func troca(metros: float) -> void:
 static func vento(v: Vector4) -> void:
 	for m: ShaderMaterial in [MAT_FOLHA, MAT_FETO, MAT_ERVA]:
 		m.set_shader_parameter("mundo_vento", v)
+
+
+## Os cartões de sombra viram-se para o sol.
+static func sol(para: Vector3) -> void:
+	MAT_SOMBRA.set_shader_parameter("sol", para)
 
 
 ## Onde está a câmara e quem pisa a erva. Uma vez por quadro.

@@ -3,7 +3,8 @@ extends RefCounted
 ## O que existe em cada lugar do mapa. `marca` reserva e aplana o chão; `ergue` põe as peças.
 ## Construções repetidas vão em MultiMesh, por quadrados, e partilham a mesma forma de colisão.
 
-const MOD := "res://mundo_vfx/modelos/%s.glb"
+## Construções cozidas por ferramentas/alvenaria.gd: uma malha e um material cada.
+const MOD := "res://data/malhas/%s.res"
 
 ## bando: [espécie, x, z]. arcas: [x, z, prémio]. fogueira: onde se descansa e para onde se viaja.
 const LISTA: Array[Dictionary] = [
@@ -42,6 +43,8 @@ var luzes: Array[Vector3] = []
 var fogos: Array[Vector3] = []
 var _rng := RandomNumberGenerator.new()
 var _formas := {}
+var _caixas := {}
+var _malhas := {}
 
 
 ## Primeira volta: escolhe os sítios e aplana o chão. Antes de o terreno nascer.
@@ -67,6 +70,8 @@ func marca(m: TerrainGenerator) -> void:
 			mapa.reserva(l.senhor[1], l.senhor[2], 9.0)
 	for f in FOLHAS:
 		mapa.reserva(f[0], f[1], 1.8)
+	for o in obras:
+		_pega_chao(o)
 
 
 ## Um modelo ou peça. `raio` > 0 aplana o chão por baixo.
@@ -74,6 +79,44 @@ func _poe(nome: String, x: float, z: float, giro := 0.0, tam := 1.0, raio := 0.0
 	if raio > 0.0:
 		mapa.assenta(x, z, raio)
 	obras.append({"m": nome, "x": x, "z": z, "g": giro, "s": tam, "sobe": sobe, "solido": solido, "tomba": tomba})
+
+
+## Peças com vão por onde se passa: só os pés escurecem o chão. [x, z, meia largura, meio fundo]
+const PES := {
+	"portao_fortaleza": [[-4.9, 0.0, 2.3, 2.9], [4.9, 0.0, 2.3, 2.9]],
+	"arco": [[-2.2, 0.0, 0.5, 0.56], [2.2, 0.0, 0.5, 0.56]],
+	"arco_partido": [[-2.2, 0.0, 0.5, 0.56], [2.2, 0.0, 0.5, 0.56]],
+}
+## Peças leves que se deitam com a inclinação do chão. As outras ficam direitas e assentam no canto mais baixo.
+const DEITAM: Array[String] = ["cerca", "carroca", "pipas", "campa", "campa_cruz", "tenda", "banca", "parapeito", "plinto"]
+
+
+## Diz ao relevo onde a peça assenta, para o chão escurecer à volta dela e a erva não lhe entrar dentro.
+func _pega_chao(o: Dictionary) -> void:
+	if not o.solido:
+		return
+	var c := _caixa(o.m)
+	var g: float = o.g
+	var s: float = o.s
+	for q: Array in PES.get(o.m, [[c.position.x + c.size.x * 0.5, c.position.z + c.size.z * 0.5, c.size.x * 0.5, c.size.z * 0.5]]):
+		var x: float = o.x + (q[0] * cos(g) + q[1] * sin(g)) * s
+		var z: float = o.z + (q[1] * cos(g) - q[0] * sin(g)) * s
+		mapa.planta(x, z, g, Vector2(q[2], q[3]) * s)
+
+
+## Caixa da peça ao nível do chão, sem beirais nem ameias que saiam por cima.
+func _caixa(nome: String) -> AABB:
+	if not _caixas.has(nome):
+		var m := _malha(nome)
+		var c := m.get_aabb()
+		var b := AABB()
+		var ha := false
+		for v in m.get_faces():
+			if v.y < c.position.y + minf(1.2, c.size.y * 0.5):
+				b = b.expand(v) if ha else AABB(v, Vector3.ZERO)
+				ha = true
+		_caixas[nome] = b if ha else c
+	return _caixas[nome]
 
 
 func _cidade() -> void:
@@ -236,19 +279,32 @@ func _paul() -> void:
 
 # ---------- Segunda volta ----------
 
+## Onde a peça assenta. Nenhuma fica no ar: ou se deita com o chão, ou desce ao canto mais baixo.
 func transforma(o: Dictionary) -> Transform3D:
-	var b := Basis.from_euler(Vector3(o.tomba.x, o.g, o.tomba.y)).scaled(Vector3.ONE * float(o.s))
-	return Transform3D(b, Vector3(o.x, mapa.altura(o.x, o.z) + float(o.sobe), o.z))
+	var b := Basis.from_euler(Vector3(o.tomba.x, o.g, o.tomba.y))
+	var y := mapa.altura(o.x, o.z)
+	if o.solido:
+		var c := _caixa(o.m)
+		var h := PackedFloat32Array() # cantos: (-x -z) (+x -z) (-x +z) (+x +z)
+		for i in 4:
+			var q := b * (Vector3(c.position.x + c.size.x * (i % 2), 0, c.position.z + c.size.z * (i / 2)) * float(o.s))
+			h.append(mapa.altura(o.x + q.x, o.z + q.z))
+		if o.m in DEITAM:
+			var dx := ((h[1] + h[3]) - (h[0] + h[2])) * 0.5 / maxf(c.size.x * float(o.s), 0.5)
+			var dz := ((h[2] + h[3]) - (h[0] + h[1])) * 0.5 / maxf(c.size.z * float(o.s), 0.5)
+			var cima := Vector3(-clampf(dx, -0.4, 0.4), 1.0, -clampf(dz, -0.4, 0.4)).normalized()
+			b = b * Basis(Quaternion(Vector3.UP, cima))
+			y = minf(y, (h[0] + h[1] + h[2] + h[3]) * 0.25)
+		else:
+			y = minf(y, minf(minf(h[0], h[1]), minf(h[2], h[3])))
+	return Transform3D(b.scaled(Vector3.ONE * float(o.s)), Vector3(o.x, y + float(o.sobe), o.z))
 
 
 func ergue(pai: Node3D) -> void:
 	var grupos := {}
-	var malhas := {}
 	var corpos := {}
 	for o in obras:
 		var nome: String = o.m
-		if not malhas.has(nome):
-			malhas[nome] = _malha(nome)
 		var t := transforma(o)
 		var lado := 44.0 if nome != "lanca_cravada" and nome != "lamina_cravada" else 100.0
 		var k := [nome, floori(t.origin.x / lado), floori(t.origin.z / lado)]
@@ -259,12 +315,12 @@ func ergue(pai: Node3D) -> void:
 			var q := Vector2i(floori(t.origin.x / 128.0), floori(t.origin.z / 128.0))
 			if not corpos.has(q):
 				var c := StaticBody3D.new()
-				c.collision_layer = 1
+				c.collision_layer = 1 | ChunkStreamer.CAMADA_CAMARA
 				c.collision_mask = 0
 				pai.add_child(c)
 				corpos[q] = c
 			var s := CollisionShape3D.new()
-			s.shape = _forma(nome, malhas[nome], o.s)
+			s.shape = _forma(nome, _malha(nome), o.s)
 			s.transform = Transform3D(t.basis.orthonormalized(), t.origin)
 			(corpos[q] as StaticBody3D).add_child(s)
 	for k: Array in grupos:
@@ -275,9 +331,9 @@ func ergue(pai: Node3D) -> void:
 		var dados := PackedFloat32Array()
 		for t: Transform3D in l:
 			ChunkStreamer._junta(dados, t.basis, t.origin - meio)
-		var n := ChunkStreamer._multi(malhas[k[0]], dados)
+		var n := ChunkStreamer._multi(_malha(k[0]), dados)
 		n.position = meio
-		var alto: float = (malhas[k[0]] as Mesh).get_aabb().size.y
+		var alto: float = _malha(k[0]).get_aabb().size.y
 		if alto < 2.0:
 			n.visibility_range_end = 110.0
 			n.visibility_range_end_margin = 10.0
@@ -290,12 +346,12 @@ func ergue(pai: Node3D) -> void:
 
 
 func _malha(nome: String) -> Mesh:
-	if not ResourceLoader.exists(MOD % nome):
-		return PecasCalcada.da(nome)
-	var c := (load(MOD % nome) as PackedScene).instantiate()
-	var m: Mesh = (c.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
-	c.free()
-	return m
+	if not _malhas.has(nome):
+		if ProxyContract.corpo(nome):
+			_malhas[nome] = ProxyContract.malha(nome)
+		else:
+			_malhas[nome] = load(MOD % nome) if ResourceLoader.exists(MOD % nome) else PecasCalcada.da(nome)
+	return _malhas[nome]
 
 
 func _forma(nome: String, malha: Mesh, tam: float) -> Shape3D:

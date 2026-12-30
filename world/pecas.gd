@@ -7,34 +7,33 @@ static var _feitas := {}
 static var _mats := {}
 
 
-static func madeira() -> ShaderMaterial:
-	return _mat("madeira", Color(0.20, 0.145, 0.10), Color(0.055, 0.04, 0.03), Color(0.10, 0.11, 0.06), 0.25)
+static func madeira() -> AlvenariaCalcada.Materia:
+	return _mat("madeira", AlvenariaCalcada.VIGA, Color(0.52, 0.50, 0.48))
 
 
-static func madeira_clara() -> ShaderMaterial:
-	return _mat("clara", Color(0.30, 0.225, 0.15), Color(0.10, 0.075, 0.05), Color(0.14, 0.13, 0.07), 0.12)
+static func madeira_clara() -> AlvenariaCalcada.Materia:
+	return _mat("clara", AlvenariaCalcada.TABUAS, Color(0.56, 0.53, 0.50))
 
 
-static func pedra() -> ShaderMaterial:
-	return _mat("pedra", Color(0.34, 0.335, 0.33), Color(0.13, 0.13, 0.14), Color(0.13, 0.16, 0.07), 0.55, true)
+static func pedra() -> AlvenariaCalcada.Materia:
+	return _mat("pedra", AlvenariaCalcada.PEDRA_ESCURA, Color(0.56, 0.56, 0.55))
 
 
-static func laje() -> ShaderMaterial:
-	return _mat("laje", Color(0.36, 0.355, 0.35), Color(0.14, 0.14, 0.15), Color(0.14, 0.17, 0.08), 0.65)
+## Pedra lisa e gasta: campas, menires, lajes.
+static func laje() -> AlvenariaCalcada.Materia:
+	return _mat("laje", AlvenariaCalcada.REBOCO, Color(0.27, 0.29, 0.33))
 
 
-static func queimada() -> ShaderMaterial:
-	return _mat("queimada", Color(0.21, 0.19, 0.185), Color(0.06, 0.055, 0.055), Color(0.24, 0.225, 0.22), 0.6, true)
+static func silhar() -> AlvenariaCalcada.Materia:
+	return _mat("silhar", AlvenariaCalcada.PEDRA, Color(0.46, 0.46, 0.47))
 
 
-static func ferro() -> StandardMaterial3D:
-	if not _mats.has("ferro"):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.10, 0.095, 0.095)
-		m.metallic = 0.6
-		m.roughness = 0.55
-		_mats["ferro"] = m
-	return _mats["ferro"]
+static func queimada() -> AlvenariaCalcada.Materia:
+	return _mat("queimada", AlvenariaCalcada.PEDRA, Color(0.33, 0.31, 0.31))
+
+
+static func ferro() -> AlvenariaCalcada.Materia:
+	return _mat("ferro", AlvenariaCalcada.FERRO, Color(0.50, 0.49, 0.48))
 
 
 static func bronze() -> StandardMaterial3D:
@@ -47,20 +46,19 @@ static func bronze() -> StandardMaterial3D:
 	return _mats["bronze"]
 
 
-static func pano(cor: Color) -> StandardMaterial3D:
+## Pano tingido, visto dos dois lados.
+static func pano(cor: Color) -> AlvenariaCalcada.Materia:
 	var k := "pano" + cor.to_html()
 	if not _mats.has(k):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = cor
-		m.roughness = 1.0
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_mats[k] = m
+		# a trama tem luz 0.21 em linear: o tom repõe a cor pedida
+		var l := cor.srgb_to_linear()
+		_mats[k] = AlvenariaCalcada.Materia.new(AlvenariaCalcada.TECIDO, Color(l.r, l.g, l.b) * 2.4, true)
 	return _mats[k]
 
 
-static func _mat(nome: String, clara: Color, escura: Color, musgo: Color, quanto: float, blocos := false) -> ShaderMaterial:
+static func _mat(nome: String, camada: int, tom: Color) -> AlvenariaCalcada.Materia:
 	if not _mats.has(nome):
-		_mats[nome] = VfxForja.mat("rocha", {"cor_clara": clara, "cor_escura": escura, "cor_musgo": musgo, "musgo": quanto, "blocos": blocos})
+		_mats[nome] = AlvenariaCalcada.Materia.new(camada, tom)
 	return _mats[nome]
 
 
@@ -86,12 +84,22 @@ static func _st() -> SurfaceTool:
 	return st
 
 
+## Fecha a peça: tudo o que é obra fica numa só superfície; o resto (bronze, armas) leva o material próprio.
 static func _fecha(l: Array) -> ArrayMesh:
-	var m := ArrayMesh.new()
+	var obra := AlvenariaCalcada.Obra.new()
+	var soltas := []
 	for i in range(0, l.size(), 2):
 		var st: SurfaceTool = l[i]
 		st.generate_normals()
-		st.set_material(l[i + 1])
+		if l[i + 1] is AlvenariaCalcada.Materia:
+			var d := st.commit_to_arrays()
+			AlvenariaCalcada.junta(obra, d[Mesh.ARRAY_VERTEX], d[Mesh.ARRAY_NORMAL], l[i + 1])
+		else:
+			soltas.append_array([st, l[i + 1]])
+	var m := obra.fecha() if obra.v.size() else ArrayMesh.new()
+	for i in range(0, soltas.size(), 2):
+		var st: SurfaceTool = soltas[i]
+		st.set_material(soltas[i + 1])
 		st.commit(m)
 	return m
 
@@ -316,7 +324,7 @@ static func _moinho() -> ArrayMesh:
 	cx(m, Vector3(0, 1.1, -3.12), Vector3(1.2, 2.3, 0.3))
 	for y: float in [4.2, 6.6]:
 		cx(m, Vector3(0, y, -3.3 + y * 0.095), Vector3(0.7, 0.9, 0.3))
-	return _fecha([s, laje(), m, madeira()])
+	return _fecha([s, silhar(), m, madeira()])
 
 
 static func _velas_moinho() -> ArrayMesh:
@@ -346,7 +354,7 @@ static func _porta_afogada() -> ArrayMesh:
 		cx(s, Vector3(x * 8.6, -1.5, 0.6), Vector3(2.2, 7.0, 2.4), Vector3(0, 0.2, x * 0.06))
 		cx(s, Vector3(x * 8.6, 2.4, 0.6), Vector3(1.4, 1.2, 1.6), Vector3(0, 0.5, x * 0.1))
 		cx(s, Vector3(x * 12.4, -2.8, 1.8), Vector3(5.0, 4.0, 1.6), Vector3(0, -x * 0.35, 0.05))
-	return _fecha([s, pedra()])
+	return _fecha([s, silhar()])
 
 
 static func _arco() -> ArrayMesh:
