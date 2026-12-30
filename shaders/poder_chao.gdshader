@@ -50,7 +50,7 @@ void fragment() {
 	float orla = smoothstep(beira - 0.16, beira - 0.03, r);
 	float quente = (fenda + anel * 0.7 + risco * 0.6) * (1.0 - f) + orla * 0.35 * (1.0 - f);
 	vec3 c = mix(cor_funda * 0.7, cor_meia, clamp(quente, 0.0, 1.0));
-	c = mix(c, cor_clara, smoothstep(0.75, 1.3, quente));
+	c = mix(c, cor_clara, smoothstep(0.9, 1.6, quente) * 0.75) * (0.55 + 0.7 * n.r);
 	ALBEDO = c * lume;
 	ALPHA = dentro * clamp(tapa + quente * 0.6, 0.0, 0.96) * (1.0 - f * f);
 }

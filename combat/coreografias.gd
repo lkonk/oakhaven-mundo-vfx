@@ -230,12 +230,12 @@ static func sopro_da_serpe(_r: VfxRig3D) -> Array:
 static func salto_da_fornalha(r: VfxRig3D) -> Array:
 	return [
 		aviso(0.78, {"dentes": 8.0, "lados": 8.0, "so_beira": 1.0}),
-		{"m": "chao", "de": 0.76, "entra": 0.18, "ate": 2.6, "sai": 1.0, "raio": 5.6, "racha": 1.6, "tapa": 0.62},
-		{"m": "corpo", "f": "laje", "n": 26, "de": 0.77, "atraso": 0.006, "entra": 0.16, "ate": 2.7, "sai": 0.8, "salto": 2.8, "rugoso": 0.95, "veios": 1.3, "silhueta": 0.12, "chao": true, "cor": [Color(0.035, 0.03, 0.03), Color(0.16, 0.12, 0.10), Color(1.0, 0.55, 0.2)],
+		{"m": "chao", "de": 0.76, "entra": 0.18, "ate": 2.6, "sai": 1.0, "raio": 5.6, "racha": 1.1, "tapa": 0.55, "lume": 0.75},
+		{"m": "corpo", "f": "laje", "n": 26, "de": 0.77, "atraso": 0.006, "entra": 0.16, "ate": 2.7, "sai": 0.8, "salto": 2.8, "rugoso": 0.95, "veios": 0.7, "silhueta": 0.12, "chao": true, "cor": [Color(0.035, 0.03, 0.03), Color(0.16, 0.12, 0.10), Color(1.0, 0.55, 0.2)],
 			"em": func(k: int) -> Transform3D:
 				var anel := k % 3
 				return roda(k, 26, r.raio * (0.34 + 0.27 * anel) * dado(k, 0.92, 1.08), Vector3(1.0, 1.4, 1.0) * dado(k, 0.7, 1.25, 2.0), 0.16, 0.55 + 0.25 * anel)},
-		{"m": "energia", "f": "petala", "n": 20, "de": 0.76, "entra": 0.14, "ate": 0.98, "sai": 0.4, "claro": 0.85, "ponta": 0.2,
+		{"m": "energia", "f": "petala", "n": 20, "de": 0.76, "entra": 0.14, "ate": 0.98, "sai": 0.4, "claro": 0.45, "ponta": 0.3, "come": 0.55,
 			"em": func(k: int) -> Transform3D: return roda(k, 20, 0.6 + 0.8 * (k % 2), V * dado(k, 1.2, 2.2), 0.0, -0.7 + 0.35 * (k % 2))},
 		choque(0.77, 6.0, 1.2), {"m": "lascas", "de": 0.78, "raio": 1.8, "v": Vector2(5, 11), "brasa": 0.8}, {"m": "faiscas", "de": 0.77, "raio": 1.6, "v": Vector2(5, 13)},
 		{"m": "fumo", "de": 0.82, "raio": 2.8, "tom": Color(0.11, 0.09, 0.08), "alfa": 0.7}, luz(0.76, 1.5, 5.0, {"alcance": 11.0}),
