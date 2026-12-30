@@ -218,6 +218,7 @@ func viaja(id: String) -> void:
 		hud.aviso("De noite ninguém viaja")
 		return
 	partida.onde = id
+	hud.esquece()
 	_recolhe_dia()
 	var o: Vector2 = _lugar(id).fogueira
 	await muda_para(Vector3(o.x + 2.0, 0, o.y + 1.0), 0.0)

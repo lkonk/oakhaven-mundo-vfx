@@ -43,6 +43,7 @@ void fragment() {
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(fundo, SCREEN_UV).r, 1.0);
 	k *= clamp((-v.z / v.w + VERTEX.z) / 0.5, 0.0, 1.0);
 	k *= smoothstep(0.6, 2.2, -VERTEX.z);
+	k *= mix(0.3, 1.0, smoothstep(3.5, 9.0, -VERTEX.z)); // perto da câmera abre-se, para se ver a luta
 	vec3 c = mix(cor_borda, cor_meio, smoothstep(0.08, 0.5, k));
 	c = mix(c, cor_centro, smoothstep(0.55, 1.0, k));
 	ALBEDO = c * k * forca;
