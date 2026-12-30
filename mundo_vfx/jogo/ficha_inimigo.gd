@@ -18,6 +18,9 @@ extends Resource
 @export var espera := Vector2(0.9, 2.0)
 @export var chefe := false
 @export var flutua := false
+## Som e faísca ao levar: carne, metal ou alma.
+@export_enum("carne", "metal", "alma") var materia := "carne"
+@export var xp := 12
 ## Trocas de animação da marcha.
 @export var trocas := {}
 ## Cada golpe: a (clipe), ritmo, bate (segundos do clipe), alc, arco (graus), passo (m), forca, fim (s)

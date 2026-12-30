@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+quem = "alcaide"
+nome = "O Alcaide Afogado"
+vida = 780.0
+dano = 24.0
+velocidade = 4.2
+andar = 1.5
+vista = 24.0
+alcance = 2.9
+raio = 0.5
+altura = 2.25
+firmeza = 130.0
+espera = Vector2(0.7, 1.6)
+chefe = true
+materia = "metal"
+xp = 260
+golpes = Array[Dictionary]([{"a": "golpe_1", "ritmo": 0.5, "bate": [0.23], "alc": 3.4, "arco": 140.0, "passo": 1.4, "forca": 0.7, "fim": 0.43, "segue": 1}, {"a": "golpe_2", "ritmo": 0.55, "bate": [0.27], "alc": 3.4, "arco": 140.0, "passo": 1.4, "forca": 0.7, "fim": 0.53, "segue": 2}, {"a": "golpe_3", "ritmo": 0.72, "bate": [0.67], "alc": 3.7, "arco": 110.0, "passo": 1.8, "forca": 1.2, "fim": 1.5, "chao": true}, {"a": "investida", "ritmo": 0.6, "bate": [0.33], "alc": 3.3, "arco": 80.0, "passo": 7.0, "forca": 1.1, "fim": 1.1, "longe": true}, {"a": "golpe_forte", "ritmo": 0.85, "bate": [0.5, 1.17, 1.87, 2.6], "alc": 3.6, "arco": 150.0, "passo": 4.5, "forca": 0.8, "fim": 3.3, "furia": true}])

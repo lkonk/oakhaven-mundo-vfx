@@ -85,7 +85,7 @@ static func pega(nome: String) -> Transform3D:
 	var b := Basis.from_euler(Vector3(PI * 0.5, 0, 0))
 	var p := Vector3(-0.028, 0.092, 0.0)
 	match nome:
-		"lanca", "cajado":
+		"lanca", "cajado", "alabarda":
 			pass
 		"martelo":
 			p.x = -0.035
@@ -210,6 +210,12 @@ func desfaz(k: float) -> void:
 		mi.set_instance_shader_parameter("desfaz", k)
 	if capa:
 		capa.visible = k < 0.15
+
+
+## Luz na silhueta, para se ler a figura de noite.
+func recorta(k: float) -> void:
+	for mi in malhas:
+		mi.set_instance_shader_parameter("contorno", k)
 
 
 ## Avança a animação. O dono chama a cada quadro (ou menos vezes, se estiver longe).

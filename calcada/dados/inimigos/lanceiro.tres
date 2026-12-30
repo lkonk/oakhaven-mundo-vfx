@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+quem = "lanceiro"
+nome = "Lanceiro Afogado"
+vida = 95.0
+dano = 17.0
+velocidade = 3.4
+andar = 1.2
+vista = 20.0
+alcance = 3.0
+firmeza = 26.0
+espera = Vector2(1.1, 2.2)
+materia = "metal"
+xp = 20
+golpes = Array[Dictionary]([{"a": "investida", "ritmo": 0.62, "bate": [0.33], "alc": 3.5, "arco": 50.0, "passo": 2.4, "forca": 1.0, "fim": 1.0}, {"a": "golpe_2", "ritmo": 0.5, "bate": [0.27], "alc": 3.1, "arco": 120.0, "passo": 0.9, "forca": 0.8, "fim": 0.53}, {"a": "investida", "ritmo": 0.55, "bate": [0.33], "alc": 3.4, "arco": 60.0, "passo": 6.0, "forca": 1.2, "fim": 1.1, "longe": true}])

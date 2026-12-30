@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="AmbienteHora" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/mundo/ambiente_hora.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nome = "Dia"
+direcao_graus = Vector2(-37, -82)
+luz = Color(1.0, 0.92, 0.8, 1)
+energia_luz = 1.25
+cor_astro = Color(1, 0.95, 0.82, 1)
+brilho_astro = 1.8
+raio_astro = 0.028
+topo = Color(0.13, 0.19, 0.29, 1)
+horizonte = Color(0.47, 0.52, 0.55, 1)
+nuvem = Color(0.27, 0.3, 0.34, 1)
+nuvem_luz = Color(0.82, 0.8, 0.75, 1)
+nuvens = 0.72
+estrelas = 0.0
+ambiente = Color(0.46, 0.51, 0.58, 1)
+energia_ambiente = 0.78
+nevoa = Color(0.38, 0.43, 0.47, 1)
+densidade_nevoa = 0.0011
+nevoa_baixa = 0.02
+vento = 1.0
+fogos = 0.45

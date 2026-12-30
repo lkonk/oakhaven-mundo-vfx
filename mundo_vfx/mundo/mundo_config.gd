@@ -4,7 +4,7 @@ extends Resource
 
 @export var semente := 1313
 ## Lado do mapa, em metros.
-@export_range(120.0, 400.0, 10.0) var tamanho := 260.0
+@export_range(120.0, 2048.0, 8.0) var tamanho := 260.0
 ## Metros entre vértices do terreno. Maior = mais leve.
 @export_range(1.0, 4.0, 0.25) var malha := 1.5
 @export_range(0.0, 14.0) var colinas := 6.5

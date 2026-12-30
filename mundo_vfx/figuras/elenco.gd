@@ -17,6 +17,22 @@ const LISTA := {
 	"bruto": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "bruto", "brasa": Color(1.0, 0.25, 0.05), "arma": "martelo", "escala": 1.38},
 	"espectro": {"modelo": "espectro", "ranger": "morto", "pele": "morta", "olhos": Color(0.5, 1.0, 0.85), "fantasma": true, "escala": 1.06},
 	"cavaleiro": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(0.35, 0.85, 1.0), "arma": "montante", "capa": Color(0.05, 0.075, 0.085), "escala": 1.24},
+	# A Calçada dos Afogados
+	"brites": {"modelo": "cinzeira", "ranger": "vigia", "pele": "f", "cabelo": Color(0.20, 0.10, 0.045), "arma": "alabarda", "capa": Color(0.09, 0.13, 0.20)},
+	"fernao": {"modelo": "guarda", "ranger": "guarda", "pele": "m", "cabelo": Color(0.09, 0.06, 0.045), "arma": "martelo", "capa": Color(0.19, 0.12, 0.06), "escala": 1.05},
+	"mecia": {"modelo": "cinzeira", "ranger": "guarda", "pele": "f_escura", "cabelo": Color(0.035, 0.03, 0.03), "arma": "lanca", "capa": Color(0.10, 0.17, 0.12), "escala": 0.97},
+	"gaspar": {"modelo": "anciao", "campones": "b", "pele": "m", "cabelo": Color(0.42, 0.39, 0.35), "arma": "cajado", "capa": Color(0.16, 0.125, 0.09)},
+	"soldado": {"modelo": "guarda", "ranger": "vigia", "pele": "m", "cabelo": Color(0.12, 0.08, 0.05), "arma": "lanca"},
+	"afogado": {"modelo": "carnical", "campones": "a", "pele": "morta", "olhos": Color(0.35, 0.95, 0.85)},
+	"rastejo": {"modelo": "carnical", "campones": "b", "pele": "bruto", "olhos": Color(1.0, 0.75, 0.2), "escala": 0.82},
+	"lanceiro": {"modelo": "guarda", "ranger": "morto", "pele": "morta", "olhos": Color(0.35, 0.95, 0.85), "arma": "lanca", "escala": 1.02},
+	"casco": {"modelo": "bruto", "ranger": "morto", "campones": "a", "pele": "bruto", "brasa": Color(0.3, 0.9, 0.8), "arma": "martelo", "escala": 1.36},
+	"vulto": {"modelo": "espectro", "ranger": "morto", "pele": "morta", "olhos": Color(0.55, 0.85, 1.0), "fantasma": true, "escala": 1.06},
+	"sineiro": {"modelo": "anciao", "campones": "a", "pele": "morta", "cabelo": Color(0.16, 0.17, 0.15), "olhos": Color(0.95, 0.85, 0.4), "arma": "malho", "escala": 1.12},
+	"alcaide": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(0.35, 0.85, 1.0), "arma": "montante", "capa": Color(0.05, 0.075, 0.085), "escala": 1.28},
+	"abade": {"modelo": "espectro", "ranger": "morto", "pele": "morta", "olhos": Color(1.0, 0.72, 0.35), "fantasma": true, "arma": "cajado", "capa": Color(0.20, 0.18, 0.15), "escala": 1.4},
+	"mae": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "morta", "brasa": Color(0.55, 1.0, 0.25), "capa": Color(0.06, 0.09, 0.04), "escala": 1.55},
+	"cantora": {"modelo": "cinzeira", "ranger": "morto", "pele": "morta", "cabelo": Color(0.05, 0.10, 0.10), "olhos": Color(0.55, 1.0, 0.95), "arma": "cajado", "capa": Color(0.035, 0.09, 0.10), "escala": 1.45},
 }
 
 static var _feitos := {}
@@ -89,8 +105,12 @@ static var _armas: Node
 static func arma(nome: String) -> MeshInstance3D:
 	if _armas == null:
 		_armas = (load(M + "armas.glb") as PackedScene).instantiate()
-	var o: MeshInstance3D = _armas.find_child(nome, true, false)
 	var n := MeshInstance3D.new()
+	if nome == "alabarda":
+		n.mesh = PecasCalcada.da("alabarda")
+		n.name = nome
+		return n
+	var o: MeshInstance3D = _armas.find_child(nome, true, false)
 	n.mesh = o.mesh
 	n.name = nome
 	return n
