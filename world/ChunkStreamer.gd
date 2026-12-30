@@ -537,6 +537,8 @@ func _monta(r: Dictionary) -> void:
 	var lod: int = r.lod
 	b.a_caminho = false
 	b.flora = r.flora
+	if b.lod >= 0 and lod > b.lod and lod > b.quer:
+		return # conta pedida antes de quem joga chegar aqui: tirava-lhe o chão de debaixo dos pés
 	var antes := b.lod
 	b.lod = lod
 	b.d = r.d

@@ -138,12 +138,20 @@ void fragment() {
 		vec3 cr = textureGrad(cor, u1, plano(e1, px) * s, plano(e1, py) * s).rgb * k.x + textureGrad(cor, u2, plano(e2, px) * s, plano(e2, py) * s).rgb * k.y;
 		vec3 dr = vira(e1, r1.rg * 2.0 - 1.0) * k.x + vira(e2, r2.rg * 2.0 - 1.0) * k.y;
 		float hr = r1.b * k.x + r2.b * k.y;
+		// ao pé, um segundo grão mais fino: de perto a pedra não fica lisa
+		float ao_pe = 1.0 - smoothstep(9.0, 26.0, dist);
+		if (ao_pe > 0.0) {
+			vec4 mi = textureGrad(rel, vec3(plano(e1, d) * 0.71, float(ROCHA)), plano(e1, px) * 0.71, plano(e1, py) * 0.71);
+			cr *= mix(1.0, 0.45 + 1.15 * mi.b, ao_pe);
+			dr += vira(e1, mi.rg * 2.0 - 1.0) * 0.7 * ao_pe;
+			hr = mix(hr, hr * 0.6 + mi.b * 0.4, ao_pe);
+		}
 		// camadas de pedra de idades diferentes
 		float faixa = texture(ruido, vec2(p.y * 0.043 + g.r * 0.35, 0.5 + g.b * 0.2)).r;
 		cr *= mix(0.62, 1.22, faixa) * mix(vec3(1.08, 1.0, 0.90), vec3(0.90, 0.98, 1.08), g.b) * mix(0.55, 1.12, hr);
 		// o que assenta em cima dela: musgo, cinza ou neve
-		float topo = smoothstep(0.50, 0.80, n.y + dr.y * 0.35 + grao * 0.5 + (0.5 - hr) * 0.3);
-		vec3 manta = mix(vec3(0.050, 0.056, 0.024), vec3(0.085, 0.080, 0.080), COLOR.a) * mix(0.55, 1.35, f.a);
+		float topo = smoothstep(0.50, 0.80, n.y + dr.y * 0.35 + grao * 0.5 + (0.5 - hr) * 0.6);
+		vec3 manta = mix(vec3(0.050, 0.056, 0.024), vec3(0.085, 0.080, 0.080), COLOR.a) * mix(0.55, 1.35, f.a) * mix(0.45, 1.55, r.b);
 		cr = mix(cr, manta, topo * 0.82 * (1.0 - alto) * (1.0 - COLOR.r * 0.6));
 		cr = mix(cr, vec3(0.42, 0.47, 0.55) * mix(0.75, 1.05, f.g), smoothstep(0.35, 0.62, n.y + grao * 0.35 + (0.5 - hr) * 0.4) * alto);
 		pedra = clamp((pedra - 0.5) * 2.2 + 0.5 + (hr - h) * 0.6, 0.0, 1.0) * smoothstep(0.0, 0.2, pedra);

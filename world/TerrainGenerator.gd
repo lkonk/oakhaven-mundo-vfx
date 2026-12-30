@@ -38,11 +38,15 @@ const ESTRADAS: Array[Dictionary] = [
 ]
 ## Subida máxima das estradas (metros por metro).
 const RAMPA := 0.34
+## Base maior do que isto (m) manda na estrada. As mais pequenas seguem o chão que a estrada lhes deixar.
+const PRACA := 5.0
 ## Pontes sobre o rio: z de cada uma (ficam ao longo de x).
 const PONTES: Array[float] = [-62.0, -302.0]
 
 var _largo := FastNoiseLite.new()
-var _segs: Array[PackedFloat32Array] = [] # x0 z0 h0 x1 z1 h1 largo
+var _soltas: Array[int] = [] # bases pequenas, à altura do chão
+var _tracos: Array[Dictionary] = [] # pts largo degrau piso
+var _segs: Array[PackedFloat32Array] = [] # x0 z0 h0 x1 z1 h1 largo peso0 peso1
 var _casa_seg := {} # quadrado de 32 m -> índices
 var _casa_base := {}
 var _casa_reserva := {}
@@ -58,6 +62,7 @@ func _init(cfg: MundoConfig) -> void:
 	_largo.fractal_octaves = 3
 	for e in ESTRADAS:
 		_traca(e)
+	acerta_estradas()
 
 
 ## Linha central do rio: x para cada z.
@@ -117,6 +122,8 @@ func altura(x: float, z: float) -> float:
 ## Aplana um círculo. `alto` = NAN usa a altura que o chão já tem ali.
 func assenta(x: float, z: float, raio: float, alto := NAN) -> float:
 	var h := alto if not is_nan(alto) else _com_estradas(x, z)
+	if is_nan(alto) and raio < PRACA:
+		_soltas.append(bases.size())
 	bases.append(Vector4(x, z, raio, h))
 	var a := raio * 1.55 + 2.0
 	for i in range(floori((x - a) / GRADE), floori((x + a) / GRADE) + 1):
@@ -247,8 +254,20 @@ func _bruto(x: float, z: float) -> float:
 
 func _com_estradas(x: float, z: float) -> float:
 	var h := _bruto(x, z)
+	# o rio corta tudo, menos o paul, onde se espraia
+	var ao_rio := 99.0
+	if z < 190.0:
+		var d := absf(x - rio_x(z))
+		ao_rio = d
+		var fundo := NIVEL_AGUA - 2.3 + _suave.get_noise_2d(x * 3.0, z * 3.0) * 0.7
+		var largo := 7.4 + 1.6 * _suave.get_noise_2d(z * 1.7, 40.0)
+		# entre os montes do norte o rio abre um vale largo; cá em baixo, só as margens
+		var abre := 34.0 + 150.0 * smoothstep(-330.0, -470.0, z)
+		h = lerpf(minf(h, lerpf(NIVEL_AGUA + 3.0, h, smoothstep(largo, largo + abre, d))), h, smoothstep(largo + abre * 0.6, largo + abre * 1.18, d))
+		h = lerpf(fundo, h, smoothstep(largo * 0.72, largo * 1.45, d)) if z < 130.0 else lerpf(fundo, h, maxf(smoothstep(largo * 0.72, largo * 1.45, d), smoothstep(130.0, 190.0, z)))
+	# as estradas vêm por cima: em vala no monte, em aterro no vale. Por cima da água só passa a ponte
 	var k := Vector2i(floori(x / GRADE), floori(z / GRADE))
-	if _casa_seg.has(k):
+	if _casa_seg.has(k) and ao_rio > 9.5:
 		var perto := 99.0
 		var alvo := 0.0
 		var soma := 0.0
@@ -258,25 +277,17 @@ func _com_estradas(x: float, z: float) -> float:
 			var a := d.x - s[6]
 			if a > 9.0:
 				continue
-			var w := 1.0 / (0.05 + maxf(a, 0.0) ** 2.0)
+			var w := lerpf(s[7], s[8], d.y) / (0.05 + maxf(a, 0.0) ** 2.0)
 			alvo += lerpf(s[2], s[5], d.y) * w
 			soma += w
 			perto = minf(perto, a)
 		if soma > 0.0:
-			h = lerpf(alvo / soma, h, smoothstep(0.6, 8.0, perto))
+			var e := lerpf(alvo / soma, h, smoothstep(0.6, 8.0, perto))
 			# em vala: o leito gasto fica abaixo e a terra tirada faz um cômoro de cada lado
 			var gasto := 1.0 - smoothstep(-1.0, 0.7, perto)
 			var comoro := smoothstep(0.7, 2.4, perto) * (1.0 - smoothstep(3.0, 6.4, perto))
-			h += comoro * (0.42 + 0.55 * _suave.get_noise_2d(x * 4.0, z * 4.0)) - gasto * 0.16
-	# o rio corta tudo, menos o paul, onde se espraia
-	if z < 190.0:
-		var d := absf(x - rio_x(z))
-		var fundo := NIVEL_AGUA - 2.3 + _suave.get_noise_2d(x * 3.0, z * 3.0) * 0.7
-		var largo := 7.4 + 1.6 * _suave.get_noise_2d(z * 1.7, 40.0)
-		# entre os montes do norte o rio abre um vale largo; cá em baixo, só as margens
-		var abre := 34.0 + 150.0 * smoothstep(-330.0, -470.0, z)
-		h = lerpf(minf(h, lerpf(NIVEL_AGUA + 3.0, h, smoothstep(largo, largo + abre, d))), h, smoothstep(largo + abre * 0.6, largo + abre * 1.18, d))
-		h = lerpf(fundo, h, smoothstep(largo * 0.72, largo * 1.45, d)) if z < 130.0 else lerpf(fundo, h, maxf(smoothstep(largo * 0.72, largo * 1.45, d), smoothstep(130.0, 190.0, z)))
+			e += comoro * (0.42 + 0.55 * _suave.get_noise_2d(x * 4.0, z * 4.0)) - gasto * 0.16
+			h = lerpf(h, e, smoothstep(9.5, 12.5, ao_rio))
 	# a calçada: aterro direito pelo meio da água
 	if z > CALCADA_DE - 14.0 and z < CALCADA_ATE + 12.0 and absf(x) < 13.0:
 		var y := lerpf(ALTO_CIDADE, ALTO_CALCADA, smoothstep(CALCADA_DE, CALCADA_DE + 34.0, z))
@@ -293,7 +304,7 @@ func _dist(s: PackedFloat32Array, x: float, z: float) -> Vector2:
 	return Vector2(Vector2(x - s[0] - dx * t, z - s[1] - dz * t).length(), t)
 
 
-## Curva suave pelos pontos, partida em troços de 7 m com altura alisada.
+## Curva suave pelos pontos, partida em troços de 7 m. As alturas vêm depois, em `acerta_estradas`.
 func _traca(e: Dictionary) -> void:
 	var c := Curve2D.new()
 	var p: Array = e.p
@@ -303,29 +314,66 @@ func _traca(e: Dictionary) -> void:
 		var t := (b - a) / 6.0
 		c.add_point(Vector2(p[i][0], p[i][1]), -t, t)
 	var n := maxi(int(c.get_baked_length() / 7.0), 2)
-	var pts: Array[Vector2] = []
-	var hs := PackedFloat32Array()
+	var pts := PackedVector2Array()
 	for i in n + 1:
-		var q := c.sample_baked(c.get_baked_length() * i / n)
-		pts.append(q)
-		hs.append(maxf(_bruto(q.x, q.y), ALTO_CALCADA - 1.0 if e.get("dique", false) else NIVEL_AGUA + 1.6))
-	for vez in 5:
-		var o := hs.duplicate()
-		for i in range(1, n):
-			hs[i] = (o[i - 1] + o[i] * 2.0 + o[i + 1]) * 0.25
-	# nenhuma estrada sobe mais do que se sobe a pé: onde o monte é mais bruto, abre-se um corte
-	# e à beira do rio todas descem à altura da ponte
-	var degrau := c.get_baked_length() / n * RAMPA
-	for i in n + 1:
-		if pts[i].y < 190.0 and absf(pts[i].x - rio_x(pts[i].y)) < 16.0:
-			hs[i] = minf(hs[i], NIVEL_AGUA + 4.4)
-	for i in range(1, n + 1):
-		hs[i] = minf(hs[i], hs[i - 1] + degrau)
-	for i in range(n - 1, -1, -1):
-		hs[i] = minf(hs[i], hs[i + 1] + degrau)
-	for i in n:
-		_segs.append(PackedFloat32Array([pts[i].x, pts[i].y, hs[i], pts[i + 1].x, pts[i + 1].y, hs[i + 1], e.largo]))
-		var r := Rect2(pts[i], Vector2.ZERO).expand(pts[i + 1]).grow(float(e.largo) + 10.0)
-		for a in range(floori(r.position.x / GRADE), floori(r.end.x / GRADE) + 1):
-			for b in range(floori(r.position.y / GRADE), floori(r.end.y / GRADE) + 1):
-				(_casa_seg.get_or_add(Vector2i(a, b), []) as Array).append(_segs.size() - 1)
+		pts.append(c.sample_baked(c.get_baked_length() * i / n))
+	_tracos.append({"pts": pts, "largo": float(e.largo), "degrau": c.get_baked_length() / n * RAMPA, "piso": ALTO_CALCADA - 1.0 if e.get("dique", false) else NIVEL_AGUA + 1.6})
+
+
+## Dá altura a todas as estradas. Corre duas vezes: ao nascer e depois de marcados os lugares, para cada
+## uma chegar às praças, às pontes e às outras estradas já à altura certa e sem subir mais do que RAMPA.
+func acerta_estradas() -> void:
+	_segs.clear()
+	_casa_seg.clear()
+	for t in _tracos:
+		var pts: PackedVector2Array = t.pts
+		var n := pts.size() - 1
+		var hs := PackedFloat32Array()
+		var preso := PackedByteArray()
+		var pesa := PackedFloat32Array() # a ponta que nasce noutra estrada entra nela sem fazer degrau
+		for i in n + 1:
+			var q := pts[i]
+			var h := maxf(_bruto(q.x, q.y), t.piso)
+			var fica := 0
+			if q.y < 190.0 and absf(q.x - rio_x(q.y)) < 16.0:
+				h = minf(h, NIVEL_AGUA + 4.4)
+				fica = 1
+			var peso := 1.0
+			if i == 0 or i == n: # nasce ou acaba noutra estrada: à altura dela
+				var perto := INF
+				for s in _segs:
+					var d := _dist(s, q.x, q.y)
+					if d.x < minf(perto, s[6]):
+						perto = d.x
+						h = lerpf(s[2], s[5], d.y)
+						fica = 1
+						peso = 0.004
+			for b in bases:
+				if b.z >= PRACA and Vector2(q.x - b.x, q.y - b.y).length() < b.z * 1.25 + 1.0:
+					h = b.w
+					fica = 1
+			hs.append(h)
+			preso.append(fica)
+			pesa.append(peso)
+		for vez in 5:
+			var o := hs.duplicate()
+			for i in range(1, n):
+				if not preso[i]:
+					hs[i] = (o[i - 1] + o[i] * 2.0 + o[i + 1]) * 0.25
+		# nenhuma sobe mais do que se sobe a pé: abre-se um corte no monte ou levanta-se um aterro no vale
+		var g: float = t.degrau
+		for vez in 3:
+			for i in range(1, n + 1):
+				if not preso[i]:
+					hs[i] = clampf(hs[i], hs[i - 1] - g, hs[i - 1] + g)
+			for i in range(n - 1, -1, -1):
+				if not preso[i]:
+					hs[i] = clampf(hs[i], hs[i + 1] - g, hs[i + 1] + g)
+		for i in n:
+			_segs.append(PackedFloat32Array([pts[i].x, pts[i].y, hs[i], pts[i + 1].x, pts[i + 1].y, hs[i + 1], t.largo, pesa[i], pesa[i + 1]]))
+			var r := Rect2(pts[i], Vector2.ZERO).expand(pts[i + 1]).grow(float(t.largo) + 10.0)
+			for a in range(floori(r.position.x / GRADE), floori(r.end.x / GRADE) + 1):
+				for b in range(floori(r.position.y / GRADE), floori(r.end.y / GRADE) + 1):
+					(_casa_seg.get_or_add(Vector2i(a, b), []) as Array).append(_segs.size() - 1)
+	for i in _soltas:
+		bases[i].w = _com_estradas(bases[i].x, bases[i].y)

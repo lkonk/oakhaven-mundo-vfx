@@ -29,6 +29,7 @@ func prepara(j: JogoCalcada) -> void:
 	figura.quem = ficha.quem
 	add_child(figura)
 	figura.pes.chao = jogo.mundo.altura
+	ManchaContacto.junta(figura, 0.36)
 	var p: Array = ficha.rotina[0]
 	global_position = Vector3(p[0], jogo.mundo.altura(p[0], p[1]), p[1])
 	rotation.y = deg_to_rad(p[4])

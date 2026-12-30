@@ -6,6 +6,9 @@ extends RefCounted
 ## Construções cozidas por ferramentas/alvenaria.gd: uma malha e um material cada.
 const MOD := "res://data/malhas/%s.res"
 
+## Peças encostadas alternam isto em altura, para os topos não ficarem no mesmo plano e tremerem.
+const DESACERTO := 0.025
+
 ## bando: [espécie, x, z]. arcas: [x, z, prémio]. fogueira: onde se descansa e para onde se viaja.
 const LISTA: Array[Dictionary] = [
 	{"id": "portagem", "nome": "Portagem", "frase": "Enquanto houver lume, há cidade.", "em": Vector2(0, 60), "raio": 60.0, "fogueira": Vector2(-5, 66), "bando": [], "arcas": []},
@@ -15,8 +18,8 @@ const LISTA: Array[Dictionary] = [
 	{"id": "lancas", "nome": "Campo das Lanças", "frase": "Ninguém veio buscar os que ficaram.", "em": Vector2(286, 112), "raio": 42.0, "bando": [["lanceiro", 290, 112], ["lanceiro", 300, 100], ["casco", 296, 124], ["afogado", 276, 126]], "arcas": [[306, 122, "arma"]]},
 	{"id": "abadia", "nome": "Abadia de Santa Cinza", "frase": "O abade reza virado para a parede.", "em": Vector2(300, -322), "raio": 46.0, "fogueira": Vector2(282, -286), "bando": [["vulto", 292, -308], ["vulto", 310, -304], ["afogado", 286, -314]], "arcas": [[318, -338, "poder"], [284, -340, "ferro"]], "senhor": ["abade", 300, -334]},
 	{"id": "torre", "nome": "Torre do Alcaide", "frase": "Fechou as portas à própria gente.", "em": Vector2(-30, -384), "raio": 48.0, "fogueira": Vector2(-22, -322), "bando": [["lanceiro", -36, -350], ["lanceiro", -24, -350], ["casco", -14, -366], ["afogado", -46, -364]], "arcas": [[-52, -376, "poder"], [-8, -380, "ferro"]], "senhor": ["alcaide", -30, -368]},
-	{"id": "breu", "nome": "Clareira do Breu", "frase": "As árvores dão-lhe passagem.", "em": Vector2(-368, -98), "raio": 40.0, "fogueira": Vector2(-336, -66), "bando": [["rastejo", -358, -88], ["rastejo", -376, -90], ["vulto", -380, -108]], "arcas": [[-384, -112, "poder"]], "senhor": ["mae", -370, -100]},
-	{"id": "dentes", "nome": "Círculo dos Dentes", "frase": "Contam-se doze. À volta, treze.", "em": Vector2(-300, 70), "raio": 32.0, "fogueira": Vector2(-304, 48), "bando": [["vulto", -300, 74], ["afogado", -290, 82], ["afogado", -312, 80]], "arcas": [[-300, 71, "fulgor"]]},
+	{"id": "breu", "nome": "Clareira do Breu", "frase": "As árvores dão-lhe passagem.", "em": Vector2(-368, -98), "raio": 40.0, "fogueira": Vector2(-340, -60), "bando": [["rastejo", -358, -88], ["rastejo", -376, -90], ["vulto", -380, -108]], "arcas": [[-384, -112, "poder"]], "senhor": ["mae", -370, -100]},
+	{"id": "dentes", "nome": "Círculo dos Dentes", "frase": "Contam-se doze. À volta, treze.", "em": Vector2(-300, 70), "raio": 32.0, "fogueira": Vector2(-313, 33), "bando": [["vulto", -300, 74], ["afogado", -290, 82], ["afogado", -312, 80]], "arcas": [[-300, 71, "fulgor"]]},
 	{"id": "nau", "nome": "Nau Santa Bárbara", "frase": "Encalhou num mar que ainda não existia.", "em": Vector2(-232, 300), "raio": 38.0, "fogueira": Vector2(-206, 290), "bando": [["afogado", -222, 298], ["afogado", -228, 288], ["casco", -238, 290], ["sineiro", -226, 304]], "arcas": [[-224, 310, "arma"], [-240, 292, "pocao"]]},
 	{"id": "ermida", "nome": "Ermida do Paul", "frase": "A água já chega ao altar.", "em": Vector2(222, 304), "raio": 34.0, "fogueira": Vector2(210, 292), "bando": [["afogado", 226, 296], ["sineiro", 230, 304], ["vulto", 218, 314]], "arcas": [[234, 312, "poder"]]},
 	{"id": "ponte", "nome": "Ponte Velha", "frase": "Três arcos e um credor.", "em": Vector2(-151, -62), "raio": 26.0, "bando": [["afogado", -158, -58], ["lanceiro", -150, -66]], "arcas": [[-160, -78, "ferro"]]},
@@ -70,6 +73,7 @@ func marca(m: TerrainGenerator) -> void:
 			mapa.reserva(l.senhor[1], l.senhor[2], 9.0)
 	for f in FOLHAS:
 		mapa.reserva(f[0], f[1], 1.8)
+	mapa.acerta_estradas()
 	for o in obras:
 		_pega_chao(o)
 
@@ -134,7 +138,7 @@ func _cidade() -> void:
 			for s: float in [-9.4, 9.4]:
 				_poe("torre_vigia", x + s, z - cos(a) * 0.6, 0.0)
 		else:
-			_poe("muralha", x, z, a + PI)
+			_poe("muralha", x, z, a + PI, 1.0, 0.0, -DESACERTO * (i % 2))
 			if i % 4 == 2:
 				_poe("torre_vigia", c.x + sin(a + PI / n) * r, c.y + cos(a + PI / n) * r, a)
 	_poe("capela", -27, 57, -PI * 0.5, 1.25)
@@ -202,13 +206,13 @@ func _norte() -> void:
 
 func _oeste() -> void:
 	# círculo dos dentes
-	mapa.assenta(-300, 70, 14.0)
+	mapa.assenta(-300, 70, 14.0, 5.0)
 	for i in 12:
 		var a := TAU * i / 12.0
 		_poe("menir", -300 + sin(a) * 11.5, 70 + cos(a) * 11.5, a, _rng.randf_range(0.8, 1.25), 0.0, 0.0, true, Vector2(_rng.randf_range(-0.12, 0.12), _rng.randf_range(-0.12, 0.12)))
 	_poe("altar_cinzas", -300, 68.5, 0.0)
 	# clareira do breu
-	mapa.assenta(-370, -100, 19.0)
+	mapa.assenta(-370, -100, 19.0, 7.4)
 	for i in 9:
 		var a := TAU * i / 9.0 + 0.2
 		_poe("forca" if i % 3 == 0 else "menir", -370 + sin(a) * 17.0, -100 + cos(a) * 17.0, a + 1.2, 0.8 if i % 3 else 1.0, 0.0, 0.0, true, Vector2(_rng.randf_range(-0.2, 0.2), _rng.randf_range(-0.2, 0.2)))
@@ -251,7 +255,7 @@ func _leste() -> void:
 	_poe("capela", 300, -346, PI, 1.35)
 	for i in 5:
 		for s: float in [-1.0, 1.0]:
-			_poe("arco" if (i + int(s)) % 3 else "arco_partido", 300 + s * 9.0, -332 + i * 5.3, PI * 0.5 * s, 1.0)
+			_poe("arco" if (i + int(s)) % 3 else "arco_partido", 300 + s * 9.0, -332 + i * 5.3, PI * 0.5 * s, 1.0, 0.0, -DESACERTO * (i % 2))
 	for q: Array in [[283, -334, 1.57], [283, -322, 1.45], [317, -330, 1.6], [317, -318, 1.7], [288, -303, 0.2]]:
 		_poe("parede_ruina", q[0], q[1], q[2])
 	for q: Array in [[294, -322], [306, -322], [294, -312], [306, -312]]:

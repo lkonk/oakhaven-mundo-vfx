@@ -1,6 +1,8 @@
 class_name CamaraCalcada
 extends Node3D
 ## Câmara de ombro: segue com peso, desvia das paredes, prende-se ao alvo e treme.
+## O recuo é medido por um SpringArm3D que só vê a camada CAMADA_CAMARA: chão, rochas e paredes.
+## Troncos, gente e inimigos não a empurram; as folhas junto da lente abrem-se em grão (folha.tres).
 
 @export var distancia := 4.6
 @export var ombro := 0.42
@@ -24,6 +26,9 @@ var _coice := Vector3.ZERO
 var sensivel := 1.0
 var tremor_ligado := true
 var _raio := SphereShape3D.new()
+var _braco: SpringArm3D
+var _saida := Vector2.ZERO
+var _procura := 0.0
 
 
 func prepara(j: JogoCalcada) -> void:
@@ -45,6 +50,13 @@ func prepara(j: JogoCalcada) -> void:
 	lente.add_child(l)
 	_lume = l
 	_raio.radius = 0.22
+	_braco = SpringArm3D.new()
+	_braco.top_level = true
+	_braco.shape = _raio
+	_braco.margin = 0.06
+	_braco.collision_mask = ChunkStreamer.CAMADA_CAMARA
+	_braco.spring_length = distancia
+	add_child(_braco)
 
 
 func gira(d: Vector2) -> void:
@@ -103,14 +115,20 @@ func _process(delta: float) -> void:
 		giro = lerp_angle(giro, atan2(-d.x, -d.z) - 0.42, 1.0 - exp(-5.0 * delta))
 		inclina = lerpf(inclina, -0.03, 1.0 - exp(-5.0 * delta))
 		_foco = _foco.lerp(com.global_position + Vector3(0, 1.5, 0) - d * 0.12, 1.0 - exp(-9.0 * delta))
-	_desvio = _desvio.lerp(Vector2.ZERO if com else _foge_da_parede(), 1.0 - exp(-4.5 * delta))
+	_procura -= delta
+	if _procura <= 0.0:
+		_procura = 0.07
+		_saida = _foge_da_parede()
+	_desvio = _desvio.lerp(Vector2.ZERO if com else _saida, 1.0 - exp(-4.5 * delta))
 	var b := Basis.from_euler(Vector3(maxf(inclina + _desvio.y, -1.4), giro + _desvio.x, 0))
 	# preso a um alvo, afasta-se para o lado: o herói não tapa quem o ataca
 	_lado = lerpf(_lado, -0.12 if com else 1.15 if h.preso and h.alvo else ombro, 1.0 - exp(-4.0 * delta))
 	var de := _foco + b.x * _livre_lado(b.x)
 	_lume.light_energy = lerpf(_lume.light_energy, 5.6 if jogo.partida.fase == "noite" else 3.0, 1.0 - exp(-delta))
 	var quer := 1.9 if com else distancia * (1.3 if h.preso and h.alvo and h.alvo.ficha.raio > 0.45 else 1.0)
-	var livre := _livre(de, b.z, quer)
+	_braco.global_transform = Transform3D(b, de)
+	_braco.spring_length = quer
+	var livre := clampf(_braco.get_hit_length(), minf(0.1, quer), quer)
 	_dist = livre if livre < _dist else lerpf(_dist, livre, 1.0 - exp(-4.0 * delta))
 	var c := de + b.z * _dist
 	c.y = maxf(c.y, jogo.mundo.altura(c.x, c.z) + 0.3)
@@ -157,6 +175,6 @@ func _livre(de: Vector3, dir: Vector3, d: float) -> float:
 	q.shape = _raio
 	q.transform = Transform3D(Basis.IDENTITY, de)
 	q.motion = dir * d
-	q.collision_mask = 1
+	q.collision_mask = ChunkStreamer.CAMADA_CAMARA
 	var r := get_world_3d().direct_space_state.cast_motion(q)
-	return maxf(d * r[0], minf(0.3, d)) if r.size() > 0 else d
+	return maxf(d * r[0], minf(0.1, d)) if r.size() > 0 else d

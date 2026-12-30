@@ -30,7 +30,7 @@ var chuva := 0.0
 var _pesos := PackedFloat32Array([0, 0, 0, 0, 0, 1])
 var _terra := AmbienteTerra.new()
 var _vez := 0.0
-var _po: StandardMaterial3D
+var _po: ShaderMaterial
 
 
 func _init() -> void:
@@ -130,14 +130,8 @@ func _poeira() -> GPUParticles3D:
 	p.process_material = m
 	var q := QuadMesh.new()
 	q.size = Vector2(0.035, 0.035)
-	_po = StandardMaterial3D.new()
-	_po.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_po.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	_po.billboard_keep_scale = true
-	_po.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_po.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	_po.distance_fade_min_distance = 0.4
-	_po.distance_fade_max_distance = 1.6
+	_po = ShaderMaterial.new()
+	_po.shader = preload("res://shaders/poeira.gdshader")
 	q.material = _po
 	p.draw_pass_1 = q
 	return p
@@ -242,7 +236,8 @@ func _aplica(h: AmbienteHora) -> void:
 	FloraCalcada.sol(luz.global_basis.z if luz.is_inside_tree() else Vector3.UP)
 	# o pó apanha a luz que houver
 	var claro := r.ambiente * (r.energia_ambiente * 0.55) + r.luz * (r.energia_luz * 0.30)
-	_po.albedo_color = Color(t.po.r * claro.r, t.po.g * claro.g, t.po.b * claro.b, 0.85)
+	var cor := Vector3(t.po.r * claro.r, t.po.g * claro.g, t.po.b * claro.b)
+	_po.set_shader_parameter("cor", cor * minf(1.0, 0.62 / maxf(cor.length(), 0.01)))
 	(cinzas.draw_pass_1 as QuadMesh).size = Vector2.ONE * 0.035 * t.po_tamanho
 	(cinzas.process_material as ParticleProcessMaterial).gravity = Vector3(0, -t.po_queda * 0.3, 0)
 	cinzas.amount_ratio = clampf(t.po_quanto * float(QualityProfiles.agora().densidade), 0.0, 1.0)

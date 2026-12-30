@@ -15,6 +15,8 @@ const V_ANDA := 1.45
 const V_CORRE := 3.9
 const V_DISPARA := 6.4
 const ANCA := 0.9167
+## Camadas de desenho: a do mundo e a segunda, só das figuras, onde bate a luz por trás.
+const CAMADAS := 3
 const TORSO: Array[String] = ["spine_02", "spine_03", "neck_01", "Head", "clavicle", "upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb"]
 const CICLOS: Array[String] = ["parado", "andar", "correr", "disparar", "no_ar", "guarda", "magia_segura", "falar", "tocha", "sentado", "sentado_fala", "ajoelhado", "andar_b", "agachado", "empurrar", "nadar", "boiar", "aparar_segura", "bracos_cruzados", "lanterna", "colher", "regar", "lenha", "carregar", "nao", "chamar", "z_parado", "z_andar"]
 
@@ -60,6 +62,7 @@ func _ready() -> void:
 	ProxyContract.veste_corpo(self, esqueleto)
 	for mi in malhas:
 		mi.custom_aabb = AABB(Vector3(-1.4, -0.6, -1.4), Vector3(2.8, 3.2, 2.8))
+		mi.layers = CAMADAS
 	_monta_arvore(m)
 	pes = PesNoChao.new()
 	esqueleto.add_child(pes)
@@ -71,6 +74,7 @@ func _ready() -> void:
 	if d.has("capa"):
 		capa = CapaTecido.new()
 		capa.cor = d.capa
+		capa.layers = CAMADAS
 		add_child(capa)
 		capa.prende(self)
 
@@ -80,6 +84,7 @@ func empunha(nome: String) -> void:
 		arma.queue_free()
 	arma = Elenco.arma(nome)
 	Elenco.veste(arma, quem)
+	arma.layers = CAMADAS
 	malhas.append(arma)
 	mao.add_child(arma)
 	arma.transform = pega(nome)

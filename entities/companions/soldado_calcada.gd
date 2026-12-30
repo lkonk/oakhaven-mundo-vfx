@@ -19,6 +19,7 @@ func prepara(j: JogoCalcada, onde: Vector3) -> void:
 	figura.quem = "soldado"
 	add_child(figura)
 	figura.pes.chao = jogo.mundo.altura
+	ManchaContacto.junta(figura, 0.40)
 	global_position = onde
 	rotation.y = PI
 

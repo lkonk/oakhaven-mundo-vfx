@@ -36,7 +36,8 @@ func liga(sim: bool) -> void:
 
 func _process(_delta: float) -> void:
 	var p := _figura.global_position
-	var y: float = _figura.chao.call(p.x, p.z) if _figura.chao.is_valid() else p.y
+	var chao := _figura.chao if _figura.chao.is_valid() else _figura.pes.chao
+	var y: float = chao.call(p.x, p.z) if chao.is_valid() else p.y
 	var alto := clampf((p.y - y) / 2.5, 0.0, 1.0)
 	var n: Vector3 = normal.call(p.x, p.z) if normal.is_valid() else Vector3.UP
 	var x := Vector3.RIGHT.slide(n).normalized()

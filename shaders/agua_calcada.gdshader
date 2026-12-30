@@ -50,3 +50,11 @@ void fragment() {
 	ROUGHNESS = mix(0.42, 0.24, perto);
 	SPECULAR = 0.3;
 }
+
+// O sol na água brilha em escamas e tem teto: nunca queima a imagem.
+void light() {
+	vec3 luz = LIGHT_COLOR / PI * ATTENUATION;
+	float b = clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0);
+	DIFFUSE_LIGHT += luz * clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	SPECULAR_LIGHT += luz * (0.13 * smoothstep(0.25, 0.95, pow(b, 90.0)) + 0.035 * pow(b, 14.0));
+}

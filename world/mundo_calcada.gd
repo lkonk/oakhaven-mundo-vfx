@@ -24,6 +24,7 @@ var _agua: MeshInstance3D
 var _clima: RegiaoCinema
 var _nevoa: Array[GPUParticles3D] = []
 var _grade_y := 0.0
+var _a_viajar := false
 
 
 func ergue(onde: Vector3) -> void:
@@ -57,11 +58,13 @@ func altura(x: float, z: float) -> float:
 ## Espera que o chão à volta de `p` esteja fino, antes de lá pôr alguém.
 func espera_chao(p: Vector3) -> void:
 	atmosfera.salta(p)
+	_a_viajar = true # até lá chegar, quem manda nos blocos é o destino e não o sítio de onde se parte
 	for i in 600:
 		blocos.despacha(p)
 		if blocos.firme(p):
-			return
+			break
 		await get_tree().process_frame
+	_a_viajar = false
 
 
 func sobre_ponte(p: Vector3) -> bool:
@@ -147,6 +150,7 @@ func _objetos() -> void:
 		m.rotation = Vector3(0, PI * 0.5, 0)
 		m.rotate_object_local(Vector3.RIGHT, -atan2(b - a, 26.0))
 		m.create_trimesh_collision()
+		_para_a_camara(m)
 	_velas = MeshInstance3D.new()
 	_velas.mesh = PecasCalcada.da("velas_moinho")
 	add_child(_velas)
@@ -156,8 +160,15 @@ func _objetos() -> void:
 	var r := RegiaoCinema.new()
 	add_child(r)
 	r._naufragio(Vector3(-234, -3.2, 302), 0.75, Vector2(0.08, 0.34), 30.0)
+	_para_a_camara(r)
 	_clima = r
 	_grade()
+
+
+## Corpos feitos pela biblioteca passam também a travar a câmara.
+func _para_a_camara(n: Node) -> void:
+	for c: StaticBody3D in n.find_children("*", "StaticBody3D", true, false):
+		c.collision_layer |= ChunkStreamer.CAMADA_CAMARA
 
 
 ## Grade do portão do mar: desce à noite. Leva pancada no lugar da cidade.
@@ -202,7 +213,8 @@ func chove(quanto: float) -> void:
 
 
 func segue(p: Vector3, camara: Vector3, delta: float) -> void:
-	blocos.segue(p, delta)
+	if not _a_viajar:
+		blocos.segue(p, delta)
 	var olho := get_viewport().get_camera_3d()
 	FloraCalcada.olha(olho.global_position if olho else camara, p)
 	atmosfera.segue(p, olho, delta)
