@@ -59,6 +59,15 @@ vec3 vira(int eixo, vec2 t) {
 	return eixo == 0 ? vec3(0.0, t.y, t.x) : vec3(t.x, t.y, 0.0);
 }
 
+// por extenso: índice variável num vetor dá aviso ao compilar no 4.7
+float eixo(vec3 v, int e) {
+	return e == 0 ? v.x : (e == 1 ? v.y : v.z);
+}
+
+vec3 tira(vec3 v, int e) {
+	return e == 0 ? vec3(-1.0, v.yz) : (e == 1 ? vec3(v.x, -1.0, v.z) : vec3(v.xy, -1.0));
+}
+
 void fragment() {
 	vec3 p = v_world_pos;
 	vec3 n = normalize(v_world_normal);
@@ -122,9 +131,8 @@ void fragment() {
 	if (pedra > 0.004) {
 		vec3 w = abs(n);
 		int e1 = maior(w);
-		w[e1] = -1.0;
-		int e2 = maior(w);
-		vec2 k = clamp((vec2(abs(n)[e1], abs(n)[e2]) - 0.5773) / 0.4227, 0.0, 1.0);
+		int e2 = maior(tira(w, e1));
+		vec2 k = clamp((vec2(eixo(w, e1), eixo(w, e2)) - 0.5773) / 0.4227, 0.0, 1.0);
 		k.x = max(k.x, 0.02);
 		k /= k.x + k.y;
 		// ao longe a mesma rocha lê-se em grande; a troca faz-se pixel a pixel
