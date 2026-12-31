@@ -53,7 +53,11 @@ Segue a Especificação Técnica 1.0.
 
 **Trocar uma peça por um `.glb`:** pivô `origin_ground` na base, em (0, 0, 0), e os encaixes `socket_hand_r`, `socket_hand_l`, `socket_back` e `socket_vfx_muzzle`. Ver `core/ProxyContract.gd`.
 
-**Poder novo ou mudado:** números e textos em `PowersRegistry.LISTA`; imagem na função com o mesmo nome em `coreografias.gd`; ícone numa linha de `ferramentas/ui_tinta.py`.
+**Poder novo ou mudado:** números e textos em `PowersRegistry.LISTA`; imagem na função com o mesmo nome em `coreografias.gd`; ícone numa linha de `ferramentas/ui_tinta.py`. Os números dos poderes ficam escritos nas partidas guardadas: troca-se o que está no lugar, nunca se apaga nem se muda a ordem.
+
+**Aparições** (navio, leviatã, farol, cavaleiros, lobos e outras, em `assets/vultos/`): esculpidas por `ferramentas/poderes/vultos.gd`, só por código. Refazer uma: `godot --headless --path . -s ferramentas/poderes/vultos.gd -- ancora` (pede o Godot 4.7; as malhas abrem no 4.3) e importar. Um nome novo entra também em `FormasPoder.VULTOS`. Quem anda com pernas tem 8 poses: `"quadros"` (poses por segundo) e `"fase"` na camada.
+
+**Chaves novas dos atos:** `"a"` (metros à frente), `"de_lado"` (a vaga varre da direita para a esquerda), `"executa"` (acaba com quem tiver menos desta parte da vida; chefes não), o ato `"feixe"` (dois raios opostos a rodar) e `"sons"` no poder (sons com atraso).
 
 **Provas sem abrir o jogo:** `godot --headless -s ferramentas/testes/pecas.gd` (peças do avesso), `godot --headless --fixed-fps 60 -s ferramentas/testes/valida.gd` (mundo) e `godot --headless --fixed-fps 30 -s ferramentas/testes/prova.gd -- poderes` (também `fundacao partida`, `fundacao chao`, `sela` com o herói, `copas` com imagem, `nucleo`, `orcamento`, `jornada brites`, `estradas 0`, `chefes brites`).
 
@@ -152,7 +156,7 @@ Heroi
 | Barris e caixotes | levitam, voam, ferem e partem-se; os de breu rebentam com fogo | constantes de `systems/ObjetosFisicos.gd` |
 | Chefes | sentem 55% do dano de feitiços e habilidades | `NO_CHEFE` |
 
-**Imagem dos poderes:** todos refeitos em faixas de cor com contorno escuro, para casar com o cenário; só o miolo brilha. O desenho está em `combat/coreografias.gd` e as cores por escola em `PowersRegistry.CORES`.
+**Imagem dos poderes:** todos refeitos em faixas de cor com contorno escuro, para casar com o cenário; só o miolo brilha. Onze aparições grandes tomaram o lugar das raízes e dos que eram só mais um círculo no chão, e seis dos primeiros ganharam forma nova. O desenho está em `combat/coreografias.gd` e as cores por escola em `PowersRegistry.CORES`.
 
 **Peso:** lugares contados por perfil em `PoolManager`; barris vivos por perfil em `ObjetosFisicos.QUANTOS` (6 a 16) e adormecidos longe do herói.
 

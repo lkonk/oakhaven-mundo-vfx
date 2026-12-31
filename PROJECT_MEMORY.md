@@ -43,6 +43,9 @@ Ficam, por não serem prazo de campanha: o tempo das provas dos colégios (desaf
 
 - `MELHORAR:` 4 heróis com arma fixa, segunda arma, montarias (cavalo e loba), 43 poderes com 4 fases, 18 terras, 82 lugares, 10 masmorras, 13 colégios, 12 histórias, 33 inimigos, cada um com os seus golpes, clima, companheiros, árvore de talentos, 5 perfis de desempenho.
 - `NOVO:` Hoste da Ferrugem (feita). Falta a Cripta da Sé.
+- `NOVO:` 11 poderes de aparição (Proa do Naufrágio, Corvo-Mor, Manopla do Gigante, Cortejo de Lanternas, Cavalaria Afogada, O Pêndulo, Farol dos Afogados, Cadafalso, Matilha de Brasa, Salto do Leviatã, Portão da Sé). Entraram no lugar de 11 que saíram; os índices não mudam, por causa das partidas guardadas.
+- `MELHORAR:` Andorinhas de Brasa, Estilha, Vaga, Bolha do Fundo, Âncora de Arrasto e Aríete de Vento: as mesmas regras, imagem refeita.
+- **Não voltam:** raízes, tentáculos e mãos a brotar do chão (pedido do William, 31/12).
 
 ## Regras de feitura
 - Godot 4 (Xogot no iPhone), GDScript 4.3 a 4.7, renderizador Mobile.
@@ -57,5 +60,6 @@ Ficam, por não serem prazo de campanha: o tempo das provas dos colégios (desaf
 4. `res://ai/`: padrões, arquétipos e um jogo de golpes próprio para cada inimigo (feito).
 5. Densidade do mundo e shaders de terreno e de pedra (feito).
 6. Mapa novo de 4 × 4 km: Lagoa Negra ao centro, a Calçada a atravessá-la, a Sé na ilha, seis cidades em ruínas (feito).
+7. Poderes novos: aparições grandes com silhueta própria (feito).
 
 Por fazer, quando ele escolher: Cripta da Sé (`NOVO:`).

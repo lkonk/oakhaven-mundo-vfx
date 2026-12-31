@@ -15,7 +15,8 @@ void vertex() {
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.0;
 	float n = textureLod(ruido, UV * 0.42 + semente, 2.4).r;
-	float r = length(p) + (n - 0.5) * 0.55;
+	float longe = length(p);
+	float r = longe + (n - 0.5) * 0.55 * smoothstep(1.0, 0.55, longe) + smoothstep(0.62, 1.0, longe) * 0.12; // nunca chega à beira do cartão: sem isto via-se um quadrado
 	float idade = 1.0 - COLOR.a;
 	float d = 0.80 - r - idade * idade * 0.9 - idade * smoothstep(0.35, 0.75, textureLod(ruido, UV * 0.5 - semente, 2.4).r) * 0.8;
 	float w = max(fwidth(r), 0.01);

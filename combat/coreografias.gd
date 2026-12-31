@@ -396,7 +396,7 @@ static func cavalaria(r: VfxRig3D) -> Array:
 				var g := (k / 5) * 0.9 - 3.1
 				var pula := fposmod(t * 3.4 + dado(k, 0.0, 1.0), 1.0)
 				return Transform3D(Basis.from_euler(Vector3(1.0 - pula * 0.5, g * 0.35, 0)) * Basis.from_scale(Vector3(1.0, sin(pula * PI) * dado(k, 0.9, 1.7, 2.0) + 0.01, 1.0)), o + Vector3(g * 0.22, 0.0, 0.3 + pula * 1.5 + 0.10 * absf(g)))},
-		{"m": "fumo", "de": 0.45, "ate": 1.7, "raio": 3.4, "tom": Color(0.52, 0.62, 0.86), "alfa": 0.45, "cauda": 1.2, "anda": func(t: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 0.3, float(frente.call(t)) - 1.0))},
+		{"m": "fumo", "de": 0.45, "ate": 1.7, "raio": 3.4, "tom": Color(0.52, 0.62, 0.86), "alfa": 0.26, "cauda": 1.2, "anda": func(t: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 0.3, float(frente.call(t)) - 1.0))},
 		{"m": "faiscas", "de": 0.5, "ate": 1.7, "raio": 3.2, "v": Vector2(1, 5), "tom": Color(0.80, 0.90, 1.0), "anda": func(t: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 0.9, float(frente.call(t)) - 3.0))},
 		luz(0.45, 1.7, 2.6, {"alcance": 10.0, "anda": func(t: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 2.4, float(frente.call(t)) - 4.0))}),
 	]
