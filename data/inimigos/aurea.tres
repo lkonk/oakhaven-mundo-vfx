@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+quem = "aurea"
+nome = "Áurea"
+vida = 150.0
+dano = 18.0
+velocidade = 3.2
+andar = 1.4
+vista = 26.0
+alcance = 11.0
+raio = 0.4
+altura = 1.85
+firmeza = 24.0
+espera = Vector2(1.8, 3.0)
+materia = "alma"
+xp = 40
+golpes = Array[Dictionary]([{"a": "magia_abre", "ritmo": 0.55, "bate": [0.5], "alc": 18.0, "arco": 360.0, "passo": 0.0, "forca": 1.0, "fim": 0.53, "projetil": true, "tiros": 3}, {"a": "golpe_3", "ritmo": 0.6, "bate": [0.67], "alc": 11.0, "arco": 360.0, "passo": 0.0, "forca": 1.2, "fim": 1.3, "onda": 7.0}])

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+quem = "sentinela_gelo"
+nome = "Sentinela de Gelo"
+vida = 220.0
+dano = 21.0
+velocidade = 3.0
+andar = 1.1
+vista = 19.0
+alcance = 2.9
+raio = 0.55
+altura = 2.6
+firmeza = 70.0
+espera = Vector2(1.2, 2.3)
+materia = "metal"
+xp = 34
+golpes = Array[Dictionary]([{"a": "golpe_1", "ritmo": 0.55, "bate": [0.23], "alc": 3.3, "arco": 130.0, "passo": 1.2, "forca": 0.8, "fim": 0.43, "segue": 1}, {"a": "golpe_2", "ritmo": 0.55, "bate": [0.27], "alc": 3.3, "arco": 150.0, "passo": 1.2, "forca": 0.9, "fim": 0.53}, {"a": "investida", "ritmo": 0.6, "bate": [0.33], "alc": 3.5, "arco": 70.0, "passo": 6.0, "forca": 1.1, "fim": 1.1, "longe": true}])

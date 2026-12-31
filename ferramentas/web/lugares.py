@@ -70,5 +70,14 @@ for n, t in enumerate(FO):
     t = t if isinstance(t, str) else t.get('t', ''); q = por[ordem[n]]; fx, fz = q['fogueira']; a = math.atan2(q['z'] - fz, q['x'] - fx) + 0.8
     folhas.append([round(fx + math.cos(a) * 4.5, 1), round(fz + math.sin(a) * 4.5, 1), 'Folha %d. %s' % (n + 1, CAD[n // 6]), t])
 regioes = T['core-mapa']['REGIOES']
+# gente das figuras novas, posta à mão em data/lugares.json: não vem da versão web, por isso passa de um ficheiro para o outro
+NOVOS = {'bruxa', 'vela', 'guizo', 'palido', 'rimado', 'glacia', 'sentinela_gelo', 'senhor_geada', 'colosso_gelo', 'cornuda', 'forjadeira', 'farao_fogo',
+         'guarda_areia', 'muralha_areia', 'rainha_areia', 'dama_lago', 'mare_viva', 'aurea', 'ceifador_alado', 'vazio_roxo', 'abissal'}
+antes = json.load(open('data/lugares.json'))
+for q in antes['lugares']:
+    if q['id'] in por:
+        por[q['id']]['bando'] += [b for b in q['bando'] if b[0] in NOVOS]
+for t, l in antes['ronda'].items():
+    E['RONDA'].setdefault(t, []).extend(x for x in l if x in NOVOS and x not in E['RONDA'][t])
 json.dump({'lugares': lugares, 'arcas': solta, 'folhas': folhas, 'regioes': regioes, 'ronda': E['RONDA'], 'recantos': [[r['k'], round(r['x'], 1), round(r['z'], 1)] for r in T['core-recantos']['RECANTOS']]}, open('data/lugares.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(lugares), 'lugares', sum(len(l['arcas']) for l in lugares), 'arcas', len(solta), 'soltas', len(folhas), 'folhas', sorted({b[0] for l in lugares for b in l['bando']} | {s['quem'] for l in lugares for s in l.get('senhores', [])}))

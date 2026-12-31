@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+quem = "palido"
+nome = "Lenhador Pálido"
+vida = 125.0
+dano = 18.0
+velocidade = 3.2
+andar = 1.1
+vista = 18.0
+alcance = 2.6
+raio = 0.46
+altura = 2.1
+firmeza = 30.0
+espera = Vector2(1.2, 2.4)
+materia = "carne"
+xp = 22
+golpes = Array[Dictionary]([{"a": "golpe_1", "ritmo": 0.55, "bate": [0.23], "alc": 2.9, "arco": 130.0, "passo": 1.2, "forca": 0.8, "fim": 0.43, "segue": 1}, {"a": "golpe_3", "ritmo": 0.62, "bate": [0.67], "alc": 3.2, "arco": 110.0, "passo": 1.6, "forca": 1.2, "fim": 1.4, "chao": true}])
