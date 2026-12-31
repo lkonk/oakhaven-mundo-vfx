@@ -141,6 +141,17 @@ def aurora(a):  # lâmina de luz num cabo de relojoaria
     a.cano([(0, 0.45), (0, 0.75), (0, 1.45)], [0.035, 0.022, 0.001], 'luz_branca')
 
 
+def labareda(a):
+    a.haste(-0.28, 0.12, 0.022, 'ferro_negro', (-0.14, 0.0), 'sangue')
+    a.pua(0, -0.28, 0, -0.45, 0.045, 'ferro_negro')
+    a.chapa([(-0.11, 0.42), (0.12, 0.42), (0.14, 1.20), (0.02, 1.62), (-0.09, 1.25)], 'brasa_viva', esp=0.03, fio='ferro_negro')
+    a.chapa([(-0.035, 0.44), (0.04, 0.44), (0.055, 1.05), (0.0, 1.38), (-0.04, 1.0)], 'luz_amarela', esp=0.036)
+    a.aro(0, 0.29, 0.13, 0.022, 'ferro_negro', 24)
+    for i in range(7):
+        t = math.radians(-20 + i * 37)
+        a.pua(math.cos(t) * 0.14, 0.29 + math.sin(t) * 0.14, math.cos(t) * 0.27, 0.29 + math.sin(t) * 0.27, 0.02, 'ferro_negro')
+
+
 # ----- hastes -----
 def dragao_mare(a):
     a.haste(-1.0, 0.95, 0.022, 'sangue', (-0.9, -0.55, -0.15, 0.55, 0.92))
@@ -430,7 +441,7 @@ def correntes_lua(a):  # lâmina em meia-lua presa a uma corrente
 
 TODAS = [maresia, vigilante, espinha_gelada, glaciar, espinhos, delicado, aurora, dragao_mare, trama, espinho_roxo, brasa_negra,
          relampago, ossada, realeza, solar, meteoro, lua_carmim, ametista, raiz_viva, pedreira, forja_runas, graviton, foice_lua,
-         ceifeira, olho_ametista, cristal_frio, portal, correntes_lua]
+         ceifeira, olho_ametista, cristal_frio, portal, correntes_lua, labareda]
 
 if __name__ == '__main__':
     for f in TODAS:

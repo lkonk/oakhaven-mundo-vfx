@@ -14,43 +14,44 @@ const LISTA := {
 	"moca": {"modelo": "moca", "campones": "b", "pele": "f_escura", "cabelo": Color(0.05, 0.035, 0.03)},
 	"guarda": {"modelo": "guarda", "ranger": "guarda", "pele": "m", "cabelo": Color(0.2, 0.13, 0.07), "arma": "lanca"},
 	"carnical": {"modelo": "carnical", "campones": "b", "pele": "morta", "olhos": Color(1.0, 0.62, 0.15), "escala": 0.97},
-	"bruto": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "bruto", "brasa": Color(1.0, 0.25, 0.05), "arma": "martelo", "escala": 1.38},
+	"bruto": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "bruto", "brasa": Color(1.0, 0.25, 0.05), "arma": "graviton", "escala": 1.38},
 	"espectro": {"modelo": "espectro", "ranger": "morto", "pele": "morta", "olhos": Color(0.5, 1.0, 0.85), "fantasma": true, "escala": 1.06},
-	"cavaleiro": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(0.35, 0.85, 1.0), "arma": "montante", "capa": Color(0.05, 0.075, 0.085), "escala": 1.24},
+	"cavaleiro": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(0.35, 0.85, 1.0), "arma": "relampago", "capa": Color(0.05, 0.075, 0.085), "escala": 1.24},
 	# A Calçada dos Afogados
 	"brites": {"modelo": "cinzeira", "ranger": "vigia", "pele": "f", "cabelo": Color(0.20, 0.10, 0.045), "arma": "alabarda", "capa": Color(0.09, 0.13, 0.20)},
 	"fernao": {"modelo": "guarda", "ranger": "guarda", "pele": "m", "cabelo": Color(0.09, 0.06, 0.045), "arma": "martelo", "capa": Color(0.19, 0.12, 0.06), "escala": 1.05},
 	"mecia": {"modelo": "cinzeira", "ranger": "guarda", "pele": "f_escura", "cabelo": Color(0.035, 0.03, 0.03), "arma": "lanca", "capa": Color(0.10, 0.17, 0.12), "escala": 0.97},
 	"gaspar": {"modelo": "anciao", "campones": "b", "pele": "m", "cabelo": Color(0.42, 0.39, 0.35), "arma": "cajado", "capa": Color(0.16, 0.125, 0.09)},
 	"soldado": {"modelo": "guarda", "ranger": "vigia", "pele": "m", "cabelo": Color(0.12, 0.08, 0.05), "arma": "lanca"},
+	"bruxa": {"modelo": "bruxa", "ranger": "vigia", "pele": "f", "cabelo": Color(0.22, 0.09, 0.04), "arma": "lua_carmim"},
 	"afogado": {"modelo": "afogado", "campones": "a", "pele": "morta", "olhos": Color(0.35, 0.95, 0.85)},
 	"rastejo": {"modelo": "rastejo", "campones": "b", "pele": "bruto", "olhos": Color(1.0, 0.75, 0.2), "escala": 0.82},
-	"lanceiro": {"modelo": "lanceiro", "ranger": "morto", "pele": "morta", "olhos": Color(0.35, 0.95, 0.85), "arma": "lanca", "escala": 1.02},
-	"casco": {"modelo": "casco", "campones": "a", "pele": "bruto", "brasa": Color(0.3, 0.9, 0.8), "arma": "martelo", "escala": 1.36},
+	"lanceiro": {"modelo": "lanceiro", "ranger": "morto", "pele": "morta", "olhos": Color(0.35, 0.95, 0.85), "arma": "brasa_negra", "escala": 1.02},
+	"casco": {"modelo": "casco", "campones": "a", "pele": "bruto", "brasa": Color(0.3, 0.9, 0.8), "arma": "pedreira", "escala": 1.36},
 	"vulto": {"modelo": "vulto", "ranger": "morto", "pele": "morta", "olhos": Color(0.55, 0.85, 1.0), "brasa": Color(0.3, 0.45, 1.0), "fantasma": true, "escala": 1.06},
-	"sineiro": {"modelo": "sineiro", "campones": "a", "pele": "morta", "cabelo": Color(0.16, 0.17, 0.15), "olhos": Color(0.95, 0.85, 0.4), "brasa": Color(1.0, 0.72, 0.25), "arma": "malho", "escala": 1.12},
-	"alcaide": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(0.35, 0.85, 1.0), "arma": "montante", "capa": Color(0.05, 0.075, 0.085), "escala": 1.28},
-	"abade": {"modelo": "abade", "ranger": "morto", "pele": "morta", "olhos": Color(1.0, 0.72, 0.35), "brasa": Color(0.25, 0.95, 0.85), "fantasma": true, "arma": "foice", "capa": Color(0.05, 0.13, 0.14), "escala": 1.4},
-	"mae": {"modelo": "mae", "ranger": "morto", "pele": "morta", "cabelo": Color(0.75, 0.74, 0.70), "olhos": Color(1.0, 0.2, 0.12), "escala": 1.6},
-	"cantora": {"modelo": "cantora", "ranger": "morto", "pele": "morta", "cabelo": Color(0.05, 0.10, 0.10), "olhos": Color(0.55, 1.0, 0.95), "brasa": Color(0.2, 0.8, 1.0), "arma": "cajado", "escala": 1.45},
+	"sineiro": {"modelo": "sineiro", "campones": "a", "pele": "morta", "cabelo": Color(0.16, 0.17, 0.15), "olhos": Color(0.95, 0.85, 0.4), "brasa": Color(1.0, 0.72, 0.25), "arma": "ametista", "escala": 1.12},
+	"alcaide": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(0.35, 0.85, 1.0), "arma": "glaciar", "capa": Color(0.05, 0.075, 0.085), "escala": 1.28},
+	"abade": {"modelo": "abade", "ranger": "morto", "pele": "morta", "olhos": Color(1.0, 0.72, 0.35), "brasa": Color(0.25, 0.95, 0.85), "fantasma": true, "arma": "ceifeira", "capa": Color(0.05, 0.13, 0.14), "escala": 1.4},
+	"mae": {"modelo": "mae", "ranger": "morto", "pele": "morta", "cabelo": Color(0.75, 0.74, 0.70), "olhos": Color(1.0, 0.2, 0.12), "escala": 1.6, "arma": "espinhos"},
+	"cantora": {"modelo": "cantora", "ranger": "morto", "pele": "morta", "cabelo": Color(0.05, 0.10, 0.10), "olhos": Color(0.55, 1.0, 0.95), "brasa": Color(0.2, 0.8, 1.0), "arma": "foice_lua", "escala": 1.45},
 	# As terras de fora. "tom" pinta a roupa.
 	"arqueiro": {"modelo": "vigia", "ranger": "guarda", "pele": "morta", "olhos": Color(1.0, 0.86, 0.5), "tom": Color(0.72, 0.85, 0.55), "capa": Color(0.12, 0.19, 0.10)},
-	"escudeiro": {"modelo": "guarda", "ranger": "morto", "pele": "morta", "olhos": Color(0.6, 1.0, 0.92), "arma": "espada", "tom": Color(1.15, 0.95, 0.75), "capa": Color(0.30, 0.09, 0.07), "escala": 1.08},
-	"brasido": {"modelo": "carnical", "campones": "a", "pele": "bruto", "olhos": Color(1.0, 0.55, 0.12), "tom": Color(1.35, 0.62, 0.38), "escala": 0.98},
-	"gelado": {"modelo": "carnical", "campones": "b", "pele": "morta", "olhos": Color(0.65, 0.95, 1.0), "tom": Color(0.75, 1.05, 1.4), "escala": 1.16},
-	"enforcado": {"modelo": "carnical", "campones": "a", "pele": "bruto", "olhos": Color(1.0, 0.8, 0.35), "tom": Color(1.0, 0.86, 0.66), "escala": 1.06},
-	"carpideira": {"modelo": "cinzeira", "ranger": "morto", "pele": "morta", "cabelo": Color(0.10, 0.09, 0.13), "olhos": Color(0.78, 0.6, 1.0), "arma": "cajado", "tom": Color(0.7, 0.62, 0.95), "capa": Color(0.13, 0.10, 0.20), "escala": 1.06},
-	"semeador": {"modelo": "anciao", "campones": "b", "pele": "bruto", "cabelo": Color(0.20, 0.26, 0.08), "olhos": Color(0.75, 1.0, 0.3), "tom": Color(0.85, 1.1, 0.5), "capa": Color(0.14, 0.18, 0.05), "escala": 1.08},
-	"alferes": {"modelo": "guarda", "ranger": "vigia", "pele": "morta", "olhos": Color(1.0, 0.45, 0.3), "arma": "lanca", "tom": Color(1.5, 0.6, 0.5), "capa": Color(0.42, 0.06, 0.05), "escala": 1.1},
+	"escudeiro": {"modelo": "escudeiro", "ranger": "morto", "pele": "morta", "arma": "delicado", "escala": 1.08},
+	"brasido": {"modelo": "carnical", "campones": "a", "pele": "bruto", "olhos": Color(1.0, 0.55, 0.12), "tom": Color(1.35, 0.62, 0.38), "escala": 0.98, "arma": "maresia"},
+	"gelado": {"modelo": "gelado", "campones": "b", "pele": "morta", "olhos": Color(0.65, 0.95, 1.0), "arma": "espinha_gelada", "escala": 1.16},
+	"enforcado": {"modelo": "penitente", "ranger": "morto", "pele": "morta", "cabelo": Color(0.02, 0.03, 0.03), "olhos": Color(1.0, 0.8, 0.35), "arma": "correntes_lua", "escala": 1.06},
+	"carpideira": {"modelo": "carpideira", "ranger": "morto", "pele": "f", "cabelo": Color(0.25, 0.16, 0.07), "olhos": Color(0.6, 0.9, 1.0), "arma": "cristal_frio", "escala": 1.06},
+	"semeador": {"modelo": "semeador", "ranger": "morto", "pele": "morta", "arma": "portal", "escala": 1.08},
+	"alferes": {"modelo": "alferes", "ranger": "morto", "pele": "morta", "olhos": Color(1.0, 0.45, 0.3), "arma": "labareda", "escala": 1.1},
 	"ramudo": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "bruto", "brasa": Color(0.65, 1.0, 0.25), "tom": Color(0.7, 0.95, 0.45), "capa": Color(0.10, 0.17, 0.05), "escala": 1.42},
-	"cavaleiro_negro": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(1.0, 0.3, 0.15), "arma": "montante", "capa": Color(0.36, 0.06, 0.05), "escala": 1.14},
-	"viuva": {"modelo": "cinzeira", "ranger": "guarda", "pele": "morta", "cabelo": Color(0.85, 0.92, 0.96), "olhos": Color(0.55, 0.9, 1.0), "arma": "cajado", "tom": Color(1.7, 1.95, 2.2), "capa": Color(0.55, 0.68, 0.76), "escala": 1.6},
-	"bispo": {"modelo": "espectro", "ranger": "morto", "pele": "morta", "olhos": Color(0.85, 0.6, 1.0), "fantasma": true, "arma": "cajado", "capa": Color(0.24, 0.10, 0.32), "escala": 1.6},
-	"fundidor": {"modelo": "bruto", "ranger": "morto", "campones": "a", "pele": "bruto", "brasa": Color(1.0, 0.45, 0.08), "arma": "martelo", "tom": Color(1.2, 0.7, 0.45), "escala": 1.78},
-	"rei": {"modelo": "rei", "pele": "morta", "brasa": Color(1.0, 0.12, 0.08), "arma": "cajado", "escala": 1.75},
-	"centuriao": {"modelo": "cavaleiro", "ranger": "vigia", "pele": "morta", "brasa": Color(1.0, 0.35, 0.2), "arma": "espada", "tom": Color(1.4, 0.6, 0.5), "capa": Color(0.50, 0.06, 0.05), "escala": 1.45},
-	"lenhador": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "bruto", "brasa": Color(0.55, 1.0, 0.3), "arma": "martelo", "tom": Color(0.8, 0.7, 0.42), "capa": Color(0.13, 0.19, 0.07), "escala": 1.86},
-	"reflexo": {"modelo": "vigia", "ranger": "morto", "pele": "morta", "olhos": Color(0.7, 0.95, 1.0), "fantasma": true, "arma": "espada", "capa": Color(0.20, 0.30, 0.38), "escala": 1.0},
+	"cavaleiro_negro": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(1.0, 0.3, 0.15), "arma": "vigilante", "capa": Color(0.36, 0.06, 0.05), "escala": 1.14},
+	"viuva": {"modelo": "viuva", "ranger": "morto", "pele": "morta", "olhos": Color(0.55, 0.9, 1.0), "escala": 1.6},
+	"bispo": {"modelo": "bispo", "ranger": "morto", "pele": "morta", "arma": "solar", "escala": 1.6},
+	"fundidor": {"modelo": "fundidor", "campones": "a", "pele": "bruto", "arma": "forja_runas", "escala": 1.6},
+	"rei": {"modelo": "rei", "pele": "morta", "brasa": Color(1.0, 0.12, 0.08), "arma": "olho_ametista", "escala": 1.75},
+	"centuriao": {"modelo": "centuriao", "ranger": "vigia", "pele": "morta", "brasa": Color(1.0, 0.75, 0.2), "arma": "dragao_mare", "escala": 1.45},
+	"lenhador": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "bruto", "brasa": Color(0.55, 1.0, 0.3), "arma": "raiz_viva", "tom": Color(0.8, 0.7, 0.42), "capa": Color(0.13, 0.19, 0.07), "escala": 1.86},
+	"reflexo": {"modelo": "vigia", "ranger": "morto", "pele": "morta", "olhos": Color(0.7, 0.95, 1.0), "fantasma": true, "arma": "aurora", "capa": Color(0.20, 0.30, 0.38), "escala": 1.0},
 	"lobo": {"escala": 1.12}, "tecedeira": {"escala": 1.3}, "draco": {"escala": 1.35}, "gargula": {"escala": 1.5}, "serpe": {"escala": 3.1},
 }
 
@@ -151,6 +152,40 @@ static func materia(quem: String, parte: String) -> ShaderMaterial:
 			v = {"normal_tex": "aco_n.png", "tinta": Color(0.75, 0.90, 0.95), "rugoso": 0.45, "relevo": 0.4, "lama": 0.0}
 		"purpura_viva":
 			v = {"normal_tex": "aco_n.png", "tinta": Color(0.26, 0.05, 0.40), "rugoso": 0.45, "relevo": 0.4, "lama": 0.0}
+		"azul":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.08, 0.13, 0.38), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"azul_escuro":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.035, 0.05, 0.19), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"cabelo_ruivo":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.30, 0.11, 0.04), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"jade":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.015, 0.16, 0.15), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"vinho":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.13, 0.02, 0.03), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"alvo":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.72, 0.74, 0.76), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"pele_morta":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.36, 0.40, 0.44), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"sangue_vivo":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.50, 0.03, 0.02), "rugoso": 0.4, "relevo": 0.35, "lama": 0.0}
+		"folha":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.14, 0.30, 0.11), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"folha_clara":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.42, 0.55, 0.24), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"trigo":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.80, 0.70, 0.38), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"folha_seca":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.45, 0.24, 0.05), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"nevoa":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.22, 0.36, 0.46), "rugoso": 0.35, "relevo": 0.35, "lama": 0.0}
+		"nevoa_clara":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.45, 0.68, 0.78), "rugoso": 0.3, "relevo": 0.35, "lama": 0.0}
+		"gelo_pele":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.36, 0.60, 0.66), "rugoso": 0.35, "relevo": 0.35, "lama": 0.0}
+		"faixa":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.42, 0.34, 0.21), "rugoso": 0.9, "relevo": 0.35, "lama": 0.0}
+		"jade_vivo":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.02, 0.36, 0.38), "rugoso": 0.4, "relevo": 0.35, "lama": 0.0}
 		_:
 			v = {"tinta": Color(0.2, 0.2, 0.2)}
 	if d.has("tom") and parte in ["ranger", "campones", "trapo"]:
