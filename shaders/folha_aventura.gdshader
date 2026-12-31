@@ -15,6 +15,7 @@ varying float some;
 varying float entra;
 varying vec3 tinta;
 varying vec3 wp;
+varying vec4 nev;
 
 void vertex() {
 	folha = step(0.5, COLOR.a);
@@ -26,6 +27,7 @@ void vertex() {
 	float ph = w.x * 0.9 + w.z * 0.7 + w.y * 1.1;
 	w += folha * vec3(sin(t * 2.3 + ph), sin(t * 3.1 + ph * 1.3) * 0.6, cos(t * 2.0 + ph)) * 0.035 * f * smoothstep(0.0, 2.0, alto + 0.6);
 	wp = w;
+	nev = ar_leve(w, CAMERA_POSITION_WORLD);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	float d = distance(pe.xz, olho.xz);
 	some = 1.0 - smoothstep(ate, ate + 9.0, d);
@@ -58,6 +60,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+	FOG = nev;
 	sol_livre = nuvens_no_chao(wp.xz);
 }
 

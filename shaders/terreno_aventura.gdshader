@@ -105,6 +105,7 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	sol_livre = nuvens_no_chao(q);
+	FOG = ar(wp, CAMERA_POSITION_WORLD);
 }
 
 void light() {

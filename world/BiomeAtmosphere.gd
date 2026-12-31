@@ -1,6 +1,6 @@
 class_name BiomeAtmosphere
 extends Node3D
-## O ar do mundo: céu pintado, sol dourado ou lua, sombra azul, névoa só muito ao longe.
+## O ar do mundo: céu pintado, sol dourado ou lua, sombra azul, ar em camadas (longe, rente ao chão, clarão do astro).
 ## Junta a hora do dia (AmbienteHora) com a terra em que se está (AresTerra) e passa de uma para outra devagar.
 ## Monta os seus próprios nós: Ambiente, Astro (o sol ou a lua), Contraluz e Ar (pólen, neve, cinza).
 
@@ -12,9 +12,8 @@ const CEU := preload("res://shaders/ceu_aventura.gdshader")
 const CAMADA_FIGURAS := 1 << 1
 ## Segundos que leva a mudar de ar ao passar de uma terra para outra.
 const RITMO := 2.6
-## Onde a névoa começa, em metros. Mais perto do que isto o ar está sempre limpo.
-const NEVOA_DE := 420.0
-const NEVOA_ATE := 5200.0
+## O máximo que o ar tapa: a silhueta das serras nunca se perde de todo.
+const TETO := 0.93
 
 var cenario: CenarioAventura
 var luz: DirectionalLight3D
@@ -24,6 +23,8 @@ var cinzas: GPUParticles3D
 var atual := 0
 var chuva := 0.0
 var vento := 1.0
+var _tons: GradientTexture1D
+var _tons_feitos := Vector3.ZERO
 var janelas := 0.0
 var sombra_nuvem := 0.3
 ## Debaixo da terra: a cor da pedra. Preto quer dizer que se está à superfície.
@@ -90,14 +91,31 @@ func _faz_ambiente() -> Environment:
 	e.glow_hdr_threshold = 1.05
 	e.glow_hdr_scale = 1.6
 	e.fog_enabled = true
-	e.fog_mode = Environment.FOG_MODE_DEPTH
-	e.fog_depth_begin = NEVOA_DE
-	e.fog_depth_end = NEVOA_ATE
 	e.fog_depth_curve = 0.62
-	e.fog_sun_scatter = 0.12
+	e.fog_sun_scatter = 0.08
 	e.fog_sky_affect = 0.0
 	e.adjustment_enabled = true
+	_tons = GradientTexture1D.new()
+	_tons.width = 64
+	_tons.gradient = Gradient.new()
+	_tons.gradient.offsets = PackedFloat32Array([0.0, 0.12, 0.30, 0.55, 0.80, 1.0])
+	e.adjustment_color_correction = _tons
 	return e
+
+
+## Sombras frias e claros de âmbar, canal a canal. O preto e o branco ficam onde estavam: nada estoura nem se afoga.
+func _pinta_tons(sombra: Color, claro: Color, forca: float) -> void:
+	var chave := Vector3(sombra.r + claro.r * 7.0, sombra.g + claro.g * 7.0, sombra.b + claro.b * 7.0) * (1.0 + forca)
+	if chave.is_equal_approx(_tons_feitos):
+		return
+	_tons_feitos = chave
+	var cores := PackedColorArray()
+	for x: float in _tons.gradient.offsets:
+		var s := 4.0 * x * pow(1.0 - x, 3.0) * forca # mais forte perto de 0,25
+		var c := 4.0 * pow(x, 3.0) * (1.0 - x) * forca # mais forte perto de 0,75
+		var f := func(a: float, b: float) -> float: return clampf(x + (a - 0.5) * s + (b - 0.5) * c, 0.0, 1.0)
+		cores.append(Color(f.call(sombra.r, claro.r), f.call(sombra.g, claro.g), f.call(sombra.b, claro.b)))
+	_tons.gradient.colors = cores
 
 
 func _poeira() -> GPUParticles3D:
@@ -119,7 +137,7 @@ func _poeira() -> GPUParticles3D:
 	m.turbulence_enabled = true
 	m.turbulence_noise_strength = 0.6
 	m.scale_min = 0.5
-	m.scale_max = 1.4
+	m.scale_max = 2.0
 	p.process_material = m
 	var q := QuadMesh.new()
 	q.size = Vector2(0.035, 0.035)
@@ -233,11 +251,15 @@ func _aplica(h: AmbienteHora) -> void:
 	var nevoa := h.nevoa * (a.nevoa as Color)
 	nevoa = nevoa.lerp(cinza * claro, 0.45 * chuva)
 	e.fog_light_color = nevoa
-	e.fog_density = clampf(h.densidade_nevoa, 0.0, 1.0)
-	e.fog_depth_begin = NEVOA_DE * float(a.perto) * (1.0 - 0.5 * chuva)
-	e.fog_depth_end = NEVOA_ATE * lerpf(0.45, 1.0, float(a.perto)) * (1.0 - 0.4 * chuva)
+	# figuras e peças levam a mesma perda com a distância que os materiais do mundo
+	var perda := 1.0 / (h.alcance_ar * lerpf(0.25, 1.0, float(a.perto)) * (1.0 - 0.5 * chuva))
+	e.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	e.fog_density = perda
 	e.tonemap_exposure = h.exposicao
 	e.adjustment_contrast = 1.06
+	_pinta_tons(h.tom_sombra, h.tom_claro, h.tom_forca)
+	EstandartesMundo.sopra(vento)
+	TracoFigura.astro(luz.basis.z)
 	e.adjustment_saturation = float(a.cor) * (1.0 - 0.1 * chuva)
 	for q: Array in [["cor_topo", topo], ["cor_meio", meio], ["cor_horizonte", horizonte], ["cor_nuvem", (h.nuvem * ceu).lerp(cinza * claro * 0.6, 0.6 * chuva)], ["cor_nuvem_luz", (h.nuvem_luz * ceu).lerp(cinza * claro, 0.6 * chuva)], ["cor_astro", h.cor_astro], ["brilho_astro", h.brilho_astro * (1.0 - 0.8 * chuva)], ["raio_astro", h.raio_astro], ["nuvens", nuvens], ["estrelas", h.estrelas * (1.0 - 0.8 * chuva)]]:
 		_ceu.set_shader_parameter(q[0], q[1])
@@ -250,6 +272,8 @@ func _aplica(h: AmbienteHora) -> void:
 		e.background_color = Color(0.01, 0.01, 0.015)
 		e.ambient_light_color = gruta
 		e.ambient_light_energy = 0.55
+		e.fog_mode = Environment.FOG_MODE_DEPTH
+		e.fog_density = 0.9
 		e.fog_light_color = gruta * 0.10
 		e.fog_depth_begin = 16.0
 		e.fog_depth_end = 90.0
@@ -266,6 +290,24 @@ func _aplica(h: AmbienteHora) -> void:
 		cenario.todos(&"astro", Vector4(d.x, d.y, d.z, minf(h.brilho_astro, 1.6) * (1.0 - 0.85 * chuva)))
 		cenario.todos(&"astro_cor", Vector4(l.r, l.g, l.b, 0.0))
 		cenario.todos(&"noite", janelas)
+		# ao perto o ar é ardósia fria, ao longe é a cor da névoa a caminho do horizonte
+		var longe := nevoa.lerp(horizonte, 0.35).srgb_to_linear()
+		var frio := (nevoa * Color(0.62, 0.74, 0.92)).srgb_to_linear() * lerpf(0.62, 1.15, h.janelas)
+		var camada := (h.camada + 0.0022 * chuva) * float(a.camada)
+		cenario.todos(&"ar_longe", Vector4(longe.r, longe.g, longe.b, perda))
+		cenario.todos(&"ar_perto", Vector4(frio.r, frio.g, frio.b, TETO))
+		cenario.todos(&"ar_sol", Vector4(d.x, d.y, d.z, h.clarao * (1.0 - 0.85 * chuva)))
+		cenario.todos(&"ar_sol_cor", Vector4(l.r, l.g, l.b, camada))
+		var bruma := nevoa.lerp(h.luz * (a.luz as Color), lerpf(0.12, 0.34, h.janelas) * (1.0 - chuva)).srgb_to_linear() * lerpf(0.80, 1.0, h.janelas)
+		cenario.todos(&"ar_bruma", Vector3(bruma.r, bruma.g, bruma.b))
+		cenario.todos(&"ar_baixo", Vector4(h.camada_alta, 0.6 + 0.8 * chuva, 0.7, 0.0))
+		(cenario.mats.bruma as ShaderMaterial).set_shader_parameter("bancos", clampf(h.bancos + float(a.bancos) + 0.25 * chuva, 0.0, 1.0))
+		(cenario.mats.facho as ShaderMaterial).set_shader_parameter("fachos", h.fachos * float(a.fachos) * (1.0 - chuva))
+		_ceu.set_shader_parameter("bruma", Vector4(longe.r, longe.g, longe.b, clampf(0.35 + 260.0 * perda, 0.0, 0.92)))
+		_ceu.set_shader_parameter("clarao", Vector3(l.r, l.g, l.b) * h.clarao * (1.0 - 0.85 * chuva))
+		_ceu.set_shader_parameter("raios", h.fachos * 0.45 * (1.0 - chuva))
+		_po.set_shader_parameter("sol", Vector4(d.x, d.y, d.z, h.clarao * (1.0 - chuva)))
+		_po.set_shader_parameter("sol_cor", Vector3(l.r, l.g, l.b))
 	if is_inside_tree():
 		get_tree().call_group("fogos", "acende", h.fogos)
 	# o que anda no ar apanha a luz que houver
@@ -273,7 +315,7 @@ func _aplica(h: AmbienteHora) -> void:
 	var po: Color = a.po
 	var cor := Vector3(po.r * luzes.r, po.g * luzes.g, po.b * luzes.b)
 	_po.set_shader_parameter("cor", cor * minf(1.0, 0.8 / maxf(cor.length(), 0.01)))
-	(cinzas.draw_pass_1 as QuadMesh).size = Vector2.ONE * 0.035 * float(a.po_tamanho)
+	(cinzas.draw_pass_1 as QuadMesh).size = Vector2.ONE * 0.042 * float(a.po_tamanho)
 	(cinzas.process_material as ParticleProcessMaterial).gravity = Vector3(0, -float(a.po_queda) * 0.3, 0)
 	cinzas.amount_ratio = clampf(float(a.po_quanto) * float(QualityProfiles.agora().densidade), 0.02, 1.0)
 	cinzas.emitting = chuva < 0.5

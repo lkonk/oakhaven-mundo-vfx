@@ -70,6 +70,7 @@ void fragment() {
 	es += (rio ? 0.16 * smoothstep(0.64, 0.70, a) * perto : 0.10 * smoothstep(0.69, 0.74, on) * perto) * (1.0 - es);
 	c = mix(c, vec3(0.90, 0.97, 0.98) * (0.25 + 0.75 * mundo_ceu.w), es * 0.86);
 	c += vec3(0.05, 0.55, 0.45) * astro_cor.a * smoothstep(0.35, 0.8, on);
+	FOG = ar(wp, CAMERA_POSITION_WORLD);
 	ALBEDO = vec3(0.0);
 	EMISSION = c;
 	SPECULAR = 0.0;

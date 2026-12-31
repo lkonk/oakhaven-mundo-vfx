@@ -1,12 +1,14 @@
 extends RefCounted
 ## Fotografias do jogo a correr. Argumentos: herói hora "x,z,olha[,o_quê,...]" ...
-## hora: 0 dia, 1 tarde, 2 noite, 3 lua. o_quê: montado, trote, galope, salto, empina, golpe_cavalo, loba, fato:N, lado:GRAUS, mapa, bicho:NOME, sem_hud, poder:N, golpe
+## hora: 0 dia, 1 tarde, 2 noite, 3 lua. o_quê: montado, trote, galope, salto, empina, golpe_cavalo, loba, fato:N, lado:GRAUS, mapa, bicho:NOME, sem_hud, chuva, desfaz:K (com bicho), perfil:N, poder:N, golpe
 var r; var j
 func corre():
 	var a = r.args(); var p = Partida.new(); p.heroi = a[2]; p.xp = 700; p.relogio = 20.0
 	j.painel._vai(p)
 	while not j.a_correr: await r.process_frame
 	j.mundo.atmosfera.muda(int(a[3]), 0.0)
+	for s in ",".join(a).split(","):
+		if s.begins_with("perfil:"): OpcoesCalcada.auto = false; OpcoesCalcada.perfil = int(s.substr(7)); j.aplica_opcoes()
 	for k in range(4, a.size()):
 		var v: PackedStringArray = a[k].split(",")
 		var o := Vector3(float(v[0]), 0, float(v[1])); var g := deg_to_rad(float(v[2])); var q := v.slice(3)
@@ -40,6 +42,12 @@ func corre():
 		j.camara.distancia = 4.6
 		for s in q: if s.begins_with("perto:"): j.camara.distancia = float(s.substr(6)); await r.q(16)
 		if "poder" in ",".join(q): j.lanca_poder(); await r.seg(0.8)
+		for s in q:
+			if s.begins_with("desfaz:"):
+				j.mestre.process_mode = Node.PROCESS_MODE_DISABLED
+				for b in j.mestre.todos:
+					b.set_physics_process(false); b.set_process(false); b.figura.desfaz(float(s.substr(7)))
+		if "chuva" in q: j.mundo.atmosfera.chove(1.0)
 		if "mapa" in q: j.painel.mapa(); await r.q(8)
 		if m.est == m.Est.MONTADO: print("LOG cavalo v %.1f marcha %d gesto %s ar %s em %s" % [m.v, m.corpo.marcha, m.corpo.gesto, m.no_ar, m.global_position.snappedf(0.1)])
 		RenderingServer.render_loop_enabled = true

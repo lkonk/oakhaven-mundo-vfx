@@ -13,6 +13,7 @@ varying float sol_livre;
 varying float some;
 varying float entra;
 varying vec3 tinta;
+varying vec4 nev;
 
 void vertex() {
 	vec3 pe = MODEL_MATRIX[3].xyz;
@@ -22,6 +23,7 @@ void vertex() {
 	float tam = INSTANCE_CUSTOM.y;
 	vec3 w = pe + r * VERTEX.x * e * tam + vec3(0.0, (VERTEX.y - 0.03) * a * tam, 0.0);
 	w.xz += vento.xy * VERTEX.y * VERTEX.y * 0.35 * rajada(pe.xz) * vento.z;
+	nev = ar_leve(w, CAMERA_POSITION_WORLD);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	float q = floor(INSTANCE_CUSTOM.x + 0.5);
 	UV = (vec2(mod(q, GRADE.x), floor(q / GRADE.x)) + UV) / GRADE;
@@ -43,6 +45,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+	FOG = nev;
 }
 
 void light() {

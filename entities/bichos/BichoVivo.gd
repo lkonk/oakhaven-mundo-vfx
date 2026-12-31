@@ -64,6 +64,7 @@ func prepara(qual: String, fato := 0, tom := Color.WHITE) -> void:
 	malha.custom_aabb = AABB(Vector3(-2.4, -0.6, -2.8), Vector3(4.8, 4.0, 5.6))
 	esqueleto.add_child(malha)
 	malha.skeleton = NodePath("..")
+	add_to_group(&"traco")
 	for n: String in ["p1", "p2", "cab", "p"]:
 		var i := dados.nomes.find(n)
 		if i >= 0:
@@ -78,8 +79,14 @@ static func materia(tom: Color) -> ShaderMaterial:
 		m.shader = preload("res://shaders/bicho_aventura.gdshader")
 		m.set_shader_parameter("ruido", preload("res://mundo_vfx/texturas/ruido.png"))
 		m.set_shader_parameter("tom", tom)
+		m.set_shader_parameter("wind_strength", 0.13) # crinas e rabo, em metros na ponta
+		TracoFigura.junta(m, true)
 		_mats[tom] = m
 	return _mats[tom]
+
+
+func malhas_do_traco() -> Array[MeshInstance3D]:
+	return [malha]
 
 
 func veste(fato: int) -> void:

@@ -58,6 +58,40 @@ Segue a Especificação Técnica 1.0.
 - `core/Passada.gd`: ângulos máximos, travão nas ladeiras, degrau de 42 cm e quanto o corpo se prende ao chão.
 - `shaders/aventura.gdshaderinc`, `no_caminho()`: o que fica entre a câmera e o herói abre-se em grão. O raio está em `world/CenarioAventura.gd` (`vigiado`).
 
+## O ar do mundo
+- `shaders/aventura.gdshaderinc`, `ar()` e `ar_leve()`: perda de cor com a distância, névoa rente ao chão (enche covas, pousa na água) e clarão do astro. Todos os materiais do mundo escrevem isto em `FOG`; figuras e peças levam a mesma perda pelo `Environment`.
+- `world/ArMundo.gd`: bancos de névoa (`banco_nevoa.gdshader`) e raios entre as copas (`facho_luz.gdshader`). São dois desenhos ao todo, e a quantidade vem do perfil (`bancos`, `fachos` em `core/QualityProfiles.gd`; no Mínima não há).
+- Onde se afina: `data/hora_*.tres` (`alcance_ar`, `camada`, `camada_alta`, `bancos`, `clarao`, `fachos`) e, terra a terra, `data/AresTerra.gd` (`perto`, `camada`, `bancos`, `fachos`).
+- Material novo do mundo: juntar a `mats` em `CenarioAventura` e escrever `FOG`, senão fica recortado contra a serra.
+
+## Etapa 1: toon, contorno, vento, dissolução e cor
+Para ver de perto, sem jogar: abrir `galeria/etapa_1.tscn` e correr essa cena. Arrastar roda; os botões mudam o que se vê, a hora, o contorno e a hachura.
+
+| Ficheiro | Onde está ligado | O que se afina |
+|---|---|---|
+| `shaders/toon_dark_fantasy.gdshader` (conta em `toon.gdshaderinc`) | figuras e armas (`Elenco.materia`); os bichos e a capa usam a mesma conta | `bands` 3, `band_softness` 0,035, `shadow_color` índigo, `shadow_strength` 0,55, `hatch_strength`, `hatch_scale` 30, `rim_color`, `rim_strength` 0,45, `rim_width` 0,34 |
+| `shaders/outline.gdshader` | `next_pass` de todas essas matérias, por `TracoFigura.junta()` | `outline_width` em milésimos da altura da tela, `outline_color`, `max_width_m`, `fade_start` 16 e `fade_end` 40 metros (`TracoFigura.LONGE`), `depth_push` |
+| `shaders/wind_sway.gdshader` (conta em `wind_sway.gdshaderinc`) | estandartes (`world/EstandartesMundo.gd`), crinas e rabo do cavalo | `anchor`, `sway_length`, `wind_strength`, `wind_speed`, `wind_ripple`, `torn`, `emblem_color` |
+| `shaders/dissolve.gdshader` (conta em `dissolve.gdshaderinc`) | inimigos e capas (`figura.desfaz`), relíquias (`DissolveCalcada.desfaz(no, segundos, cor)`) | `edge_width` 0,09, `edge_energy` 3,4, `noise_scale`; o ruído é `data/ruido_dissolve.tres` |
+
+- Mudar todas as figuras de uma vez: `TracoFigura.todos(&"shadow_color", Color(...))`.
+- Contorno e hachura por perfil: colunas `traco` e `hachura` de `core/QualityProfiles.gd`. A Mínima não tem contorno; a hachura só entra na Alta e na Ultra.
+- A relva e as copas já tinham vento próprio, e a capa é pano simulado: não usam `wind_sway`, mas mexem com o mesmo vento.
+- O contorno não entra no mapa de sombras: reconhece-o por a câmera ser ortográfica. Se o jogo ganhar uma câmera ortográfica, tirar essa condição de `outline.gdshader`.
+- Crina nova: depois de `assa_bichos.gd`, correr `ferramentas/crinas_ao_vento.gd`, que escreve no alfa da cor quanto cada ponto se solta.
+- Num `.gdshaderinc`, o nome de um parâmetro de função não pode ser igual ao de um `uniform` do shader que o inclui: no 4.3 a figura fica branca.
+
+`WorldEnvironment` (feito em `world/BiomeAtmosphere.gd`):
+
+| | Valor |
+|---|---|
+| Tonemap | Filmic, branco 4,0, exposição 1,0 |
+| Brilho | limiar HDR 1,05, intensidade 0,42, força 0,95, `bloom` 0, mistura Screen: só magia, lume e olhos |
+| Névoa | exponencial ao longe e camada rasteira por altura (`camada`, `camada_alta` em `data/hora_*.tres`) |
+| Contraste | 1,06; saturação por terra |
+| Cor em dois tons | `tom_sombra`, `tom_claro`, `tom_forca` em `data/hora_*.tres`; o preto e o branco não mexem |
+| Fora do jogo | desfoque de movimento, aberração cromática e grão |
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
@@ -65,6 +99,10 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Nenhum botão fica debaixo do entalhe ou da barra de baixo, deitado e em pé.
 - [ ] Praça e estrada a correr: sem saltos na imagem.
 - [ ] Noite 3 ou mais, com chuva e três poderes seguidos: continua fluido? (Opções mostra os quadros por segundo.)
+- [ ] Bosque de manhã, rio à tarde e praça à noite: a névoa tem fundo, mas veem-se bem o caminho e quem ataca.
+- [ ] Perfis Baixa e Alta no mesmo bosque: quantos quadros por segundo em cada um?
+- [ ] `galeria/etapa_1.tscn`: as figuras têm faixas de luz e contorno, o afogado desfaz-se em brasa, o estandarte ondula.
+- [ ] Noite com muitos inimigos: ligar e desligar o contorno (perfil Mínima e Média) e comparar os quadros por segundo.
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
 - [ ] Dez minutos a galope por terras diferentes: sem paragens, sem buracos no chão, sem árvores a aparecer em cima.
 - [ ] Assobiar, montar, saltar, golpear na sela e desmontar, com o toque e com o controle.

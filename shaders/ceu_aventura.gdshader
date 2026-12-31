@@ -14,6 +14,9 @@ uniform float raio_astro = 0.03;
 uniform float nuvens : hint_range(0.0, 1.0) = 0.5;
 uniform float estrelas : hint_range(0.0, 1.0) = 0.0;
 uniform float relogio = 0.0;
+uniform vec4 bruma = vec4(0.5, 0.6, 0.7, 0.0); // o ar ao rés do horizonte: cor (linear) e quanto
+uniform vec3 clarao = vec3(0.0); // o mesmo clarão que o ar do mundo leva, para as serras se fundirem no céu
+uniform float raios = 0.0; // raios do astro entre as nuvens
 
 float g(vec2 p) { return textureLod(grao, (p + 0.5) / 256.0, 0.0).r; }
 float fb(vec2 p) { return g(p) * 0.5 + g(p * 2.1 + 7.0) * 0.27 + g(p * 4.3 + 3.0) * 0.15 + g(p * 8.9 + 1.0) * 0.08; }
@@ -26,6 +29,20 @@ float estrela(vec3 d, float e, float corte) {
 	u *= e; vec2 q = floor(u), r = fract(u) - 0.5; float s = ac(q + f * 57.0);
 	vec2 o = (vec2(ac(q + 3.0 + f), ac(q + 9.0 + f)) - 0.5) * 0.6;
 	return step(corte, s) * smoothstep(0.16, 0.02, length(r - o)) * (0.45 + 0.55 * ac(q + 21.0)) * (0.75 + 0.25 * sin(relogio * (1.0 + 2.0 * s) + s * 700.0));
+}
+
+/** Fila de algodão perto do horizonte: cor e quanto tapa. */
+vec4 cumulos(float az, vec3 d, vec3 l, float a) {
+	vec2 um = vec2(az * 5.2 + relogio * 0.0016, d.y * 7.5);
+	float base = 0.30 * g(vec2(az * 2.6 + 4.0, 5.0)) + 0.17 * g(vec2(az * 7.0, 9.0));
+	float cu = fb(um * vec2(1.5, 2.2)), topo_n = (base + 0.05 + nuvens * 0.10) * 1.05 - d.y;
+	float k = smoothstep(-0.02, 0.05, topo_n * 0.9 + (cu - 0.5) * 0.52 - 0.075 + 0.05 * nuvens);
+	vec2 ls = normalize(vec2(sin(atan(l.x, l.z) - az), 0.55 + l.y)) * 0.55;
+	float som = fb((um + ls) * vec2(1.5, 2.2));
+	float luz = clamp(0.5 + (cu - som) * 3.2 + smoothstep(0.16, 0.0, topo_n) * 0.55 - 0.18, 0.0, 1.0);
+	luz = mix(luz, floor(luz * 4.0 + 0.5) / 4.0, 0.35) * (0.86 + 0.28 * textureLod(pintura, um * 0.35, 1.0).a);
+	vec3 nu = mix(cor_nuvem, cor_nuvem_luz, luz) + cor_astro * exp(-a * 4.0) * 0.35 * min(brilho_astro, 1.4);
+	return vec4(mix(nu, cor_horizonte, 0.55 * smoothstep(0.20, 0.0, d.y)), k * 0.96 * (1.0 - 0.35 * estrelas));
 }
 
 void sky() {
@@ -67,20 +84,23 @@ void sky() {
 	c = mix(c, mix(cor_nuvem_luz, c, 0.25), fi * (0.16 + 0.4 * nuvens));
 	// cúmulos: fila de algodão perto do horizonte e bancos por cima
 	if (d.y > -0.05) {
-		float az = atan(d.x, d.z);
-		vec2 um = vec2(az * 5.2 + relogio * 0.0016, d.y * 7.5);
-		float base = 0.30 * g(vec2(az * 2.6 + 4.0, 5.0)) + 0.17 * g(vec2(az * 7.0, 9.0));
-		float cu = fb(um * vec2(1.5, 2.2)), topo_n = (base + 0.05 + nuvens * 0.10) * 1.05 - d.y;
-		float k = smoothstep(-0.02, 0.05, topo_n * 0.9 + (cu - 0.5) * 0.52 - 0.075 + 0.05 * nuvens);
-		vec2 ls = normalize(vec2(sin(atan(l.x, l.z) - az), 0.55 + l.y)) * 0.55;
-		float som = fb((um + ls) * vec2(1.5, 2.2));
-		float luz = clamp(0.5 + (cu - som) * 3.2 + smoothstep(0.16, 0.0, topo_n) * 0.55 - 0.18, 0.0, 1.0);
-		luz = mix(luz, floor(luz * 4.0 + 0.5) / 4.0, 0.35) * (0.86 + 0.28 * textureLod(pintura, um * 0.35, 1.0).a);
-		vec3 nu = mix(cor_nuvem, cor_nuvem_luz, luz) + cor_astro * exp(-a * 4.0) * 0.35 * min(brilho_astro, 1.4);
-		c = mix(c, mix(nu, cor_horizonte, 0.55 * smoothstep(0.20, 0.0, d.y)), k * 0.96 * (1.0 - 0.35 * estrelas));
+		// ao dar a volta toda, o desenho das nuvens não fecha: junta-se uma ponta à outra
+		float az = atan(d.x, d.z), beira = smoothstep(2.75, 3.1416, abs(az)) * 0.5;
+		vec4 cm = cumulos(az, d, l, a);
+		if (beira > 0.0) cm = mix(cm, cumulos(az - sign(az) * 6.28318, d, l, a), beira);
+		c = mix(c, cm.rgb, cm.a);
 		float b = fb(u * 0.95), kb = smoothstep(0.66 - nuvens * 0.22, 0.80 - nuvens * 0.22, b) * smoothstep(0.10, 0.34, d.y);
 		float lb = clamp(0.62 + (b - fb((u + normalize(l.xz + 1e-3) * 0.16) * 0.95)) * 4.0, 0.0, 1.0);
 		c = mix(c, mix(cor_nuvem, cor_nuvem_luz, lb) + cor_astro * exp(-a * 3.0) * 0.2, kb * 0.9 * (1.0 - 0.3 * estrelas));
 	}
-	COLOR = mix(c, cor_horizonte, smoothstep(0.015, -0.03, d.y));
+	if (raios > 0.01 && a < 1.5) {
+		vec3 ex = normalize(cross(l, vec3(0.0, 1.0, 0.001))), ey = cross(ex, l);
+		float an = atan(dot(d, ey), dot(d, ex)) * 9.0;
+		float ra = g(vec2(an, relogio * 0.10)) * 0.6 + g(vec2(an * 2.7 + 30.0, relogio * 0.16)) * 0.4;
+		c += cor_astro * smoothstep(0.46, 0.72, ra) * smoothstep(0.03, 0.16, a) * exp(-a * 2.6) * raios * smoothstep(-0.02, 0.08, d.y);
+	}
+	float cs = max(dot(d, l), 0.0); cs *= cs;
+	float hz = bruma.a * exp(-y * 8.5) * (0.82 + 0.36 * g(d.xz * 14.0 + vec2(relogio * 0.01, y * 34.0)));
+	c = mix(c, bruma.rgb + clarao * (0.25 * cs + cs * cs * cs), clamp(hz, 0.0, 0.96));
+	COLOR = mix(c, mix(cor_horizonte, bruma.rgb + clarao * (0.25 * cs + cs * cs * cs), bruma.a), smoothstep(0.015, -0.03, d.y));
 }

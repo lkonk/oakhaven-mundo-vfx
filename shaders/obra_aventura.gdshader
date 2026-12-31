@@ -106,6 +106,7 @@ void fragment() {
 	METALLIC = P == 11 ? 0.6 : 0.0;
 	SPECULAR = 0.0;
 	sol_livre = nuvens_no_chao(wp.xz);
+	FOG = ar(wp, CAMERA_POSITION_WORLD);
 }
 
 void light() {

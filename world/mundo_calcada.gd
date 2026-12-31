@@ -142,6 +142,7 @@ func _objetos() -> void:
 		var arc: Array = l.arcas
 		for i in arc.size():
 			_arca("%s_%d" % [l.id, i], arc[i], l.em)
+	EstandartesMundo.ergue(self)
 	for i in LugaresCalcada.SOLTAS.size():
 		var a: Array = LugaresCalcada.SOLTAS[i]
 		_arca("solta_%d" % i, a, Vector2(a[0], a[1] + 1.0))
@@ -214,7 +215,7 @@ func segue(p: Vector3, camara: Vector3, delta: float) -> void:
 		cenario.a_cavalo = a_cavalo
 		cenario.relva.abre = 2.1 if a_cavalo else 1.25
 		cenario.segue(p, olho.global_position if olho else camara, delta)
-	for i in 12: # fogueiras e arcas longe não gastam luz nem desenho
+	for i in 18: # fogueiras e arcas longe não gastam luz nem desenho
 		_vez = (_vez + 1) % _soltos.size()
 		var n := _soltos[_vez]
 		n.visible = n.global_position.distance_squared_to(p) < PERTO * PERTO

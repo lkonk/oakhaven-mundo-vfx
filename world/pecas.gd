@@ -470,17 +470,15 @@ static func _tenda() -> ArrayMesh:
 	return _fecha([s, madeira(), p, pano(Color(0.27, 0.24, 0.19))])
 
 
+## Mastro e pano. O pano ondula em wind_sway.gdshader, preso em cima à travessa.
 static func _estandarte() -> ArrayMesh:
 	var s := _st()
-	var p := _st()
 	tubo(s, Vector3(0, -0.5, 0), Vector3(0, 4.6, 0), 0.05, 0.035, 5)
-	tubo(s, Vector3(-0.55, 4.3, 0), Vector3(0.55, 4.3, 0), 0.03, 0.03, 4)
-	for i in 5:
-		var y := 4.3 - i * 0.42
-		var z := 0.09 * sin(i * 1.3)
-		var w := 0.09 * sin((i + 1) * 1.3)
-		FormasMundo._quad(p, Vector3(-0.5, y - 0.42, w), Vector3(-0.5, y, z), Vector3(0.5, y, z), Vector3(0.5, y - 0.42, w))
-	return _fecha([s, madeira(), p, pano(Color(0.20, 0.035, 0.03))])
+	tubo(s, Vector3(-0.62, 4.3, 0.05), Vector3(0.62, 4.3, 0.05), 0.03, 0.03, 4)
+	cx(s, Vector3(0, 4.68, 0), Vector3(0.09, 0.2, 0.09))
+	var m := _fecha([s, madeira()])
+	EstandartesMundo.junta_pano(m)
+	return m
 
 
 static func _lamina_cravada() -> ArrayMesh:
