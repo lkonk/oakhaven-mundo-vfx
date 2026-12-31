@@ -52,7 +52,13 @@ func _ready() -> void:
 	_monta()
 
 
+## Quem leva contorno, para o TracoFigura o tirar ao longe.
+func malhas_do_traco() -> Array[MeshInstance3D]:
+	return malhas
+
+
 func _monta() -> void:
+	add_to_group(&"traco")
 	var d: Dictionary = Elenco.LISTA[quem]
 	var novo := ProxyContract.corpo(quem)
 	var m: Node3D = (novo if novo else load(Elenco.M + d.modelo + ".glb") as PackedScene).instantiate()

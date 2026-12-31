@@ -9,7 +9,7 @@ uniform float outline_width : hint_range(0.0, 12.0) = 2.6;
 uniform float max_width_m : hint_range(0.0, 0.1) = 0.022; // nunca mais grosso do que isto, em metros
 uniform float depth_push : hint_range(0.0, 0.2) = 0.012; // empurra a casca para trás: só sai na silhueta, não entre correias
 uniform float fade_start = 16.0; // daqui para longe afina
-uniform float fade_end = 42.0;
+uniform float fade_end = 40.0;
 uniform bool lp_no_ruido = false; // bichos: o ruído vem da posição, não do UV
 
 instance uniform float desfaz : instance_index(1) = 0.0;
@@ -26,6 +26,7 @@ void vertex() {
 	float escala = max(length(MODEL_MATRIX[0].xyz), 0.001);
 	vec3 olho = (inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	VERTEX += (NORMAL * w + normalize(VERTEX - olho) * depth_push) / escala;
+	if (fino < 0.02 || PROJECTION_MATRIX[3][3] > 0.5) VERTEX = vec3(0.0); // ao longe e na sombra do sol (câmera ortográfica) encolhe num ponto e não se pinta
 }
 
 void fragment() {
