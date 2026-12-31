@@ -49,7 +49,7 @@ func avanca(delta: float) -> void:
 func _que_avisos() -> Array[Array]:
 	var p := jogo.partida
 	var l: Array[Array] = []
-	for m: Array in [jogo.colegios.marca(), jogo.cronicas.marca()]:
+	for m: Array in [jogo.loba.marca(), jogo.colegios.marca(), jogo.cronicas.marca()]:
 		if not m.is_empty():
 			l.append(m)
 	if GameState.is_training_area:

@@ -143,6 +143,7 @@ func _fala(m: MoradorCalcada, i: int) -> void:
 				l.append(item("A arma já não sobe mais", "", Callable(), false, true, {"icone": "pesado"}))
 			else:
 				l.append(item("Melhorar a arma para +%d" % (p.arma + 1), "%d ferro e %d moedas. Mais 12%% de dano." % [c.ferro, c.moedas], _forja.bind(m), false, p.ferro < int(c.ferro) or p.moedas < int(c.moedas), {"icone": "pesado"}))
+			l.append(item("Barda para a montada", "Couro, malha ou placas: menos sustos na sela.", _bardas.bind(m), false, false, {"icone": "cavalo"}))
 			l.append(item("Gravar uma runa", "Fogo, gelo, veneno ou sangue. %s." % _diz_runas().capitalize(), _grava_runa.bind(m), false, false, {"icone": "brasa"}))
 		"loja":
 			l.append(item("Ver as peças", "Três por dia, e nunca as mesmas", _loja_pecas.bind(m), false, false, {"icone": "bolsa"}))

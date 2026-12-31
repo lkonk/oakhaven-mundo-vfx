@@ -25,6 +25,14 @@ const ATROPELA := 7.5
 const FUNDO := MapaMundo.MAR - 0.7 ## água mais funda do que isto não se atravessa
 const VISTAS: Array[float] = [0.32, -0.32, 0.64, -0.64, 1.05, -1.05]
 
+## O que cada barda muda: gasto de brio, velocidade, volta e força da carga. O índice é o fato que veste.
+const BARDAS: Array[Dictionary] = [
+	{"nome": "Só a sela", "diz": "O mais rápido. Duas pancadas fortes e atira-te ao chão.", "ferro": 0, "moedas": 0, "brio": 1.0, "vel": 1.0, "volta": 1.0, "carga": 1.0},
+	{"nome": "Barda de couro", "diz": "Peitoral de couro e manta acolchoada. Aguenta mais pancadas.", "ferro": 4, "moedas": 45, "brio": 0.72, "vel": 1.0, "volta": 1.0, "carga": 1.1},
+	{"nome": "Barda de malha", "diz": "Malha na garupa, escamas no peito. A carga bate mais forte.", "ferro": 10, "moedas": 140, "brio": 0.48, "vel": 0.965, "volta": 0.95, "carga": 1.3},
+	{"nome": "Barda de placas", "diz": "Aço do focinho à garupa. Nada o deita abaixo; corre menos.", "ferro": 20, "moedas": 320, "brio": 0.26, "vel": 0.92, "volta": 0.86, "carga": 1.65},
+]
+
 var jogo: JogoCalcada
 var corpo: BichoVivo
 var qual := ""
@@ -106,6 +114,10 @@ func acerta() -> void:
 	elif f != fato:
 		corpo.veste(f)
 		fato = f
+
+
+func _barda() -> Dictionary:
+	return BARDAS[clampi(fato, 0, 3)]
 
 
 func nome() -> String:
@@ -366,6 +378,7 @@ func conduz(delta: float, quer: Vector3, corre: bool, redea: bool) -> void:
 	var p := global_position
 	var ladeira := (jogo.mundo.altura(p.x + f.x, p.z + f.z) - jogo.mundo.altura(p.x - f.x, p.z - f.z)) * 0.5
 	var base := 0.0 if solto or redea else PASSO if m < 0.42 else TROTE if m < 0.78 else GALOPE if corre and brio > 0.02 else CANTER
+	base *= float(_barda().vel) * (1.04 if qual == "loba" else 1.0)
 	var molhado := p.y < MapaMundo.MAR + 0.05 and jogo.mundo.altura(p.x, p.z) < MapaMundo.MAR - 0.15
 	var va := base * (0.5 if molhado else 1.0) * (1.0 - clampf(ladeira, -0.08, 0.55) * 0.75)
 	va *= 1.0 - 0.42 * minf(1.0, absf(dif)) if absf(dif) < 2.15 else 0.0 if v > 1.5 else 0.3
@@ -381,7 +394,7 @@ func conduz(delta: float, quer: Vector3, corre: bool, redea: bool) -> void:
 			ac = -minf((v - va) / delta, TRAVA if redea else 1.9 + v * 0.12 if solto else 5.5)
 		v = maxf(v + ac * delta, 0.0)
 	# quanto mais corre, mais larga é a volta; o corpo leva tempo a entrar na curva e a sair dela
-	var wm := 0.9 if derrapa else 2.4 if no_ar else 4.4 if v < 1.4 else 4.7 / (1.0 + v * 0.165) * (1.2 if qual == "loba" else 1.0)
+	var wm := 0.9 if derrapa else 2.4 if no_ar else 4.4 if v < 1.4 else 4.7 / (1.0 + v * 0.165) * (1.2 if qual == "loba" else 1.0) * float(_barda().volta)
 	var w := clampf((0.0 if solto else dif * (5.0 if v < 2.0 else 3.4)) + _desvio * 2.6, -wm, wm)
 	_w += (w - _w) * (1.0 - exp(-(12.0 if v < 2.0 else 6.5) * delta))
 	if solto and v < 0.3:
@@ -546,12 +559,12 @@ func _morde(delta: float) -> void:
 		_fome = 1.1
 		corpo.faz("morde", 1.2, 0.06)
 		voz()
-		jogo.mestre.fere(c, 1.9, 20.0 * jogo.partida.forca(), frente(), 360.0, 3.0)
+		jogo.mestre.fere(c, 1.9, 20.0 * float(_barda().carga) * jogo.partida.forca(), frente(), 360.0, 3.0)
 
 
 ## Devolve true se o golpe deita o cavaleiro abaixo.
 func leva(dano: float, forte: bool) -> bool:
-	brio -= dano * 0.012 + (0.32 if forte else 0.08)
+	brio -= (dano * 0.012 + (0.32 if forte else 0.08)) * float(_barda().brio) * (1.15 if qual == "loba" else 1.0)
 	if brio <= 0.0:
 		brio = 0.6
 		corpo.faz("empina", 1.2, 0.08)

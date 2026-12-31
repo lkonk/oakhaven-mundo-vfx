@@ -62,6 +62,8 @@ func _aba_pecas() -> Dictionary:
 			l.append(_linha_peca(i, _casa_aberta.bind(c), na_mao, "na mão" if na_mao else ""))
 	var postos := ", ".join(p.postos.map(func(a: String) -> String: return DadosCalcada.AMULETOS[a].nome))
 	l.append(item("Amuletos", postos if postos != "" else "%d achados" % p.amuletos.size(), _amuletos, false, false, {"icone": "amuleto", "valor": "%d de 2" % p.postos.size()}))
+	var mt := p.mont
+	l.append(item("Montada", "%s, %s" % ["Geada, a loba" if mt.quem == "loba" else "O cavalo", String(Montaria.BARDAS[int(mt.fato)].nome).to_lower()], _montada, false, false, {"icone": "cavalo"}))
 	var b := p.bolsa.duplicate()
 	b.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return RegrasCalcada.nota(x) > RegrasCalcada.nota(y))
 	for i: Dictionary in b:
@@ -217,6 +219,61 @@ func _poe_runa(m: MoradorCalcada, i: Dictionary, r: String) -> void:
 	i.e = r
 	jogo.heroi.pega_arma()
 	_responde(m, "Pronto. Agora já não é só ferro.", "aparo")
+
+
+## Que montada vem ao assobio e o que veste.
+func _montada() -> void:
+	var p := jogo.partida
+	var l := []
+	if p.mont.get("loba", false) or GameState.is_training_area:
+		for q: String in ["cavalo", "loba"]:
+			l.append(item("O cavalo" if q == "cavalo" else "Geada, a loba", "Corre mais tempo e carrega com mais peso." if q == "cavalo" else "Arranca depressa, vira curto e morde quem se chega.", _troca_montada.bind(q, int(p.mont.fato)), p.mont.quem == q, false, {"icone": "cavalo", "valor": "contigo" if p.mont.quem == q else ""}))
+	for k in Montaria.BARDAS.size():
+		var b := Montaria.BARDAS[k]
+		var tem := _tem_barda(k)
+		l.append(item(b.nome, b.diz if tem else "A ferreira faz: %d ferro e %d moedas." % [b.ferro, b.moedas], _troca_montada.bind(p.mont.quem, k), int(p.mont.fato) == k, not tem, {"icone": "couraca" if k else "cavalo", "valor": "vestida" if int(p.mont.fato) == k else ""}))
+	_abre({"tipo": "folha", "titulo": "Montada", "sub": "Assobia para a chamar." if p.mont.get("loba", false) else "Dizem que há um uivo na neve, a nascente de Penhalta.", "texto": "", "itens": l, "volta": aba("Peças"), "uma_coluna": true})
+
+
+func _tem_barda(k: int) -> bool:
+	return k == 0 or GameState.is_training_area or (jogo.partida.mont.get("bardas", []) as Array).any(func(b: Variant) -> bool: return int(b) == k)
+
+
+func _troca_montada(quem: String, fato: int) -> void:
+	if jogo.heroi.estado == CombatFSM.E.RIDE and quem != jogo.partida.mont.quem:
+		jogo.hud.nota("Desmonta para trocar de montada", "cavalo")
+		return
+	jogo.partida.mont.quem = quem
+	jogo.partida.mont.fato = fato
+	jogo.montaria.acerta()
+	AudioBusManager.diz("moeda")
+	SaveManager.grava()
+	_montada()
+
+
+## A ferreira veste a montada.
+func _bardas(m: MoradorCalcada) -> void:
+	var p := jogo.partida
+	var l := []
+	for k in range(1, 4):
+		var b := Montaria.BARDAS[k]
+		var tem := _tem_barda(k)
+		l.append(item(b.nome, b.diz + ("" if tem else " %d ferro e %d moedas." % [b.ferro, b.moedas]), _compra_barda.bind(m, k), false, tem or p.ferro < int(b.ferro) or p.moedas < int(b.moedas), {"icone": "couraca", "valor": "é tua" if tem else ""}))
+	l.append(item("Outra coisa", "", jogo.painel.conversa.bind(m), false, false, {"icone": "sair"}))
+	_abre({"tipo": "folha", "titulo": "Bardas", "sub": "Tens %d ferro e %d moedas." % [p.ferro, p.moedas], "texto": "O que guarda a montada também lhe pesa.", "itens": l, "volta": jogo.painel.conversa.bind(m), "uma_coluna": true})
+
+
+func _compra_barda(m: MoradorCalcada, k: int) -> void:
+	var p := jogo.partida
+	p.ganha("ferro", -int(Montaria.BARDAS[k].ferro))
+	p.ganha("moedas", -int(Montaria.BARDAS[k].moedas))
+	if not p.mont.has("bardas"):
+		p.mont.bardas = []
+	(p.mont.bardas as Array).append(k)
+	p.mont.fato = k
+	jogo.montaria.acerta()
+	SaveManager.grava()
+	_responde(m, "Fica-lhe bem. E ouve-se ao longe, que também conta.", "aparo")
 
 
 ## Três peças por dia, sempre as mesmas até à manhã seguinte.

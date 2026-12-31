@@ -20,6 +20,7 @@ var fogueiras := {} # id do lugar -> FogoCalcada
 var arcas: Array[ArcaCalcada] = []
 var folhas: Array[Node3D] = []
 var portao: Node3D
+var a_cavalo := false
 var chuva := 0.0
 
 var _clima: RegiaoCinema
@@ -210,6 +211,7 @@ func chove(quanto: float) -> void:
 func segue(p: Vector3, camara: Vector3, delta: float) -> void:
 	if not _a_viajar:
 		var olho := get_viewport().get_camera_3d()
+		cenario.relva.abre = 2.1 if a_cavalo else 1.25
 		cenario.segue(p, olho.global_position if olho else camara, delta)
 	for i in 12: # fogueiras e arcas longe não gastam luz nem desenho
 		_vez = (_vez + 1) % _soltos.size()

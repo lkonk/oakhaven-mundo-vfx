@@ -24,6 +24,7 @@ var cronicas: CronicasCalcada
 var colegios: ColegiosCalcada
 var fundos: FundosCalcada
 var cidades: CidadesCalcada
+var loba: LobaCalcada
 var moradores: Array[MoradorCalcada] = []
 ## O tempo anda (não há menu, carga nem conversa por cima).
 var a_correr := false
@@ -113,6 +114,9 @@ func _ready() -> void:
 	cidades = CidadesCalcada.new()
 	add_child(cidades)
 	cidades.prepara(self)
+	loba = LobaCalcada.new()
+	add_child(loba)
+	loba.prepara(self)
 	_poe_colheitas()
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE * 2.0
@@ -230,6 +234,7 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 	_mostra_colheitas()
 	cronicas.retoma()
 	colegios.retoma()
+	loba.retoma()
 	vigilia.retoma()
 	AudioBusManager.musica("tarde" if p.fase == "tarde" else "dia")
 	if sitio.is_empty():
@@ -385,6 +390,7 @@ func _mira() -> void:
 func _process(delta: float) -> void:
 	if not pronto:
 		return
+	mundo.a_cavalo = heroi.estado == CombatFSM.E.RIDE
 	mundo.segue(heroi.global_position, camara.lente.global_position, delta)
 	_ve_fluidez(delta)
 	_quadro_ondas(delta)
@@ -645,6 +651,7 @@ func _procura_usavel() -> Dictionary:
 	colegios.usaveis(prova)
 	fundos.usaveis(prova)
 	cidades.usaveis(prova)
+	loba.usaveis(prova)
 	if montaria.est == Montaria.Est.SOLTO:
 		prova.call(montaria.global_position, "Montar", heroi.monta, 2.7)
 	for m in moradores:

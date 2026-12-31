@@ -19,7 +19,7 @@ var relogio := 0.0
 var gente := DadosCalcada.GENTE_INICIO
 var portao := 300.0
 ## A montaria: quem é (cavalo ou loba) e o fato que traz.
-var mont := {"quem": "cavalo", "fato": 0, "loba": false}
+var mont := {"quem": "cavalo", "fato": 0, "loba": false, "bardas": [], "toca": 0}
 var moedas := 15
 var ferro := 0
 var turfa := 5

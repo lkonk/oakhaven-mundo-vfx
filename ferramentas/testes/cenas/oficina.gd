@@ -66,7 +66,7 @@ func _menus(p) -> void:
 	for c in RegrasCalcada.CASAS: j.painel._casa_aberta(c); await r.q(2); _todas("casa " + c)
 	p.pontos = 9
 	var tal: Dictionary = RegrasCalcada.t("talentos") if RegrasCalcada.t("talentos") is Dictionary else {}
-	j.painel._aprende_talento("l1"); await r.q(2); ve("talento aprendido", p.sabe("l1"), str(tal.size()))
+	p.lumes = 3; j.painel._aprende_talento("l1"); await r.q(2); ve("talento aprendido", p.sabe("l1"), str(tal.size()))
 	var tudo: Dictionary = p.para_dicionario(); var p2 := Partida.new(); p2.de_dicionario(tudo) if p2.has_method("de_dicionario") else null
 	ve("guarda a bolsa", JSON.parse_string(JSON.stringify(tudo)).has("bolsa"))
 	var m = null
