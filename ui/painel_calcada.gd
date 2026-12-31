@@ -44,7 +44,11 @@ func inicio() -> void:
 	AudioBusManager.musica("tarde")
 	for i in jogo.mundo.fogos.size():
 		(jogo.mundo.fogos[i] as FogoCalcada).acende(i < 3)
-	_filma(Vector3(3.4, 2.0, 40), Vector3(-7, 9.0, -6) if not de_pe() else Vector3(-0.5, 7, -4), 52.0 if not de_pe() else 62.0)
+	(jogo.mundo.fogueiras.desembarque as FogoCalcada).acende(true)
+	if de_pe():
+		_filma(Vector3(-319.0, 10.9, -132.0), Vector3(-320.0, 13.6, -178.0), 62.0)
+	else:
+		_filma(Vector3(-314.6, 10.9, -134.5), Vector3(-328.0, 14.0, -178.0), 52.0)
 	var l := []
 	var p := SaveManager.le()
 	if p:
@@ -72,12 +76,12 @@ func _heroi(ensaio: bool, qual := 0) -> void:
 	jogo.partida.heroi = id
 	if jogo.heroi.quem != id or jogo.heroi.figura == null:
 		jogo.heroi.veste(id)
-	jogo.poe_heroi(Vector3(JogoCalcada.ALTAR.x, 0, JogoCalcada.ALTAR.y), 0.35)
+	jogo.poe_heroi(JogoCalcada.ALTAR, PI + 0.35)
 	var h := jogo.heroi.global_position
 	if de_pe():
-		_filma(h + Vector3(-0.55, 1.05, -4.7), h + Vector3(0, 0.35, 0), 50.0)
+		_filma(h + Vector3(0.55, 1.05, 4.7), h + Vector3(0, 0.35, 0), 50.0)
 	else:
-		_filma(h + Vector3(-0.35, 1.45, -3.5), h + Vector3(0.10, 1.0, 0), 46.0)
+		_filma(h + Vector3(0.35, 1.45, 3.5), h + Vector3(-0.10, 1.0, 0), 46.0)
 	var l := []
 	for i in ids.size():
 		var q: Dictionary = DadosCalcada.HEROIS[ids[i]]
@@ -99,7 +103,10 @@ func _comeca(id: String, dif: int) -> void:
 	var p := Partida.new()
 	p.heroi = id
 	p.dificuldade = dif
-	_abre({"tipo": "folha", "titulo": "A Portagem", "texto": "O mar levou uma menina chamada Lia, e a mãe dela canta desde então. A Sé perdeu os três badalos. Os mortos esqueceram-se de que morreram.\n\nA Portagem é hoje uma ruína de portas abertas, com vinte pessoas à volta de um lume. Tu és quem sai.\n\nVai para onde quiseres. Cada fogueira que acenderes é um regresso. Quando a calçada estiver acesa e um badalo tocar no fim dela, Ausenda responde.", "itens": [item("Começar", "", _vai.bind(p), true, false, {"icone": "fogo"})]})
+	p.onde = WorldManifest.atual().spawn_place
+	p.fogueiras = []
+	p.vistos = []
+	_abre({"tipo": "folha", "titulo": "O Desembarque", "texto": "O mar levou uma menina chamada Lia, e a mãe dela canta desde então. A Sé perdeu os três badalos. Os mortos esqueceram-se de que morreram.\n\nTodos os barcos que respondem à voz acabam nesta ilha. O teu também.\n\nPara lá da ponte há terra firme, uma cidade de portas abertas e gente à volta de um lume. Vai para onde quiseres. Cada fogueira que acenderes é um regresso.", "itens": [item("Começar", "", _vai.bind(p), true, false, {"icone": "fogo"})]})
 
 
 func _vai(p: Partida) -> void:
@@ -324,7 +331,7 @@ func _ao_inicio() -> void:
 	jogo.mestre.recolhe_tudo()
 	GameState.larga()
 	jogo.heroi.cura_tudo()
-	jogo.poe_heroi(Vector3(JogoCalcada.ALTAR.x, 0, JogoCalcada.ALTAR.y), 0.0)
+	jogo.poe_heroi(JogoCalcada.ALTAR, PI)
 	inicio()
 
 

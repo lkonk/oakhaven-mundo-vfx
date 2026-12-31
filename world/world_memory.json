@@ -9,8 +9,9 @@
   "fonte": "core/WorldModeConfig.gd manda; a prova `jornada` falha se os dois disserem coisas diferentes",
   "ACTIVE": {
     "campanha": [
+      "chegada à Ilha do Desembarque e Ponte da Travessia",
       "marcos da calçada (5, ficam acesos)",
-      "fogueiras de regresso (79)",
+      "fogueiras de regresso (80)",
       "badalos da Sé: abade, alcaide, mãe do breu",
       "Ausenda no fim da calçada",
       "terras que abrem com nível, badalos e fogueiras (CronicasCalcada.PEDE)"
@@ -20,7 +21,7 @@
       "poderes": 43,
       "fases_por_poder": 4,
       "terras": 18,
-      "lugares": 80,
+      "lugares": 82,
       "masmorras": 10,
       "colegios": 13,
       "historias": 12,
@@ -34,7 +35,8 @@
     "relógio de sete noites": "dia, tarde e noite só como ambiente",
     "derrota por queda de muralha": "não há; cair deixa as moedas no chão",
     "PortagemDefenseEntry.tscn": "OpenWorldEntry.tscn",
-    "legado HTML5/Three.js": "Godot 4, só"
+    "legado HTML5/Three.js": "Godot 4, só",
+    "começar na praça da Portagem": "chegar pela praia da Ilha do Desembarque"
   },
   "DEPRECATED_PATHS": [
     "res://_archive/legacy_html_spawn/",
@@ -44,5 +46,21 @@
     "res://ferramentas/web/",
     "res://ferramentas/testes/cenas/noites.gd",
     "res://ferramentas/testes/cenas/semana.gd"
-  ]
+  ],
+  "manifest": "res://world/manifest.tres",
+  "chunk_size_m": 256.0,
+  "chunk_origin": [
+    -448.0,
+    -320.0
+  ],
+  "spawn": {
+    "chunk": "chunk_0_0",
+    "lugar": "desembarque",
+    "posicao": [
+      -338.0,
+      0.6,
+      -288.0
+    ],
+    "olha": "sul"
+  }
 }

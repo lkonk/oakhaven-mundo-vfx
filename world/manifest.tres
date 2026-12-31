@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WorldManifest" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/WorldManifest.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+world_id = "calcada_aberta_01"
+world_seed = 731190426
+world_size_m = 6000.0
+chunk_size_m = 256.0
+chunk_origin = Vector2(-448, -320)
+entry_scene_path = "res://world/scenes/OpenWorldEntry.tscn"
+entry_scene_override = true
+spawn_transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -338, 0.6, -288)
+spawn_place = "desembarque"
+opening_shots = Array[Array]([[Vector3(-388, 27, -372), Vector3(-368, 20, -346), Vector3(-318, 10, -190), Vector3(-320, 9, -196), 4.2, 52.0], [Vector3(-352, 17, -128), Vector3(-346, 14, -112), Vector3(-296, 4, -34), Vector3(-292, 5, -34), 3.8, 54.0], [Vector3(-335.2, 1.0, -284.4), Vector3(-334.4, 1.6, -285.2), Vector3(-338, 1.0, -288), Vector3(-338, 1.4, -288), 3.2, 46.0]])

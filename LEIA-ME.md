@@ -27,7 +27,7 @@ As letras mudam em **Opções**: Automático, Switch (GameSir Nova Lite), Xbox o
 
 **A cavalo:** vara a fundo galopa e o botão de correr dá esporas; salto salta (outra vez no ar, segundo salto), defesa puxa a rédea. O golpe corta para o lado do inimigo; o golpe pesado a galope é uma carga; o poder sai da sela só com Gaspar e Mécia (Brites e Fernão atiram o consumível). Desmontar parado passa a perna; em andamento salta para o lado da vara, e golpear no ar cai em cima de quem lá estiver. Sem vara, segue a estrada sozinho. Recusa precipícios e água funda. A loba Geada amansa-se a nascente de Penhalta; as bardas fazem-se na ferreira.
 
-**No mundo:** seis cidades, 80 lugares, 12 histórias com escolhas, 13 colégios com prova, 10 masmorras, peças de seis raridades com runas, sete segundas armas, uma árvore por ofício e encomendas.
+**No mundo:** seis cidades, 82 lugares, 12 histórias com escolhas, 13 colégios com prova, 10 masmorras, peças de seis raridades com runas, sete segundas armas, uma árvore por ofício e encomendas.
 
 **Gaspar e Mécia fazem magia:** quatro feitiços nas casas, de 46, cada um com a sua recarga, e um ataque básico sem custo. **Brites e Fernão não fazem:** têm quatro habilidades só deles (níveis 1, 3, 6 e 10) e consumíveis contados, que voltam na fogueira. Os feitiços aprendem-se com o nível, nas fogueiras, nas arcas, com as folhas do Livro Afogado e com os três senhores. Escolhem-se em **Menu, Poderes**. Alternar arma e feitiço faz o **laço**: mais 7% por elo.
 
@@ -239,6 +239,17 @@ Prova: `prova.gd -- classes HEROI`.
 - Onde se afina: horas e encontros em `DadosCalcada.HORAS` e `ENCONTROS`; o que abre Ausenda em `WorldModeConfig`; a luta dela em `JornadaCalcada.chama_ausenda`.
 - Prova: `prova.gd -- jornada HEROI`.
 
+## Mundo aberto, PR 2: manifesto e zona inicial
+- `NOVO:` `world/WorldManifest.gd` e `world/manifest.tres` (semente, medidas, blocos, cena de entrada, `spawn_transform`, planos da abertura).
+- `NOVO:` `world/ZonaInicial.gd`, a ilha de `chunk_0_0`: praia do naufrágio, garganta, capela caída, torre de vigia, muralha partida com porta, fogueira e a Ponte da Travessia, de oito arcos, até à estrada de terra firme.
+- `NOVO:` `world/KitRuina.gd`, peças de ruína por código (panos, torres, ogivas, contrafortes, pilares, entulho, hera), com alicerce e caixas de colisão. `core/abertura_calcada.gd`, três planos ao começar; um toque salta.
+- `MELHORAR:` menu e escolha do herói no pátio novo, mapa e minimapa com a ilha, relevo e estrada moldados na mesma grelha que serve a malha e a colisão.
+- `MELHORAR:` o herói já não levanta pó ao pousar de um degrau.
+- Ligação: nada a ligar à mão. `CenarioAventura` chama `ZonaInicial.molda` antes de ler o relevo e `ergue` depois; `JogoCalcada.comeca` corre a abertura.
+- `main_scene`: igual ao PR 1. `spawn_transform`: da fogueira da Portagem (2.2, 1.2) para (-338, 0.6, -288), virado a sul.
+- Onde se afina: chegada e planos em `manifest.tres`; forma da ilha nas constantes do topo de `ZonaInicial.gd`; quem guarda e arcas em `data/lugares.json` (`desembarque`, `travessia`).
+- Prova: `prova.gd -- chegada HEROI PARTE` (`abre`, `quedas`, `pe`, `sela`, `sitios`).
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
@@ -282,6 +293,9 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Cair longe, voltar ao sítio e apanhar a brasa das moedas. Vê-se de longe?
 - [ ] Descansar e ver os lugares à volta outra vez com gente.
 - [ ] Acender os cinco marcos e tocar o badalo: a luta com Ausenda a 60 quadros por segundo no perfil Média, em tela cheia, com a GameSir Nova Lite?
+- [ ] Nova jornada: a abertura corre sem saltos, um toque salta-a, e o controle fica na mão ao levantar.
+- [ ] Da praia à fogueira e pela ponte, a pé e a cavalo, em tela cheia com a GameSir Nova Lite: quadros por segundo nos perfis Baixa e Média, no pior momento? (Olhar para a muralha da praia e para terra do meio da ponte.)
+- [ ] Encostar a câmera à muralha, à capela e à torre: não atravessa a pedra.
 - [ ] Fechar o Xogot a meio do dia e abrir: a partida volta à última fogueira, conversa ou viagem.
 
 ## Origem

@@ -114,6 +114,11 @@ func nivel() -> int:
 
 
 ## Já não se guarda nada aqui: o bando deste lugar caiu desde o último descanso.
+## Já se acendeu a fogueira da chegada (ou é uma partida que não começou lá)?
+func acendeu_chegada() -> bool:
+	return "desembarque" in fogueiras
+
+
 func calado(lugar: String) -> bool:
 	return int(limpos.get(lugar, 0)) == ciclo
 

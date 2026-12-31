@@ -6,7 +6,7 @@ extends Node3D
 ## O herói com os nós de luta: HurtBox, HitBox, StateMachine, Aparo, Rally e FormaDaArma.
 const HEROI := preload("res://entities/heroes/heroi_calcada.tscn")
 const LANCADOR := preload("res://mundo_vfx/vfx/vfx_lancador.tscn")
-const ALTAR := Vector2(3.0, -50.0) # onde se escolhe o herói
+const ALTAR := Vector3(-320.0, 0.0, -160.0) # onde se escolhe o herói: o pátio da ilha, com a porta por trás
 
 ## A partida em curso vive no GameState: a da campanha ou a de brincar, no ensaio.
 var partida: Partida:
@@ -66,7 +66,7 @@ func _ready() -> void:
 	mundo = MundoCalcada.new()
 	add_child(mundo)
 	mundo.andou.connect(func(q: float) -> void: painel.carrega("A assentar as pedras…", q * 0.55))
-	await mundo.ergue(Vector3(0, 0, -48))
+	await mundo.ergue(ALTAR)
 	AudioBusManager.prepara()
 	ManchaContacto.normal = mundo.mapa.normal
 	efeitos = EfeitosCalcada.new()
@@ -136,7 +136,7 @@ func _ready() -> void:
 	add_child(vfx)
 	vfx.altura_do_chao = func(x: float, z: float) -> float: return maxf(mundo.altura(x, z), MapaMundo.MAR)
 	painel.carrega("A acender os poderes…", 0.92)
-	poe_heroi(Vector3(ALTAR.x, 0, ALTAR.y), 0.0)
+	poe_heroi(ALTAR, PI)
 	await _quadros(2)
 	await vfx.aquece()
 	await VfxRig3D.aquece(vfx)
@@ -185,7 +185,18 @@ func aplica_opcoes() -> void:
 
 ## Começa ou retoma a campanha.
 func comeca(p: Partida) -> void:
-	await _troca_partida(func() -> void: GameState.comeca_campanha(p))
+	var nova := p.xp == 0 and not p.acendeu_chegada() and p.onde == WorldManifest.atual().spawn_place
+	var planos := WorldManifest.atual().opening_shots
+	if nova and not planos.is_empty():
+		var abre := AberturaCalcada.new(self)
+		add_child(abre)
+		await _troca_partida(func() -> void: GameState.comeca_campanha(p), {}, abre.prepara.bind(planos))
+		a_correr = false
+		await abre.corre()
+		abre.queue_free()
+		a_correr = true
+	else:
+		await _troca_partida(func() -> void: GameState.comeca_campanha(p))
 	var l := _lugar(p.onde)
 	hud.titulo(l.get("nome", "Portagem"), l.get("frase", ""))
 	SaveManager.grava()
@@ -206,7 +217,7 @@ func volta_do_ensaio() -> void:
 
 
 ## Troca a partida com o ecrã coberto e põe o mundo de acordo com a nova. `sitio` é o lugar exato, se houver.
-func _troca_partida(troca: Callable, sitio := {}) -> void:
+func _troca_partida(troca: Callable, sitio := {}, no_escuro := Callable()) -> void:
 	a_correr = false
 	await hud.cobre(true)
 	painel.fecha()
@@ -254,15 +265,26 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 	jornada.retoma()
 	AudioBusManager.musica(p.fase)
 	if sitio.is_empty():
-		var o: Vector2 = _lugar(p.onde).get("fogueira", Vector2(-5.5, -49.5))
-		await _firma(Vector3(o.x + 2.2, 0, o.y + 1.2), 0.0)
+		var onde := regresso()
+		await _firma(onde.origin, onde.basis.get_euler().y)
 	else:
 		await _firma(sitio.pos, sitio.olha)
 		for c: String in ["vida", "folego", "frascos", "fulgor"]:
 			heroi.set(c, sitio[c])
 	hud.liga(true)
+	if no_escuro.is_valid():
+		no_escuro.call()
 	await hud.cobre(false)
 	a_correr = true
+
+
+## Onde se acorda: junto da última fogueira. Quem ainda não acendeu a da chegada volta à praia do manifesto.
+func regresso() -> Transform3D:
+	var m := WorldManifest.atual()
+	if m.entry_scene_override and partida.onde == m.spawn_place and not partida.acendeu_chegada():
+		return m.spawn_transform
+	var o: Vector2 = _lugar(partida.onde).get("fogueira", _lugar("portagem").fogueira)
+	return Transform3D(Basis.IDENTITY, Vector3(o.x + 2.2, 0, o.y + 1.2))
 
 
 ## Leva o herói para um sítio com o ecrã coberto, à espera do chão fino.
@@ -317,8 +339,8 @@ func caiu_heroi() -> void:
 	if not GameState.is_training_area:
 		deixou = jornada.larga_moedas()
 	_recolhe_dia()
-	var o: Vector2 = _lugar(partida.onde).get("fogueira", Vector2(-5.5, -49.5))
-	await muda_para(Vector3(o.x + 2.0, 0, o.y + 1.0), 0.0, jornada.descansa)
+	var onde := regresso()
+	await muda_para(onde.origin, onde.basis.get_euler().y, jornada.descansa)
 	if deixou > 0:
 		hud.titulo("Caíste", "%d moedas ficaram onde caíste. Vai buscá-las antes de cair outra vez." % deixou)
 
