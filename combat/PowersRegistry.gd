@@ -133,7 +133,16 @@ const FAZERES: Array[String] = ["fere", "zona", "vaga", "leque", "cone", "tiros"
 const EFEITOS: Array[String] = ["queima", "veneno", "gela", "prende", "atordoa", "abranda", "marca", "ergue"]
 
 
+## Imagens que não são poder de ninguém (o barril que rebenta). Lançam-se por ESTOIRO e não entram em listas nem menus.
+const ESTOIRO := 1000
+const SOLTAS: Array[Dictionary] = [
+	{"id": "estoiro_de_breu", "nome": "", "escola": "fogo", "mira": "alvo", "raio": 4.2, "fases": [0.01, 0.01, 0.9, 1.2]},
+]
+
+
 static func de(i: int) -> Dictionary:
+	if i >= ESTOIRO:
+		return SOLTAS[mini(i - ESTOIRO, SOLTAS.size() - 1)]
 	return LISTA[clampi(i, 0, LISTA.size() - 1)]
 
 

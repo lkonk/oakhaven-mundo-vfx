@@ -174,8 +174,8 @@ func _parte(o: Objeto) -> void:
 ## O barril de breu pega fogo e leva os vizinhos com ele.
 func _rebenta(onde: Vector3) -> void:
 	var cor := Color(1.0, 0.42, 0.1)
-	jogo.efeitos.anel(onde, cor, 5.0)
-	jogo.efeitos.fagulhas(onde)
+	var piso := jogo.no_chao(onde)
+	jogo.vfx.lanca(PowersRegistry.ESTOIRO, piso + Vector3(0, 0, 0.1), piso)
 	jogo.efeitos.brilho(onde, 5.0, cor)
 	jogo.efeitos.pancada(jogo.no_chao(onde), 1.6)
 	jogo.impacto.abana(0.8)

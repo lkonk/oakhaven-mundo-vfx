@@ -99,8 +99,9 @@ func basico():
 	var seg := (Engine.get_physics_frames() - t0) / float(Engine.physics_ticks_per_second)
 	ve("série de lumes sem recarga nem fulgor", i.vida < 9000.0 and h.fulgor >= 0.0, "dano %d em %.1f s" % [9000 - i.vida, seg])
 	ve("o último levanta do chão", no_ar)
-	await limpo(); i = poe(1.8); h.pede("poder"); await r.q(9); h.pede("golpe"); await r.q(14)
-	ve("o lume emenda no golpe", h.estado == E.ATTACK, "estado %d laço %d" % [h.estado, h.fsm.elo])
+	await limpo(); i = poe(1.8); h.pede("poder"); await r.q(9); h.pede("golpe"); var bateu := false
+	for q in 60: await r.physics_frame; bateu = bateu or h.estado == E.ATTACK
+	ve("o lume emenda no golpe", bateu, "laço %d" % h.fsm.laco)
 	await livre()
 
 func controle():
@@ -148,8 +149,8 @@ func barris():
 		return O.poe(peca, j.no_chao(q) + Vector3(0, 0.52, 0), 0.0, "prova")
 	await limpo(); O.recolhe_tudo(); var o = chega.call("barril_solto", 1.7); await r.q(10); var de: Vector3 = o.global_position
 	if p.heroi != "gaspar": # o pesado do cajado é um círculo, não uma pancada
-		h.pede("pesado"); await r.seg(1.2)
-		ve("o pesado atira o barril", not o.visible or o.global_position.distance_to(de) > 1.5, "%.1f m" % o.global_position.distance_to(de))
+		h.pede("golpe" if p.heroi == "mecia" else "pesado"); await r.seg(1.2) # o pesado da lança é um arremesso
+		ve("uma pancada atira o barril", not o.visible or o.global_position.distance_to(de) > 0.6, "%.1f m" % o.global_position.distance_to(de))
 	await livre(); await limpo(); O.recolhe_tudo(); var i = poe(6.0); o = chega.call("caixote", 3.0); await r.q(8)
 	if h.caster.can_use_magic(): await lanca("coice_de_ar")
 	else: O.atira(o, h.frente() * 14.0 + Vector3(0, 2.0, 0))

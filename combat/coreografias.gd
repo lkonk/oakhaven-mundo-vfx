@@ -523,7 +523,7 @@ static func asas_da_mare(_r: VfxRig3D) -> Array:
 	var bate := func(t: float) -> float: return 0.42 + 0.16 * sin(t * 2.4) - 1.5 * sobe(t, 7.5, 7.98) + 0.9 * (1.0 - sobe(t, 0.3, 0.9))
 	return [
 		aviso(0.5, {"raio": 2.8, "lados": 0.0, "voltas": 2.0, "runas": 12.0}),
-		{"m": "corpo", "f": "asa", "n": 2, "de": 0.25, "entra": 0.6, "ate": 7.95, "sai": 0.4, "salto": 1.4, "rugoso": 0.08, "miolo": 0.45, "veios": 0.5, "silhueta": 0.8, "corre": Vector2(0.0, 0.7), "escala": 1.3,
+		{"m": "corpo", "f": "asa", "n": 2, "de": 0.25, "entra": 0.6, "ate": 7.95, "sai": 0.4, "salto": 1.4, "rugoso": 0.3, "miolo": 0.12, "veios": 0.9, "silhueta": 1.0, "corre": Vector2(0.0, 0.7), "escala": 1.3, "cor": [Color(0.03, 0.14, 0.30), Color(0.08, 0.50, 0.62), Color(0.72, 1.0, 0.96)],
 			"cada": func(k: int, t: float) -> Transform3D:
 				var s := 1.0 if k == 0 else -1.0
 				var a: float = bate.call(t)
@@ -785,4 +785,19 @@ static func vaso_de_azeite(r: VfxRig3D) -> Array:
 		{"m": "energia", "f": "chama", "n": 26, "de": 0.5, "atraso": 0.014, "entra": 0.25, "ate": 4.7, "solta": 0.02, "sai": 0.5, "claro": 0.35, "come": 0.4, "corre": Vector2(0, -2.2), "chao": true,
 			"em": func(k: int) -> Transform3D: return roda(k, 26, 2.8 * sqrt(dado(k, 0.02, 1.0, 5.0)), V * dado(k, 0.7, 1.6), 0.0)},
 		choque(0.45, 4.0, 0.8), {"m": "faiscas", "de": 0.45, "raio": 0.8, "v": Vector2(4, 11)}, {"m": "faiscas", "de": 0.8, "ate": 4.6, "raio": 2.4, "peso": -0.8, "v": Vector2(0.6, 2.4), "quanto": 0.5}, {"m": "fumo", "de": 0.6, "raio": 2.4, "alfa": 0.55}, luz(0.44, 0.7, 4.0), luz(0.7, 4.7, 1.8),
+	]
+
+
+# ---------- Soltas ----------
+
+## Um barril de breu que rebenta: bola de fogo que sobe em cogumelo, aduelas a voar e o breu a arder no chão.
+static func estoiro_de_breu(_r: VfxRig3D) -> Array:
+	return [
+		{"m": "energia", "f": "bola", "n": 5, "entra": 0.09, "atraso": 0.025, "ate": 0.16, "solta": 0.04, "sai": 0.42, "claro": 0.6, "come": 0.34, "corre": Vector2(0.2, -1.8), "escala": Vector2(1.6, 1.2), "salto": 1.5, "voa": Vector3(0, 2.6, 0), "trava": 2.0,
+			"em": func(k: int) -> Transform3D: return roda(k, 4, 0.0 if k == 4 else 0.95, V * (1.5 if k == 4 else dado(k, 0.8, 1.15)), 1.9 if k == 4 else 0.9)},
+		{"m": "energia", "f": "petala", "n": 20, "entra": 0.07, "ate": 0.14, "sai": 0.34, "claro": 0.75, "ponta": 0.3, "come": 0.5, "salto": 2.2, "em": func(k: int) -> Transform3D: return roda(k, 20, 0.5 + 0.5 * (k % 2), V * dado(k, 1.8, 3.3), 0.1, -0.95 + 0.5 * (k % 2))},
+		{"m": "chao", "entra": 0.2, "ate": 1.5, "sai": 0.6, "raio": 3.6, "racha": 0.4, "onda": 0.4, "tapa": 0.8, "lume": 0.8},
+		{"m": "energia", "f": "chama", "n": 16, "de": 0.12, "atraso": 0.012, "entra": 0.2, "ate": 1.3, "solta": 0.02, "sai": 0.4, "claro": 0.35, "come": 0.4, "corre": Vector2(0, -2.2), "chao": true, "em": func(k: int) -> Transform3D: return roda(k, 16, dado(k, 0.6, 2.8), V * dado(k, 0.6, 1.3), 0.0)},
+		choque(0.02, 5.0, 1.0), {"m": "lascas", "raio": 0.6, "pos": Vector3(0, 0.6, 0), "v": Vector2(6, 14), "brasa": 0.9}, {"m": "faiscas", "raio": 0.6, "pos": Vector3(0, 0.8, 0), "v": Vector2(6, 15)},
+		{"m": "fumo", "de": 0.1, "raio": 1.8, "pos": Vector3(0, 1.4, 0), "alfa": 0.8, "tom": Color(0.10, 0.07, 0.09), "v": Vector2(1, 4)}, luz(0.0, 0.22, 7.0, {"alcance": 13.0}), luz(0.22, 1.4, 1.6),
 	]
