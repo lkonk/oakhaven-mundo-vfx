@@ -40,6 +40,7 @@ void fragment() {
 	if (some < ruido || entra < 1.0 - ruido) discard;
 	float perto = length(VERTEX);
 	if (perto < 3.2 && ruido > smoothstep(1.2, 3.2, perto)) discard;
+	if (perto < 16.0 && no_caminho(wp, CAMERA_POSITION_WORLD) * 0.93 > ruido) discard;
 	vec3 c = pow(COLOR.rgb, vec3(2.2));
 	float cz = dot(c, vec3(0.3, 0.6, 0.1));
 	if (folha > 0.5) {

@@ -1,5 +1,7 @@
 extends Node
-## Guarda a campanha: ficheiro à parte, conferência, cópia rotativa e só depois a troca.
+## Guarda a campanha: ficheiro à parte, conferência, cópias rotativas e só depois a troca.
+## No ensaio nenhuma função daqui escreve ou apaga: a tranca está em `_commit` e em `apaga`, não em quem chama.
+## Se o disco falhar, a partida fica à espera e tenta-se de novo, cada vez com mais intervalo.
 ## O ficheiro leva a soma de controlo do próprio texto, por isso não depende da versão do Godot.
 ## Também passa a partida de um aparelho para outro em texto (Base64).
 
@@ -8,11 +10,48 @@ signal save_failed(motivo: String)
 
 const CAMINHO := "user://save_campaign.json"
 const COPIA := "user://save_campaign.bak.json"
+## A partida tal como acabou o dia anterior.
+const COPIA_DIA := "user://save_campaign.day.json"
 const NOVO := "user://save_campaign.tmp.json"
 const ESTRAGADO := "user://save_campaign.corrupt.json"
 ## Nome usado até 30/12/2026. Lê-se uma vez e passa para o novo.
 const ANTIGOS: Array[String] = ["user://calcada_partida.json", "user://calcada_partida.json.bak"]
 const VERSAO := 2
+## Espera antes de cada nova tentativa, em segundos: 0,5, 1, 2, 4… até 30.
+const RECUO := 0.5
+const RECUO_MAX := 30.0
+## Ao fim de quantas falhas seguidas se avisa quem joga.
+const AVISA := 3
+
+var _por_gravar := "" # a última partida que o disco recusou
+var _falhas := 0
+var _relogio: Timer
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_relogio = Timer.new()
+	_relogio.one_shot = true
+	_relogio.timeout.connect(_tenta)
+	add_child(_relogio)
+	GameState.training_changed.connect(func(sim: bool) -> void:
+		if not sim:
+			_tenta())
+
+
+## A aplicação vai para o fundo ou fecha: é a última oportunidade.
+func _notification(o_que: int) -> void:
+	if o_que in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST]:
+		_tenta()
+
+
+## Há uma partida que ainda não chegou ao disco?
+func em_falta() -> bool:
+	return _por_gravar != ""
+
+
+static func recuo(falhas: int) -> float:
+	return minf(RECUO * pow(2.0, maxi(falhas - 1, 0)), RECUO_MAX)
 
 
 func existe() -> bool:
@@ -26,7 +65,7 @@ func grava() -> bool:
 
 
 func le() -> Partida:
-	for c: String in [CAMINHO, COPIA]:
+	for c: String in [CAMINHO, COPIA, COPIA_DIA]:
 		var p := _abre(_texto(c))
 		if p:
 			return p
@@ -40,7 +79,10 @@ func le() -> Partida:
 
 
 func apaga() -> void:
-	for c: String in [CAMINHO, COPIA, NOVO] + ANTIGOS:
+	if GameState.is_training_area:
+		return
+	_esquece()
+	for c: String in [CAMINHO, COPIA, COPIA_DIA, NOVO] + ANTIGOS:
 		if FileAccess.file_exists(c):
 			DirAccess.remove_absolute(c)
 
@@ -87,27 +129,57 @@ func _abre(texto: String) -> Partida:
 	return Partida.de_dicionario(d) if d is Dictionary else null
 
 
+## O único sítio que escreve a partida no disco.
 func _commit(texto: String) -> bool:
+	if GameState.is_training_area:
+		return false
+	var motivo := _escreve(texto)
+	if motivo == "":
+		_esquece()
+		saved.emit()
+		return true
+	_por_gravar = texto
+	_falhas += 1
+	if _falhas == AVISA:
+		save_failed.emit(motivo)
+	_relogio.start(recuo(_falhas))
+	return false
+
+
+func _tenta() -> void:
+	if _por_gravar != "":
+		_commit(_por_gravar)
+
+
+func _esquece() -> void:
+	_por_gravar = ""
+	_falhas = 0
+	if _relogio:
+		_relogio.stop()
+
+
+## Escreve à parte, confere, guarda a cópia e troca. Devolve "" ou o motivo da falha.
+func _escreve(texto: String) -> String:
 	var f := FileAccess.open(NOVO, FileAccess.WRITE)
 	if f == null:
-		save_failed.emit("Sem espaço para guardar")
-		return false
+		return "Sem espaço para guardar"
 	f.store_string(texto)
 	f.close()
 	if _texto(NOVO) != texto:
-		save_failed.emit("A partida não ficou bem escrita")
-		return false
+		return "A partida não ficou bem escrita"
 	if FileAccess.file_exists(CAMINHO):
 		# só uma partida inteira vai para a cópia; uma estragada nunca tapa a cópia boa
-		if _abre(_texto(CAMINHO)):
+		var velha := _abre(_texto(CAMINHO))
+		if velha:
+			var nova := _abre(texto)
+			if nova and nova.dia != velha.dia:
+				DirAccess.copy_absolute(CAMINHO, COPIA_DIA)
 			DirAccess.copy_absolute(CAMINHO, COPIA)
 		else:
 			DirAccess.copy_absolute(CAMINHO, ESTRAGADO)
 	if DirAccess.rename_absolute(NOVO, CAMINHO) != OK:
-		save_failed.emit("Não foi possível trocar o ficheiro")
-		return false
-	saved.emit()
-	return true
+		return "Não foi possível trocar o ficheiro"
+	return ""
 
 
 func _texto(caminho: String) -> String:

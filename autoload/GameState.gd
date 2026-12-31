@@ -13,10 +13,16 @@ const MANHA := "manha"
 
 var partida := Partida.new()
 ## Enquanto for verdade nada se escreve no disco: o SaveManager recusa.
-var is_training_area := false
+## Só se muda por comeca_campanha, entra_no_ensaio, volta_a_campanha e larga: de fora é só de leitura.
+var is_training_area: bool:
+	get:
+		return _treino
+	set(_v):
+		push_error("is_training_area só se muda por entra_no_ensaio() e volta_a_campanha()")
 ## Há uma campanha a decorrer (no título não há).
 var em_campanha := false
 
+var _treino := false
 var _guardada := {} # a campanha, tal como estava ao entrar no ensaio
 
 
@@ -73,7 +79,7 @@ func proximo_dia() -> void:
 
 
 func _ensaio(sim: bool) -> void:
-	if sim == is_training_area:
+	if sim == _treino:
 		return
-	is_training_area = sim
+	_treino = sim
 	training_changed.emit(sim)

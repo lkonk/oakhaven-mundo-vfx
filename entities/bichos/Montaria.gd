@@ -77,7 +77,7 @@ func prepara(j: JogoCalcada) -> void:
 	jogo = j
 	collision_layer = 0
 	collision_mask = 1
-	floor_max_angle = deg_to_rad(50)
+	floor_max_angle = deg_to_rad(Passada.MONTADA)
 	floor_snap_length = 0.7
 	floor_constant_speed = false
 	safe_margin = 0.02
@@ -425,7 +425,7 @@ func _move(delta: float, plana: Vector3) -> void:
 	else:
 		velocity.y -= GRAVIDADE * delta
 	var queda := velocity.y
-	floor_snap_length = 0.0 if no_ar and velocity.y > 0.0 else 0.7
+	floor_snap_length = 0.0 if no_ar and velocity.y > 0.0 else maxf(0.7, Passada.prende(plana.length(), delta, Passada.MONTADA))
 	move_and_slide()
 	rotation.y = rumo
 	var chao := jogo.mundo.altura(global_position.x, global_position.z)
