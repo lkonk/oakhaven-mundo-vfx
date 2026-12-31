@@ -64,7 +64,7 @@ var _escala := 1.0 # da figura, sem o tamanho de cada um
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1 | 2 | 4
-	floor_max_angle = deg_to_rad(58)
+	floor_max_angle = deg_to_rad(Passada.INIMIGO)
 	floor_snap_length = 0.6
 	floor_constant_speed = true
 	var c := CapsuleShape3D.new()

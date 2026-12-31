@@ -22,6 +22,11 @@ void vertex() {
 }
 
 void fragment() {
+	// postes, toldos e caixas entre a lente e o herói abrem-se; a parede ao longo da qual se anda, não
+	if (length(VERTEX) < 14.0) {
+		float cm = no_caminho(wp, CAMERA_POSITION_WORLD) * smoothstep(0.2, 0.55, abs(dot(normalize(wn), normalize(vigiado.xyz - lente))));
+		if (cm * 0.9 > fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) discard;
+	}
 	int P = int(pad + 0.5);
 	vec3 base = pow(COLOR.rgb, vec3(2.2));
 	// as cores vieram de um mundo mais escuro: sobem de luz e ganham cor

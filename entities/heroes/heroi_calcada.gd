@@ -82,6 +82,8 @@ var _vy := 0.0
 var _tonto := 0.42
 var _rasto: RastoLamina
 var _repouso := 0.0
+var _galga := 0.0 # quanto a figura ainda tem de subir para apanhar o corpo, depois de um degrau
+var _ladeira := 1.0
 var _parado := 0.0
 var _ica_de := Vector3.ZERO
 var _ica_ate := Vector3.ZERO
@@ -94,8 +96,9 @@ func prepara(j: JogoCalcada) -> void:
 	jogo = j
 	collision_layer = 4
 	collision_mask = 1 | 2
-	floor_max_angle = deg_to_rad(52)
-	floor_snap_length = 0.45
+	floor_max_angle = deg_to_rad(Passada.HEROI)
+	floor_snap_length = Passada.PRENDE
+	wall_min_slide_angle = deg_to_rad(6)
 	floor_constant_speed = true # a subir ou a descer, a passada mede o mesmo chão
 	floor_stop_on_slope = true
 	var c := CapsuleShape3D.new()
@@ -230,6 +233,7 @@ func _physics_process(delta: float) -> void:
 	var acel := 11.0
 	var no_chao := is_on_floor()
 	var agua := MapaMundo.MAR
+	_ladeira = lerpf(_ladeira, Passada.ladeira(get_floor_normal(), rumo) if no_chao else 1.0, 1.0 - exp(-9.0 * delta))
 	if global_position.y < agua - 1.05 and estado not in [E.SWIM, E.DEAD, E.RIDE] and jogo.mundo.altura(global_position.x, global_position.z) < agua - 1.2:
 		estado = E.SWIM
 		_t = 0.0
@@ -360,11 +364,24 @@ func _physics_process(delta: float) -> void:
 		collision_mask = 3
 	if estado in [E.IDLE, E.MOVE, E.AIR, E.DRINK] and forca > 0.05 or estado == E.DODGE:
 		_vira(delta, _dir if estado == E.DODGE else rumo, 14.0 if estado == E.DODGE else 10.0 if no_chao else 4.0)
-	floor_max_angle = deg_to_rad(70.0 if global_position.y < agua + 3.6 else 52.0)
+	floor_max_angle = deg_to_rad(Passada.HEROI_MARGEM if global_position.y < agua + 3.6 else Passada.HEROI)
+	floor_snap_length = Passada.prende(Vector2(velocity.x, velocity.z).length(), delta)
+	_sobe_degrau(no_chao)
 	_contorna(delta)
 	move_and_slide()
 	_segura_no_mundo()
 	_imagem(delta)
+
+
+## Soleira ou lanço de escada: passa por cima sem parar. O corpo sobe já, a figura vem atrás.
+func _sobe_degrau(no_chao: bool) -> void:
+	var plana := Vector3(velocity.x, 0, velocity.z)
+	if not no_chao or plana.length() < 0.8 or not (fsm.livre() or estado == E.DODGE):
+		return
+	var h := Passada.degrau(self, plana.normalized())
+	if h > 0.04:
+		global_position.y += h
+		_galga = maxf(_galga - h, -Passada.DEGRAU)
 
 
 ## Um tronco ou um poste fino não trava a corrida: desliza-se para o lado mais aberto.
@@ -395,7 +412,7 @@ func _velocidade(rumo: Vector3, forca: float) -> Vector3:
 	var v := lerpf(0.9, ANDA, forca / 0.55) if forca < 0.55 else lerpf(ANDA, CORRE, inverse_lerp(0.55, 0.9, minf(forca, 0.9)))
 	if forca > 0.985 and InputRouter.disparar and folego > 1.0:
 		v = DISPARA
-	return rumo.normalized() * v * float(ficha.passo) * (1.0 + jogo.partida.soma("vel"))
+	return rumo.normalized() * v * _ladeira * float(ficha.passo) * (1.0 + jogo.partida.soma("vel"))
 
 
 func _vira(delta: float, dir: Vector3, rapidez: float) -> void:
@@ -803,7 +820,7 @@ func _nada(delta: float, rumo: Vector3, forca: float) -> void:
 		else:
 			estado = E.IDLE
 			figura.solta_acao(0.35)
-	floor_max_angle = deg_to_rad(75)
+	floor_max_angle = deg_to_rad(Passada.HEROI_NADO)
 	move_and_slide()
 	_imagem(delta)
 
@@ -1040,7 +1057,8 @@ func _imagem(delta: float) -> void:
 	figura.rotation.x = _tomba
 	_pouso_v += (-_pouso * 190.0 - _pouso_v * 17.0) * minf(delta, 0.03)
 	_pouso = clampf(_pouso + _pouso_v * minf(delta, 0.03), -0.22, 0.04)
-	figura.position.y = _pouso
+	_galga = lerpf(_galga, 0.0, 1.0 - exp(-16.0 * delta))
+	figura.position.y = _pouso + _galga
 	if InputRouter.disparar and v > 5.2 and fsm.livre():
 		folego = maxf(folego - delta * 42.0, 0.0)
 	figura.pes.peso = move_toward(figura.pes.peso, 1.0 if estado in [E.IDLE, E.MOVE, E.ATTACK, E.CAST, E.PARRY, E.DRINK, E.STAGGER] and is_on_floor() else 0.0, delta * 7.0)

@@ -6,6 +6,20 @@ uniform sampler2D grao : repeat_enable, filter_linear_mipmap;
 uniform vec4 vento = vec4(0.88, 0.47, 1.0, 0.0); // rumo x, rumo z, força, relógio
 uniform vec4 ceu_dia = vec4(0.0, 0.0, 0.35, 0.0); // sombra das nuvens: deslocação x e z, quanto escurece; chuva
 
+uniform vec4 vigiado = vec4(0.0); // quem se joga: ponto no peito e raio do que se abre à volta. Raio 0 desliga
+uniform vec3 lente = vec3(0.0);
+
+/** Quanto este ponto está no caminho entre a lente e o herói, de 0 a 1. Nas sombras é sempre 0. */
+float no_caminho(vec3 p, vec3 vista) {
+	vec3 a = vigiado.xyz - lente;
+	float l = length(a);
+	vec3 d = p - lente;
+	float k = dot(d, a) / max(l, 0.1);
+	if (vigiado.w <= 0.0 || k > l || k < 0.0 || distance(vista, lente) > 2.0) return 0.0;
+	float r = vigiado.w * (0.6 + 0.4 * k / l);
+	return (1.0 - smoothstep(r * 0.62, r, length(d - a * (k / l)))) * (1.0 - smoothstep(l - 0.55, l - 0.1, k));
+}
+
 float rd(vec2 p) { return texture(grao, (p + 0.5) / 256.0).r; }
 float rdl(vec2 p) { return textureLod(grao, (p + 0.5) / 256.0, 0.0).r; }
 float rh(vec2 p) { return texelFetch(grao, ivec2(p) & ivec2(255), 0).g; }

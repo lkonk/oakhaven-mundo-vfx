@@ -131,12 +131,18 @@ func _acende() -> void:
 		_pool.append(o)
 
 
+var a_cavalo := false
+
+
 func segue(p: Vector3, olho: Vector3, delta: float, tudo := false) -> void:
 	_relogio += delta * float(ar.vento)
 	var v := Vector4(0.88, 0.47, 0.75 + 0.35 * float(ar.vento), _relogio)
 	_rumo += Vector2(v.x, v.y) * delta * -5.0
 	todos(&"vento", v)
 	todos(&"ceu_dia", Vector4(_rumo.x, _rumo.y, ar.sombra_nuvem, ar.chuva))
+	# o que tapa quem se joga abre-se em grão; a cavalo a roda é maior
+	todos(&"lente", olho)
+	todos(&"vigiado", Vector4(p.x, p.y + (2.0 if a_cavalo else 1.1), p.z, 0.0 if tudo else 1.9 if a_cavalo else 1.35))
 	relevo.olha(olho)
 	relevo.pisa(p, 0 if tudo else 1)
 	obras.segue(olho, tudo)
