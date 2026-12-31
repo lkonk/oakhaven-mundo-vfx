@@ -298,3 +298,172 @@ func hera(p: Vector3, largo: float, alto: float, fora: Vector3) -> void:
 		var f := Vector3.DOWN * alto * cai
 		quad(a + f, b + f * sorte.randf_range(0.8, 1.05), b, a, fora, HERA, MUSGO.lerp(Color(0.16, 0.30, 0.20), sorte.randf()))
 		x += l * 0.82
+
+
+## Triângulo solto (telhados em bico, empenas).
+func bico(p0: Vector3, p1: Vector3, p2: Vector3, fora: Vector3, pad: int, cor: Color) -> void:
+	quad(p0, p1, p2, p2, fora, pad, cor)
+
+
+## Junta outro conjunto feito à parte, rodado `quartos` de volta e posto em `em`.
+func junta(o: KitRuina, quartos: int, em: Vector3) -> void:
+	var b := Basis.IDENTITY
+	match posmod(quartos, 4):
+		1: b = Basis(Vector3(0, 0, -1), Vector3.UP, Vector3(1, 0, 0))
+		2: b = Basis(Vector3(-1, 0, 0), Vector3.UP, Vector3(0, 0, -1))
+		3: b = Basis(Vector3(0, 0, 1), Vector3.UP, Vector3(-1, 0, 0))
+	var de := v.size()
+	for i in o.v.size():
+		v.append(b * o.v[i] + em)
+		n.append(b * o.n[i])
+	u.append_array(o.u)
+	c.append_array(o.c)
+	for i in o.ix:
+		ix.append(i + de)
+	for q in o.caixas:
+		caixas.append(Transform3D(b, em) * q)
+
+
+## A mesma malha só com as faces grandes: é o que se vê ao longe.
+func malha_de(area: float) -> ArrayMesh:
+	var o := KitRuina.new()
+	for i in range(0, ix.size(), 6):
+		var a := v[ix[i]]
+		var s := (v[ix[i + 1]] - a).cross(v[ix[i + 2]] - a).length() + (v[ix[i + 4]] - a).cross(v[ix[i + 5]] - a).length()
+		if s * 0.5 < area:
+			continue
+		var de := o.v.size()
+		var q := i / 6 * 4
+		for k in 4:
+			o.v.append(v[q + k])
+			o.n.append(n[q + k])
+			o.u.append(u[q + k])
+			o.c.append(c[q + k])
+		for k in 6:
+			o.ix.append(ix[i + k] - q + de)
+	return o.malha() if not o.v.is_empty() else null
+
+
+## Parede direita com vãos. `eixo` 0 corre ao longo de X, 1 ao longo de Z; `s` mede-se a partir de `o`.
+## Cada vão é [centro, largura, de, até, em ogiva]; o que começa ao nível do chão é porta e deixa passar.
+## `topo(s)` dá a altura; `direito` segue-a em linha (empenas), senão a parede cai aos degraus.
+func parede(o: Vector3, eixo: int, s0: float, s1: float, grosso: float, topo: Callable, vaos: Array = [], pad := SILHARIA, cor := PEDRA, funda := 3.0, direito := false) -> void:
+	var em := func(s: float, y: float, t: float) -> Vector3: return o + (Vector3(s, y, t) if eixo == 0 else Vector3(t, y, s))
+	var ao := Vector3.RIGHT if eixo == 0 else Vector3.BACK
+	var fora := Vector3.BACK if eixo == 0 else Vector3.RIGHT
+	var cortes: Array[float] = [s0, s1]
+	var s := s0 + 1.7
+	while s < s1 - 0.4:
+		cortes.append(s)
+		s += 1.7
+	for q: Array in vaos:
+		for k in ([0.0, 0.25, 0.5, 0.75, 1.0] if q[4] else [0.0, 1.0]):
+			cortes.append(clampf(float(q[0]) + float(q[1]) * (k - 0.5), s0, s1))
+	cortes.sort()
+	var m := grosso * 0.5
+	var col := [] # [a, b, cheios, porta, topo]; cada cheio é [de em a, de em b, até em a, até em b]
+	for i in cortes.size() - 1:
+		var a := cortes[i]
+		var b := cortes[i + 1]
+		if b - a < 0.04:
+			continue
+		var ya := float(topo.call(a)) if direito else snappedf(float(topo.call((a + b) * 0.5)), 0.35)
+		var yb := float(topo.call(b)) if direito else ya
+		var cheios := []
+		var de := Vector2(-funda, -funda)
+		var porta := false
+		var meus := vaos.filter(func(q: Array) -> bool: return absf((a + b) * 0.5 - q[0]) < q[1] * 0.5)
+		meus.sort_custom(func(x: Array, y: Array) -> bool: return x[2] < y[2])
+		for q: Array in meus:
+			var y0: float = q[2]
+			porta = porta or y0 < 0.6
+			if y0 >= minf(ya, yb):
+				break
+			cheios.append([de.x, de.y, y0, y0])
+			de = Vector2(_cimo(q, a), _cimo(q, b))
+		if de.x < ya and de.y < yb:
+			cheios.append([de.x, de.y, ya, yb])
+		col.append([a, b, cheios, porta, minf(ya, yb)])
+	for i in col.size():
+		var a: float = col[i][0]
+		var b: float = col[i][1]
+		var tom := cor.darkened(sorte.randf() * 0.14)
+		for q: Array in col[i][2]:
+			for lado: float in [-1.0, 1.0]:
+				quad(em.call(a, q[0], m * lado), em.call(b, q[1], m * lado), em.call(b, q[3], m * lado), em.call(a, q[2], m * lado), fora * lado, pad, tom)
+			quad(em.call(a, q[2], -m), em.call(b, q[3], -m), em.call(b, q[3], m), em.call(a, q[2], m), Vector3.UP, pad, cor.lightened(0.08))
+			if q[0] > -funda:
+				quad(em.call(a, q[0], -m), em.call(b, q[1], -m), em.call(b, q[1], m), em.call(a, q[0], m), Vector3.DOWN, TALHADA, CLARA)
+		for lado in 2:
+			var viz: Array = col[i - 1][2] if lado == 0 and i > 0 else (col[i + 1][2] if lado == 1 and i < col.size() - 1 else [])
+			var x := a if lado == 0 else b
+			for q: Array in col[i][2]:
+				var livres := [Vector2(q[lado], q[2 + lado])]
+				for w: Array in viz:
+					var novo := []
+					for r: Vector2 in livres:
+						var d0: float = w[1 - lado]
+						var d1: float = w[3 - lado]
+						if d0 > r.x:
+							novo.append(Vector2(r.x, minf(r.y, d0)))
+						if d1 < r.y:
+							novo.append(Vector2(maxf(r.x, d1), r.y))
+					livres = novo
+				for r: Vector2 in livres:
+					if r.y - r.x > 0.05:
+						quad(em.call(x, r.x, -m), em.call(x, r.x, m), em.call(x, r.y, m), em.call(x, r.y, -m), ao * (-1.0 if lado == 0 else 1.0), pad, cor.darkened(0.1))
+	var i := 0
+	while i < col.size():
+		if col[i][3] or col[i][4] < 0.5:
+			i += 1
+			continue
+		var a: float = col[i][0]
+		var alto: float = col[i][4]
+		var b := a
+		while i < col.size() and not col[i][3] and col[i][4] >= 0.5 and col[i][1] - a < 7.0:
+			b = col[i][1]
+			alto = minf(alto, col[i][4])
+			i += 1
+		if b == a:
+			b = col[i][1]
+			i += 1
+		var p: Vector3 = em.call(a, -funda, -m)
+		var t := Vector3(b - a, alto + funda, grosso) if eixo == 0 else Vector3(grosso, alto + funda, b - a)
+		caixas.append(AABB(p, t))
+
+
+func _cimo(q: Array, s: float) -> float:
+	if not q[4]:
+		return q[3]
+	var w := float(q[1])
+	var e := w * 0.5 + absf(s - float(q[0]))
+	return float(q[3]) - w * 0.866 + sqrt(maxf(w * w - e * e, 0.0))
+
+
+## Agulha: telhado em bico de `lados` faces. `inclina` desloca a ponta; `corta` de 0 a 1 diz até onde ainda está de pé.
+func agulha(p: Vector3, raio: float, alto: float, lados: int, pad: int, cor: Color, inclina := Vector3.ZERO, corta := 1.0) -> void:
+	var ponta := p + Vector3.UP * alto + inclina
+	for i in lados:
+		var a := TAU * (i + 0.5) / lados
+		var b := TAU * (i + 1.5) / lados
+		var pa := p + Vector3(sin(a), 0, cos(a)) * raio
+		var pb := p + Vector3(sin(b), 0, cos(b)) * raio
+		var f := (pa + pb) * 0.5 - p
+		if corta >= 1.0:
+			bico(pa, pb, ponta, f, pad, cor.darkened(0.07 * (i % 2)))
+		else:
+			var t := corta * sorte.randf_range(0.75, 1.0)
+			quad(pa, pb, pb.lerp(ponta, t), pa.lerp(ponta, t), f, pad, cor.darkened(0.07 * (i % 2)))
+			quad(pa, pb, pb.lerp(ponta, t), pa.lerp(ponta, t), -f, pad, cor.darkened(0.45))
+
+
+## Costela de pedra em arco entre dois pontos; `parte` diz quanto dela resta, a contar de `a`.
+func costela(a: Vector3, b: Vector3, sobe: float, largo: float, alto: float, parte := 1.0, q := 10, pad := SILHARIA, cor := PEDRA) -> void:
+	var ant := a
+	for i in range(1, q + 1):
+		var t := float(i) / q
+		if t > parte:
+			break
+		var p := a.lerp(b, t) + Vector3.UP * sobe * sin(t * PI)
+		trave(ant, p + (p - ant).normalized() * 0.12, largo, alto, pad, cor.darkened(0.08 * (i % 2)))
+		ant = p

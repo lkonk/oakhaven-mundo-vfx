@@ -1,7 +1,7 @@
 // aventura.gdshaderinc: o que todos os materiais do mundo partilham: grão, vento, nuvens que passam e luz pintada.
 #include "cel_mundo.gdshaderinc"
-#define ORIGEM vec2(-3072.0, -662.0)
-#define LADO 6144.0
+#define ORIGEM vec2(-2296.0, -438.0)
+#define LADO 4096.0
 
 uniform sampler2D grao : repeat_enable, filter_linear_mipmap;
 uniform vec4 vento = vec4(0.88, 0.47, 1.0, 0.0); // rumo x, rumo z, força, relógio

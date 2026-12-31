@@ -1,10 +1,10 @@
 class_name FloraMundo
 extends Node3D
-## 249 mil árvores, moitas e pedras. Cada casa de 64 m guarda as suas; ao aproximar-se faz-se um MultiMesh
+## 91 mil árvores, moitas e pedras. Cada casa de 64 m guarda as suas; ao aproximar-se faz-se um MultiMesh
 ## por espécie. Três versões: perto (com sombra), meio, e cartões ao longe, por blocos de 256 m.
 
 const CASA := 64.0
-const Q := 96
+const Q := MapaMundo.HORTAS
 const ARVORES: Array[String] = ["palma", "acacia", "manso", "betula", "chorao", "gigante", "dragoeiro", "espinheiro", "nevado", "ardida", "cipreste", "cogumelo", "pinheiro", "seca", "outono", "bordo", "verde", "azulada", "agulha", "lilas"]
 const MATO: Array[String] = ["silva", "urze", "canico", "tabuado"]
 ## Quanto a pedra se inclina com a encosta (as falésias ficam a prumo).
@@ -162,7 +162,7 @@ func _decide(olho: Vector3) -> void:
 	for k in range(cb.y - rb, cb.y + rb + 1):
 		for i in range(cb.x - rb, cb.x + rb + 1):
 			var q := Vector2i(i, k)
-			if i < 0 or k < 0 or i >= 24 or k >= 24:
+			if i < 0 or k < 0 or i >= Q / 4 or k >= Q / 4:
 				continue
 			var d := _dist(q, 256.0, olho)
 			var e := q + Vector2i(1000, 1000)

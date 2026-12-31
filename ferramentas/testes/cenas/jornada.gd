@@ -19,7 +19,7 @@ func corre() -> void:
 	ve("sem obras de muralha", DadosCalcada.OBRAS.all(func(o): return not WorldModeConfig.SUPERSEDED.obras.has(o.id)))
 	ve("sem derrota por muralha", not DadosCalcada.FINAIS.has("caiu") and not DadosCalcada.FINAIS.has("triste"))
 	ve("legado fora do alcance", WorldModeConfig.DEPRECATED_PATHS.all(func(q): return not ResourceLoader.exists(q)) and WorldModeConfig.deprecated("res://_archive/legacy_html_spawn/x.tscn"))
-	ve("mundo de 6000 m", WorldModeConfig.WORLD_SIZE_M == 6000.0 and WorldModeConfig.PROGRESSION_MODE == "OPEN_LEGACY_ER")
+	ve("mundo de 4096 m", WorldModeConfig.WORLD_SIZE_M == 4096.0 and WorldModeConfig.PROGRESSION_MODE == "OPEN_LEGACY_ER")
 	ve("cena de entrada", ProjectSettings.get_setting("application/run/main_scene") == WorldModeConfig.ENTRY_SCENE_PATH and ResourceLoader.exists(WorldModeConfig.ENTRY_SCENE_PATH))
 	var mem: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world/world_memory.json"))
 	ve("a memória diz o mesmo que o código", mem.active_world_id == WorldModeConfig.ACTIVE_WORLD_ID and int(mem.active_seed) == WorldModeConfig.ACTIVE_SEED and mem.entry_scene_path == WorldModeConfig.ENTRY_SCENE_PATH and mem.PROGRESSION_MODE == WorldModeConfig.PROGRESSION_MODE and mem.VISUAL_STYLE == WorldModeConfig.VISUAL_STYLE and mem.DEPRECATED_PATHS == Array(WorldModeConfig.DEPRECATED_PATHS))
@@ -82,7 +82,7 @@ func corre() -> void:
 	ve("os marcos ficam acesos", p.marcos.size() == 5 and p.turfa == 4)
 	ve("falta um badalo", not j.jornada.pode_chamar())
 	p.badalos = ["abade"]; p.xp = 5000; p.cron.feito.princesa = "viva"; p.cron.feito.mago = "livre"; p.cron.feito.legiao = 1
-	j.poe_heroi(Vector3(0, 0, 57), PI); await r.q(20)
+	j.poe_heroi(Vector3(JornadaCalcada.FIM_DA_CALCADA.x, 0, JornadaCalcada.FIM_DA_CALCADA.y - 2.0), PI); await r.q(20)
 	ve("o badalo pode tocar-se", j.usavel().get("texto", "") == "Tocar o badalo", str(j.usavel().get("texto", "")))
 	j.jornada.chama_ausenda(); await r.seg(3.0)
 	var a = j.jornada.ausenda
@@ -93,7 +93,7 @@ func corre() -> void:
 	await r.foto("jornada_ausenda")
 	j.poe_heroi(Vector3(0, 0, -50), 0.0); await r.q(5)
 	ve("fugir devolve-a à água", j.jornada.ausenda == null and j.jornada._legiao.is_empty())
-	j.poe_heroi(Vector3(0, 0, 57), PI); await r.q(5); j.jornada.chama_ausenda(); await r.seg(2.0)
+	j.poe_heroi(Vector3(JornadaCalcada.FIM_DA_CALCADA.x, 0, JornadaCalcada.FIM_DA_CALCADA.y - 2.0), PI); await r.q(5); j.jornada.chama_ausenda(); await r.seg(2.0)
 	j.jornada.ausenda.leva(999999.0, j.heroi.global_position); await r.seg(2.4)
 	ve("fim com um badalo", "bom" in p.finais and j.painel.aberto())
 	j.painel._segue_caminho(); await r.q(3)
@@ -108,4 +108,8 @@ func corre() -> void:
 	velha.obras = {"grade": 2, "balista": 1, "frasco": 1}; velha.ferro = 3; velha.erase("ciclo"); velha.erase("marcos")
 	var nova = Partida.de_dicionario(JSON.parse_string(JSON.stringify(velha)))
 	ve("partida antiga abre no mundo aberto", nova != null and nova.ferro == 3 + 18 and nova.obras.size() == 1 and nova.obra("frasco") == 1 and nova.fase == "dia" and nova.ciclo == 5 and not nova.acabou and nova.gente > 0, str(nova.obras) if nova else "nula")
+	# uma partida do mapa de 6 x 6 km, com moedas caídas num sítio que já não existe
+	var seis = Partida.new().para_dicionario(); seis.versao = 2; seis.moedas = 40; seis.onde = "rubral"; seis.perdidas = {"x": 2700.0, "z": 4900.0, "n": 60}
+	var hoje = Partida.de_dicionario(JSON.parse_string(JSON.stringify(seis)))
+	ve("partida do mapa antigo abre no novo e devolve as moedas caídas", hoje != null and hoje.moedas == 100 and hoje.perdidas.is_empty() and hoje.onde == "rubral")
 	print("LOG falhas ", falhas)

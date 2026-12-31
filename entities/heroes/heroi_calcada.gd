@@ -948,8 +948,8 @@ func _segura_no_mundo() -> void:
 		global_position.y = m + 0.1
 		velocity.y = 0.0
 	if not jogo.mundo.mapa.dentro(global_position):
-		global_position.x = clampf(global_position.x, -MapaMundo.FIM, MapaMundo.FIM)
-		global_position.z = clampf(global_position.z, -560.0, MapaMundo.Z0 + MapaMundo.LADO - 60.0)
+		global_position.x = clampf(global_position.x, MapaMundo.X0 + MapaMundo.BORDA, MapaMundo.X0 + MapaMundo.LADO - MapaMundo.BORDA)
+		global_position.z = clampf(global_position.z, MapaMundo.Z0 + MapaMundo.BORDA, MapaMundo.Z0 + MapaMundo.LADO - MapaMundo.BORDA)
 
 
 func _imagem(delta: float) -> void:

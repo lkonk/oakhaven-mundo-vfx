@@ -10,12 +10,12 @@ Ler antes de mexer. Se este ficheiro e o código disserem coisas diferentes, man
 | `entry_scene_path` | `res://world/scenes/OpenWorldEntry.tscn` |
 | `PROGRESSION_MODE` | `OPEN_LEGACY_ER` |
 | `VISUAL_STYLE` | `cel_shading_dark_adventure_fantasy` |
-| `world_size_m` | `6000.0` |
+| `world_size_m` | `4096.0` (canto em X -2296, Z -438; norte é +Z, poente é +X) |
 | manifesto | `res://world/manifest.tres` (blocos de 256 m, `chunk_0_0` = Ilha do Desembarque) |
 | construções | assentes em `world/dados/alicerces.res`; mudou uma, corre `ferramentas/mundo/alicerces.gd` e a prova `integridade` |
 | beira da estrada | `world/dados/beira.res`; mudaram estradas, construções ou `data/densidade.json` (`corredor`), corre `ferramentas/mundo/beira.gd` e as provas `densidade` e `integridade` |
 | golpes dos inimigos | `data/movesets/<inimigo>.tres` (contratos em `ai/`); nunca por nome no código do corpo |
-| `spawn_transform` | (-338, 0.6, -288), virado a sul |
+| `spawn_transform` | (-338, 0.6, -288), virado ao norte, para a Ponte da Travessia e a Portagem |
 
 **Campanha:** exploração aberta. Marcos da calçada, fogueiras de regresso, terras que abrem aos poucos (nível, badalos, fogueiras), masmorras, três badalos da Sé e Ausenda no fim da calçada. Dois fins, e o mundo continua depois deles.
 **Cidades, portões e muralhas** são ruínas, abrigo e entradas de masmorra. Nunca bases a defender.
@@ -25,6 +25,7 @@ Ler antes de mexer. Se este ficheiro e o código disserem coisas diferentes, man
 ## O que deixou de valer (SUPERSEDED)
 | Era | Agora |
 |---|---|
+| Mapa de 6 × 6 km herdado da versão web, com a Portagem inteira e as outras cinco cidades iguais entre si | mapa novo de 4 × 4 km (31/12): relevo, rios, estradas, terras e cidades refeitos; `ferramentas/mapa/LEIA-ME.md` diz como se faz |
 | Defesa da cidade, portão com vida, soldados, estacas, balistas, azeite | nada; o ferro das obras volta às partidas antigas |
 | Ondas da noite e inimigos em marcha | guardas de cada lugar e encontros ao acaso |
 | Relógio de sete noites, livro da manhã, 22 pessoas para vencer | dia e noite sem prazo |
@@ -55,5 +56,6 @@ Ficam, por não serem prazo de campanha: o tempo das provas dos colégios (desaf
 3. Alicerces, encaixe das muralhas, colisão do terreno e `WorldIntegrityValidator` (feito).
 4. `res://ai/`: padrões, arquétipos e um jogo de golpes próprio para cada inimigo (feito).
 5. Densidade do mundo e shaders de terreno e de pedra (feito).
+6. Mapa novo de 4 × 4 km: Lagoa Negra ao centro, a Calçada a atravessá-la, a Sé na ilha, seis cidades em ruínas (feito).
 
 Por fazer, quando ele escolher: Cripta da Sé (`NOVO:`).

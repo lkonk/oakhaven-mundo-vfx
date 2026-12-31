@@ -1,15 +1,17 @@
 class_name MapaMundo
 extends RefCounted
-## Perguntas ao mundo de 6 x 6 km: altura, terra, estrada, água, pontes e lugares. Só lê; não desenha nada.
-## Norte é -Z (o mar); o reino estende-se para +Z.
+## Perguntas ao mundo de 4 x 4 km: altura, terra, estrada, água, pontes e lugares. Só lê; não desenha nada.
+## O sul, por onde se chega, é -Z; as montanhas do norte ficam em +Z. A carta desenha-se com o norte para cima.
 
-const X0 := -3072.0
-const Z0 := -662.0
-const LADO := 6144.0
-const N := 1537
+const X0 := -2296.0
+const Z0 := -438.0
+const LADO := 4096.0
+const N := 1025
 const PASSO := 4.0
 const MAR := -0.75 ## nível do mar e das lagoas
-const FIM := 3020.0 ## até onde se anda, para cada lado
+const BORDA := 40.0 ## até onde se anda, a contar da beira da carta
+const CASAS := 128 ## casas de 32 m por lado (caixas e chão sólido)
+const HORTAS := 64 ## casas de 64 m por lado (plantas)
 
 var d: DadosMundo
 var terras: Array = [] ## nomes das terras, pelo índice de `bio`
@@ -100,7 +102,7 @@ func estrada(x: float, z: float) -> float:
 
 
 func dentro(p: Vector3) -> bool: # x e z
-	return absf(p.x) < FIM and p.z > -560.0 and p.z < Z0 + LADO - 60.0
+	return p.x > X0 + BORDA and p.x < X0 + LADO - BORDA and p.z > Z0 + BORDA and p.z < Z0 + LADO - BORDA
 
 
 func lugar_em(p: Vector3) -> Dictionary:
@@ -113,7 +115,7 @@ func lugar_em(p: Vector3) -> Dictionary:
 
 ## Há alguma parede ou pedra neste ponto, à altura de uma pessoa?
 func ocupado(x: float, z: float, folga := 0.5) -> bool:
-	var c := int((z - Z0) / 32.0) * 192 + int((x - X0) / 32.0)
+	var c := int((z - Z0) / 32.0) * CASAS + int((x - X0) / 32.0)
 	if c < 0 or c + 1 >= d.caixas_em.size():
 		return true
 	var y := altura(x, z)
@@ -125,12 +127,17 @@ func ocupado(x: float, z: float, folga := 0.5) -> bool:
 	return false
 
 
-## Sítio firme e seco perto de `p`, para pôr alguém.
-## Onde este ponto cai no mapa pintado, de 0 a 1.
+## Onde este ponto cai nas cartas do chão, de 0 a 1.
 static func uv(q: Vector2) -> Vector2:
 	return (q - Vector2(X0, Z0)) / LADO
 
 
+## Onde este ponto cai no mapa pintado: o norte (+Z) fica em cima.
+static func uv_carta(q: Vector2) -> Vector2:
+	return Vector2.ONE - uv(q)
+
+
+## Sítio firme e seco perto de `p`, para pôr alguém.
 func livre_perto(p: Vector2, folga := 0.8, ate := 24.0) -> Vector3:
 	for i in 60:
 		var r := ate * sqrt(i / 60.0)

@@ -1,7 +1,7 @@
 class_name DadosMundo
 extends Resource
-## O mundo de 6 x 6 km já calculado: relevo, estradas, flora, caixas de colisão e tabelas.
-## Feito por ferramentas/web/assa_mapa.gd; não se edita à mão.
+## O mundo de 4 x 4 km já calculado: relevo, estradas, flora, caixas de colisão e tabelas.
+## Feito por ferramentas/mapa/ e gravado por ferramentas/mundo/grava_mapa.gd; não se edita à mão.
 
 @export var alt := PackedFloat32Array() ## altura de cada nó, de 4 em 4 metros
 @export var via := PackedByteArray() ## distância à estrada, em decímetros

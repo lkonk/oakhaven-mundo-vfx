@@ -29,7 +29,7 @@ class Peca:
 
 var mapa: MapaMundo
 var manifesto := WorldManifest.atual()
-var _fontes: Array[Array] = [] ## [caixa, caminho ou malha, origem]
+var _fontes: Array[Array] = [] ## [caixa, caminho ou malha, posição]
 var _suspensos: Array[Vector3] = [] ## x, z, raio
 var _trocos: Array[Vector4] = [] ## pontes: ax, az, bx, bz
 var _larg := PackedFloat32Array()
@@ -40,18 +40,18 @@ func _init(cenario: CenarioAventura) -> void:
 	for q: Dictionary in mapa.d.pecas:
 		var c: AABB = q.caixa
 		c.position += q.o as Vector3
-		_fontes.append([c, ObrasMundo.PASTA + str(q.nome) + "_p.res", q.o])
+		_fontes.append([c, ObrasMundo.PASTA + str(q.nome) + "_p.res", Transform3D(Basis(Vector3.UP, int(q.get("g", 0)) * PI * 0.5), q.o)])
 	for n in cenario.zona.find_children("*", "MeshInstance3D", true, false):
 		var m := n as MeshInstance3D
 		if m.mesh and m.material_override is ShaderMaterial:
-			_fontes.append([m.get_aabb(), m.mesh, Vector3.ZERO])
+			_fontes.append([m.get_aabb(), m.mesh, Transform3D.IDENTITY])
 	for b in cenario.blocos.todas_as_bases(): # também as dos blocos que agora estão recolhidos
 		var kit := KitRuina.new(1)
 		StructurePlinthBuilder.ergue(kit, b)
 		var m := kit.malha()
-		_fontes.append([m.get_aabb(), m, Vector3.ZERO])
+		_fontes.append([m.get_aabb(), m, Transform3D.IDENTITY])
 	for q in cenario.beira.malhas(): # a beira da estrada, peça a peça
-		_fontes.append([(q[0] as Mesh).get_aabb(), q[0], Vector3.ZERO])
+		_fontes.append([(q[0] as Mesh).get_aabb(), q[0], Transform3D.IDENTITY])
 	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(SUSPENSOS)):
 		var l: Dictionary = LugaresCalcada.de(str(s.lugar)) if s.has("lugar") else s
 		_suspensos.append(Vector3(l.x, l.z, s.raio))
@@ -90,7 +90,7 @@ func pecas_em(area: Rect2) -> Array[Peca]:
 	return r
 
 
-func _desfaz(a: Array, o: Vector3, r: Array[Peca]) -> void:
+func _desfaz(a: Array, o: Transform3D, r: Array[Peca]) -> void:
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 	var cor: PackedColorArray = a[Mesh.ARRAY_COLOR]
@@ -124,7 +124,7 @@ func _desfaz(a: Array, o: Vector3, r: Array[Peca]) -> void:
 		var p := id[i]
 		while pai[p] != p:
 			p = pai[p]
-		var w := v[i] + o
+		var w := o * v[i]
 		var g := w.y - mapa.chao(w.x, w.z)
 		var x: Peca = peca.get(p)
 		if x == null:
@@ -141,7 +141,7 @@ func _desfaz(a: Array, o: Vector3, r: Array[Peca]) -> void:
 		while pai[p] != p:
 			p = pai[p]
 		var x: Peca = peca[p]
-		var w := v[i] + o
+		var w := o * v[i]
 		if w.y < x.caixa.position.y + 3.0:
 			x.perna.append(w)
 		if w.y < x.caixa.position.y + 0.35 and x.caixa.size.y > 0.9:
@@ -291,12 +291,12 @@ static func _tem_corpo(solido: Dictionary, c: AABB) -> bool:
 func caixas_em(area: Rect2, so_altas := false) -> Array[AABB]:
 	var r: Array[AABB] = []
 	var visto := {}
-	var a := RelevoMundo.casa(Vector3(area.position.x, 0, area.position.y)).clamp(Vector2i.ZERO, Vector2i(191, 191))
-	var b := RelevoMundo.casa(Vector3(area.end.x, 0, area.end.y)).clamp(Vector2i.ZERO, Vector2i(191, 191))
+	var a := RelevoMundo.casa(Vector3(area.position.x, 0, area.position.y)).clamp(Vector2i.ZERO, Vector2i(MapaMundo.CASAS - 1, MapaMundo.CASAS - 1))
+	var b := RelevoMundo.casa(Vector3(area.end.x, 0, area.end.y)).clamp(Vector2i.ZERO, Vector2i(MapaMundo.CASAS - 1, MapaMundo.CASAS - 1))
 	var l := mapa.d.caixas
 	for k in range(a.y, b.y + 1):
 		for i in range(a.x, b.x + 1):
-			var n := k * 192 + i
+			var n := k * MapaMundo.CASAS + i
 			for q in range(mapa.d.caixas_em[n], mapa.d.caixas_em[n + 1]):
 				var o := q * 7
 				if so_altas and l[o + 6] < 0.5:

@@ -19,7 +19,7 @@ varying float sol_livre;
 varying float gasto;
 varying float do_chao; // metros acima do terreno
 
-float no(ivec2 i) { return texelFetch(altura, clamp(i, ivec2(0), ivec2(1536)), 0).r; }
+float no(ivec2 i) { return texelFetch(altura, clamp(i, ivec2(0), ivec2(1024)), 0).r; }
 
 /** Uma sala atrás da parede: devolve a cor e quanto o lume de lá chega ao que se vê. */
 vec4 sala(vec3 p, vec3 olha, vec3 n, out float acesa) {
@@ -46,7 +46,7 @@ void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	pad = floor(COLOR.a * 255.0 / 8.0 + 0.5);
-	vec2 g = clamp((wp.xz - ORIGEM) / 4.0, vec2(0.0), vec2(1535.9));
+	vec2 g = clamp((wp.xz - ORIGEM) / 4.0, vec2(0.0), vec2(1023.9));
 	ivec2 i = ivec2(g);
 	vec2 e = g - vec2(i);
 	do_chao = wp.y - mix(mix(no(i), no(i + ivec2(1, 0)), e.x), mix(no(i + ivec2(0, 1)), no(i + ivec2(1, 1)), e.x), e.y);

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 world_id = "calcada_aberta_01"
 world_seed = 731190426
-world_size_m = 6000.0
+world_size_m = 4096.0
 chunk_size_m = 256.0
 chunk_origin = Vector2(-448, -320)
 entry_scene_path = "res://world/scenes/OpenWorldEntry.tscn"

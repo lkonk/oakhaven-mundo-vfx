@@ -7,6 +7,7 @@ const CASA := 32.0
 const RAIO_CORPOS := 74.0
 const CAMADA_CAMARA := 1 << 15
 const NIVEIS := 5 ## 128, 256, 512, 1024, 2048 m
+const QUADROS := 32 ## quadrados de 128 m por lado do mundo
 const N := TerrainGenerator.LADO
 const PARTES_LADO := 2 ## casas de 32 m por lado de cada setor sólido
 
@@ -44,8 +45,8 @@ func prepara(m: MapaMundo, mat: ShaderMaterial) -> void:
 ## Altura mínima e máxima de cada quadrado, para a câmara os poder deixar de fora.
 func _mede() -> void:
 	var h := mapa.d.alt
-	for k in 48:
-		for i in 48:
+	for k in QUADROS:
+		for i in QUADROS:
 			var lo := 1e9
 			var hi := -1e9
 			for b in range(0, 33, 4):
@@ -56,7 +57,7 @@ func _mede() -> void:
 					hi = maxf(hi, q)
 			_alto[Vector3i(0, i, k)] = Vector2(lo - 10.0, hi + 10.0)
 	for n in range(1, NIVEIS):
-		var l := 48 >> n if 48 >> n > 0 else 1
+		var l := maxi(QUADROS >> n, 1)
 		for k in l:
 			for i in l:
 				var r := Vector2(1e9, -1e9)
@@ -71,8 +72,8 @@ func olha(olho: Vector3) -> void:
 		return
 	_visto = olho
 	var quer := {}
-	for k in 3:
-		for i in 3:
+	for k in 2:
+		for i in 2:
 			_parte(Vector3i(NIVEIS - 1, i, k), olho, quer)
 	for q: Vector3i in _no_ar.keys():
 		if not quer.has(q):
@@ -95,7 +96,7 @@ func _parte(q: Vector3i, olho: Vector3, quer: Dictionary) -> void:
 		for f in 4:
 			_parte(Vector3i(q.x - 1, q.y * 2 + (f & 1), q.z * 2 + (f >> 1)), olho, quer)
 		return
-	if q.y * (1 << q.x) < 48 and q.z * (1 << q.x) < 48:
+	if q.y * (1 << q.x) < QUADROS and q.z * (1 << q.x) < QUADROS:
 		quer[q] = true
 
 
@@ -143,7 +144,7 @@ func pisa(p: Vector3, quantas := 1) -> void:
 		for k in range(-r, r + 1):
 			for i in range(-r, r + 1):
 				var q := c + Vector2i(i, k)
-				if Vector2(i, k).length() * CASA < RAIO_CORPOS and not _feitas.has(q) and q.x >= 0 and q.y >= 0 and q.x < 192 and q.y < 192:
+				if Vector2(i, k).length() * CASA < RAIO_CORPOS and not _feitas.has(q) and q.x >= 0 and q.y >= 0 and q.x < MapaMundo.CASAS and q.y < MapaMundo.CASAS:
 					_fila.append(q)
 		_fila.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - c).length_squared() < (b - c).length_squared())
 		for s: Vector2i in _setores.keys():
@@ -205,7 +206,7 @@ func _parte_solida(q: Vector2i) -> void:
 	s.formas.append(f)
 	s.casas.append(q)
 	_feitas[q] = true
-	var n := q.y * 192 + q.x
+	var n := q.y * MapaMundo.CASAS + q.x
 	var l := mapa.d.caixas
 	for i in range(mapa.d.caixas_em[n], mapa.d.caixas_em[n + 1]):
 		var o := i * 7

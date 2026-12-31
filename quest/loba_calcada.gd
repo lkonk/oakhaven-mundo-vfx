@@ -3,7 +3,7 @@ extends Node3D
 ## Geada, a loba: está presa num ferro de caçadores a nascente de Penhalta. Não se vence, amansa-se: anda-se quando
 ## ela sossega, pára-se quando ela rosna. Solta, passa a ser a segunda montada.
 
-const TOCA := Vector2(446, 744)
+const TOCA := Vector2(322, 2662)
 const VOLTA := -2.356
 const GUARDAS := [["gelado", -4.0, 3.0], ["gelado", 4.6, 4.4], ["arqueiro", 0.0, 7.4]]
 const NIVEL := 3

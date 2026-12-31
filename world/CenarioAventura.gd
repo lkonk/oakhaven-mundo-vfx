@@ -1,6 +1,6 @@
 class_name CenarioAventura
 extends Node3D
-## Tudo o que se vê do mundo de 6 x 6 km: chão, construções, flora, relva, água, lanternas e céu.
+## Tudo o que se vê do mundo de 4 x 4 km: chão, construções, flora, relva, água, lanternas e céu.
 ## Não conhece regras do jogo. Quem manda chama `segue()` uma vez por quadro.
 
 const DADOS := "res://world/dados/"
@@ -113,7 +113,7 @@ func _materiais() -> void:
 ## O chão alisado em casas de 64 m: diz ao ar onde há covas para encher de névoa.
 static func _baixios(altura: Image) -> ImageTexture:
 	var i := altura.duplicate() as Image
-	i.resize(1536, 1536, Image.INTERPOLATE_BILINEAR)
+	i.resize(1024, 1024, Image.INTERPOLATE_BILINEAR)
 	for v in 4:
 		i.shrink_x2()
 	i.convert(Image.FORMAT_RH) # meia precisão: a de 32 bits não se filtra em todos os celulares

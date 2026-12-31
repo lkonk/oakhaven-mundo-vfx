@@ -47,6 +47,7 @@ func prepara(d: DadosMundo, mat: ShaderMaterial, agua: Material, lava: Material)
 		p.no.material_override = mat
 		p.no.visible = false
 		p.no.position = p.o
+		p.no.rotation.y = int(q.get("g", 0)) * PI * 0.5
 		p.no.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		add_child(p.no)
 		pecas.append(p)

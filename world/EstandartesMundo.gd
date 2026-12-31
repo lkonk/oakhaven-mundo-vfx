@@ -12,6 +12,7 @@ const CORES := {
 	"m_roxo": Color(0.25, 0.11, 0.36), "m_lua": Color(0.12, 0.24, 0.30), "m_brasa": Color(0.46, 0.13, 0.04),
 	"m_reis": Color(0.42, 0.28, 0.07), "m_outono": Color(0.42, 0.17, 0.05), "breu": Color(0.09, 0.22, 0.13),
 	"m_lumes": Color(0.05, 0.27, 0.24), "olhos": Color(0.30, 0.03, 0.06), "sorvedouro": Color(0.13, 0.12, 0.30),
+	"lagoa": Color(0.07, 0.24, 0.28), "marca": Color(0.18, 0.28, 0.40), "costa": Color(0.10, 0.28, 0.34), "cinza": Color(0.20, 0.19, 0.22),
 }
 const PADRAO := Color(0.42, 0.055, 0.05)
 

@@ -5,23 +5,23 @@ extends Node3D
 
 ## id: [x, z, [[quem, nome, serviço, dx, dz, pose, fala, outra fala]]]. As medidas são a partir do meio do pátio, nove metros para dentro da muralha.
 const LISTA := {
-	"penhalta": [320, 696, [
+	"penhalta": [444, 2714, [
 		["ferreiro", "Rodrigo, ferreiro de Penhalta", "forja", -6.0, -3.0, "bracos_cruzados", "Aqui o ferro parte com o frio. Bato-lhe duas vezes por cada uma das tuas.", "A pedra desta serra é boa. A gente é que já foi mais."],
 		["taberneira", "Aldonça, das peles", "loja", 5.0, -2.0, "falar", "Lã, sebo e facas. O que não aquece, corta.", "Se vires neve azul, não a comas."],
 		["guarda", "Mem, da ronda alta", "recado", 0.0, 6.0, "guarda", "Vejo a tua calçada daqui, em dias limpos. À noite prefiro não olhar.", "Há sempre trabalho para quem desce."]]],
-	"rubral": [-880, 570, [
+	"rubral": [544, 1450, [
 		["ferreiro", "Gonçalo, dos foles", "forja", -5.0, 3.0, "bracos_cruzados", "Neste chão nem preciso de carvão. Pouso o ferro e espero.", "Queimaram-me a oficina três vezes. Agora fiz-la de pedra."],
 		["moca", "Inês, das romãs", "loja", 5.0, -3.0, "falar", "Romãs, turfa e boatos. Os boatos são de graça.", "Dizem que as papoilas crescem onde alguém não se quis render."],
 		["guarda", "Lourenço, sem capitão", "recado", 1.0, -6.0, "guarda", "Ainda faço a ronda. Ninguém me disse para parar.", "Se fores ao Arco-Mãe, vai de dia."]]],
-	"vidral": [-510, 1210, [
+	"vidral": [876, 1846, [
 		["anciao", "Teotónio, vidreiro", "forja", -4.0, -4.0, "parado", "O vidro e a lâmina pedem o mesmo: calor, paciência e medo.", "Um espelho bem feito não mente. Os outros são piores."],
 		["taberneira", "Beatriz, dos frascos", "loja", 5.0, 2.0, "falar", "Encho-te o frasco. Não perguntes com quê até o beberes.", "A floresta azul anda a comer os caminhos."],
 		["moca", "Filipa, que lê reflexos", "recado", 0.0, 6.5, "bracos_cruzados", "Vi-te chegar ontem, no vidro. Vinhas mais cansado.", "Há recados que só um estranho aceita."]]],
-	"altalua": [-110, 1240, [
+	"altalua": [664, 2346, [
 		["ferreiro", "Duarte, das velas", "forja", -6.0, 2.0, "bracos_cruzados", "Forjo de noite, com a lua a fazer de fole.", "O aço fica mais claro. Não sei se melhor."],
 		["cinzeira", "Irmã Clara", "livro", 0.0, -6.0, "parado", "Guardamos os nomes dos que desceram à água. O livro é o mesmo em todo o lado.", "Dorme cá, se quiseres. A lua não entra pelas janelas de dentro."],
 		["taberneira", "Mafalda, do pão branco", "loja", 5.5, -1.0, "falar", "Farinha de lua não há. Mas há pão, e hoje quase não brilha.", "Os lobos sentam-se à porta e esperam. São educados."]]],
-	"carvalhosa": [430, 1360, [
+	"carvalhosa": [1380, 1990, [
 		["ferreiro", "Nuno, lenhador que aprendeu", "forja", -5.0, -3.0, "bracos_cruzados", "Trocava machados por pregos. Agora troco pregos por quem me ajude.", "Não cortes nada que ainda respire."],
 		["moca", "Teresa, das castanhas", "loja", 5.0, 3.0, "falar", "Castanhas, ferro velho e um chapéu que foi do meu avô.", "Aqui é outubro. Também era ontem."],
 		["anciao", "Vasco, o que conta folhas", "recado", 0.0, 6.0, "sentado", "Faltam quarenta e duas para o inverno. Faltam sempre quarenta e duas.", "Queres trabalho? O Carvalho paga mal, eu pago pior."]]]}

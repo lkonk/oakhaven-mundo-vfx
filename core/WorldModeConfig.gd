@@ -8,7 +8,7 @@ const ACTIVE_WORLD_ID := "calcada_aberta_01"
 const ACTIVE_SEED := 731_190_426
 const PROGRESSION_MODE := "OPEN_LEGACY_ER"
 const VISUAL_STYLE := "cel_shading_dark_adventure_fantasy"
-const WORLD_SIZE_M := 6000.0
+const WORLD_SIZE_M := 4096.0
 const ENTRY_SCENE_PATH := "res://world/scenes/OpenWorldEntry.tscn"
 
 ## Marcos da calçada, e badalos da Sé, que abrem o encontro com Ausenda.
@@ -66,4 +66,13 @@ static func migra_partida(velha: Dictionary) -> Dictionary:
 	d.gente = maxi(int(d.get("gente", 20)), 1)
 	for c: String in SUPERSEDED.campos_da_partida:
 		d.erase(c)
+	return d
+
+
+## O mapa novo de 4 x 4 km: as moedas caídas num sítio que já não existe voltam à bolsa.
+static func migra_mapa(velha: Dictionary) -> Dictionary:
+	var d := velha.duplicate(true)
+	var caidas: Dictionary = d.get("perdidas", {})
+	d.moedas = int(d.get("moedas", 0)) + int(caidas.get("n", 0))
+	d.perdidas = {}
 	return d

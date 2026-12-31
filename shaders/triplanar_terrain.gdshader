@@ -17,7 +17,7 @@ varying vec3 wp;
 varying float sol_livre;
 varying float gasto;
 
-float no(ivec2 i) { return texelFetch(altura, clamp(i, ivec2(0), ivec2(1536)), 0).r; }
+float no(ivec2 i) { return texelFetch(altura, clamp(i, ivec2(0), ivec2(1024)), 0).r; }
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 1.0)).xyz;
@@ -32,7 +32,7 @@ void fragment() {
 	vec2 q = wp.xz;
 	vec2 uv = (q - ORIGEM) / LADO;
 	float ds = length(VERTEX);
-	vec4 T = texture(nor, uv * (6144.0 / 6148.0) + 0.5 / 1537.0);
+	vec4 T = texture(nor, uv * (4096.0 / 4100.0) + 0.5 / 1025.0);
 	vec3 n = vec3(T.r * 2.0 - 1.0, 0.0, T.g * 2.0 - 1.0);
 	n.y = sqrt(max(0.05, 1.0 - n.x * n.x - n.z * n.z));
 	float inc = 1.0 - n.y;
@@ -115,7 +115,7 @@ void fragment() {
 		rug = mix(rug, mix(0.98, 0.62, smoothstep(0.55, 0.85, t) * smoothstep(0.4, 0.7, faixa)), roc);
 	}
 	// neve
-	float nv = smoothstep(0.32, 0.6, max(K.a, smoothstep(118.0, 150.0, wp.y + (a - 0.5) * 40.0)) + (b - 0.5) * 0.4) * (1.0 - smoothstep(0.2, 0.42, inc + (d - 0.5) * 0.1)) * (1.0 - 0.7 * ter);
+	float nv = smoothstep(0.32, 0.6, max(K.a, smoothstep(300.0, 340.0, wp.y + (a - 0.5) * 40.0)) + (b - 0.5) * 0.4) * (1.0 - smoothstep(0.2, 0.42, inc + (d - 0.5) * 0.1)) * (1.0 - 0.7 * ter);
 	c = mix(c, mix(vec3(0.40, 0.54, 0.80), vec3(0.74, 0.81, 0.92), 0.25 + 0.75 * po), nv);
 	hm = mix(hm, po * 0.4, nv);
 	vec3 br = vec3(0.0);

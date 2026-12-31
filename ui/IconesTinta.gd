@@ -25,7 +25,7 @@ const ONDE := {
 
 
 ## Os lugares do mundo sem desenho próprio levam o do que lá está.
-const LUGAR := {"areal": "brasa", "valas": "morte", "carvao": "fogo", "estalagem": "aldeia", "farol": "torre", "lumes": "cogumelo", "mina": "gruta", "colosso": "costelas",
+const LUGAR := {"se": "abadia", "areal": "brasa", "valas": "morte", "carvao": "fogo", "estalagem": "aldeia", "farol": "torre", "lumes": "cogumelo", "mina": "gruta", "colosso": "costelas",
 	"convento": "abadia", "corvos": "corvo", "gigante": "costelas", "brasal": "brasa", "fornalha": "fogo", "reis": "senhor", "urzes": "aldeia", "castelo": "muro", "covil": "serpe",
 	"legiao": "lancas", "cerco": "lancas", "cabana": "aldeia", "nome": "estrela", "velas": "moinho", "lobos": "dentes", "folhas": "folha", "carvalho": "raiz", "escada": "cruz",
 	"milolhos": "olho", "sorvo": "sorvedouro", "monolito": "fenda", "ossada": "costelas", "deitado": "senhor", "trespassada": "serpe", "montante": "espada", "prometida": "ponte",

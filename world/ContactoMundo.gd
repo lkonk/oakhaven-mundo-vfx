@@ -66,9 +66,9 @@ static func pinta(m: MapaMundo, flora: FloraMundo, c: Vector2) -> Image:
 	var i := Image.create_empty(N, N, false, Image.FORMAT_R8)
 	var q := m.d.caixas
 	var de := Vector2i(int((c.x - MapaMundo.X0) / 32.0), int((c.y - MapaMundo.Z0) / 32.0))
-	for kz in range(maxi(de.y, 0), mini(de.y + 4, 191) + 1):
-		for kx in range(maxi(de.x, 0), mini(de.x + 4, 191) + 1):
-			var casa := kz * 192 + kx
+	for kz in range(maxi(de.y, 0), mini(de.y + 4, MapaMundo.CASAS - 1) + 1):
+		for kx in range(maxi(de.x, 0), mini(de.x + 4, MapaMundo.CASAS - 1) + 1):
+			var casa := kz * MapaMundo.CASAS + kx
 			for k in range(m.d.caixas_em[casa], m.d.caixas_em[casa + 1]):
 				var o := k * 7
 				var chao := m.chao((q[o] + q[o + 1]) * 0.5, (q[o + 4] + q[o + 5]) * 0.5)

@@ -1,13 +1,1 @@
-[
- {"lugar": "suspensas", "raio": 150, "porque": "ilhas que caíram para cima"},
- {"lugar": "cais", "raio": 90, "porque": "rochedo suspenso sobre o cais"},
- {"lugar": "monolito", "raio": 70, "porque": "o monólito e os seus destroços pairam"},
- {"lugar": "sorvo", "raio": 110, "porque": "pedras puxadas pelo sorvedouro"},
- {"x": -2650, "z": 3065, "raio": 34, "porque": "janelas talhadas na face do rochedo"},
- {"x": 100, "z": 4775, "raio": 40, "porque": "sincelos pendurados das Muralhas da Geada"},
- {"x": 2700, "z": 3666, "raio": 16, "porque": "chifres nos beirais da Casa do Esporão"},
- {"x": 1318, "z": 4618, "raio": 14, "porque": "degraus que pairam junto ao moinho do prumo"},
- {"x": 869, "z": 427, "raio": 8, "porque": "costela da serpe encostada à rocha"},
- {"x": 3, "z": 685, "raio": 6, "porque": "gaiolas penduradas no Passo dos Corvos"},
- {"x": 744, "z": 1470, "raio": 24, "porque": "castelo do Carvalho-Rei, seguro pelo tronco (CarvalhoRei.gd)"}
-]
+[{"lugar":"suspensas","raio":150,"porque":"ilhas que caíram para cima"},{"lugar":"cais","raio":90,"porque":"rochedo suspenso sobre o cais"},{"lugar":"monolito","raio":70,"porque":"o monólito e os seus destroços pairam"},{"lugar":"sorvo","raio":110,"porque":"pedras puxadas pelo sorvedouro"},{"x":-1102.0,"z":3235.0,"raio":34,"porque":"janelas talhadas na face do rochedo"},{"x":-327.0,"z":3242.0,"raio":40,"porque":"sincelos pendurados das Muralhas da Geada"},{"x":1380.0,"z":2994.0,"raio":16,"porque":"chifres nos beirais da Casa do Esporão"},{"x":-1554.0,"z":2722.0,"raio":14,"porque":"degraus que pairam junto ao moinho do prumo"},{"x":-857.0,"z":2009.0,"raio":8,"porque":"costela da serpe encostada à rocha"},{"x":895.0,"z":2851.0,"raio":6,"porque":"gaiolas penduradas no Passo dos Corvos"},{"x":1348.0,"z":2242.0,"raio":24,"porque":"castelo do Carvalho-Rei, seguro pelo tronco (CarvalhoRei.gd)"}]

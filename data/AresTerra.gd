@@ -28,4 +28,13 @@ const TERRAS := {
 	"prumo": {"camada": 1.3, "bancos": 0.15, "fachos": 0.7, "luz": Color(0.92, 0.97, 1.0), "ambiente": Color(0.88, 1.0, 1.14), "ceu": Color(0.88, 0.96, 1.08), "nevoa": Color(0.78, 0.98, 1.12), "perto": 0.55, "po": Color(0.66, 0.92, 1.0), "po_quanto": 0.7},
 	"ilhas": {"camada": 1.3, "bancos": 0.15, "fachos": 1.1, "ambiente": Color(0.92, 1.08, 1.08), "nevoa": Color(0.92, 1.08, 1.04), "nuvens": 0.1, "po": Color(1.0, 0.96, 0.7), "po_quanto": 0.6, "po_tamanho": 1.4},
 	"bruma": {"camada": 2.2, "bancos": 0.45, "fachos": 1.2, "luz": Color(0.96, 0.98, 1.0), "forca": 0.9, "ambiente": Color(0.96, 1.04, 1.06), "nevoa": Color(1.0, 1.04, 1.04), "perto": 0.32, "nuvens": 0.16},
+	"costa": {"camada": 0.8, "bancos": -0.05, "fachos": 0.8, "luz": Color(1.0, 0.98, 0.92), "ambiente": Color(0.96, 1.02, 1.06), "nevoa": Color(0.98, 1.02, 1.04), "vento": 1.25, "po": Color(1.0, 0.96, 0.82), "po_quanto": 0.3},
+	"portagem": {"camada": 1.0, "bancos": 0.0, "fachos": 1.2, "luz": Color(1.0, 0.97, 0.88), "nevoa": Color(1.04, 1.0, 0.92)},
+	"paul": {"camada": 1.9, "bancos": 0.35, "fachos": 1.2, "luz": Color(0.94, 1.0, 0.92), "ambiente": Color(0.86, 1.04, 1.02), "nevoa": Color(0.80, 1.0, 0.94), "perto": 0.5, "po": Color(0.8, 1.0, 0.7), "po_quanto": 0.6},
+	"lancas": {"camada": 1.2, "bancos": 0.1, "fachos": 0.7, "luz": Color(1.0, 0.94, 0.86), "ambiente": Color(1.0, 0.96, 0.98), "nevoa": Color(1.06, 0.96, 0.88), "perto": 0.7, "vento": 1.2},
+	"cinza": {"camada": 1.5, "bancos": 0.15, "fachos": 0.7, "luz": Color(0.98, 0.95, 0.92), "forca": 0.94, "ceu": Color(0.96, 0.95, 0.98), "nevoa": Color(0.98, 0.95, 0.96), "perto": 0.5, "nuvens": 0.12, "po": Color(0.8, 0.8, 0.82), "po_quanto": 0.8, "po_queda": 0.25},
+	"lagoa": {"camada": 1.7, "bancos": 0.3, "fachos": 1.3, "luz": Color(0.96, 0.98, 1.0), "ambiente": Color(0.84, 1.0, 1.10), "ceu": Color(0.94, 0.99, 1.04), "nevoa": Color(0.82, 1.0, 1.06), "perto": 0.55, "po": Color(0.7, 0.95, 1.0), "po_quanto": 0.5},
+	"serra": {"camada": 1.0, "bancos": 0.0, "fachos": 0.8, "ambiente": Color(0.98, 1.01, 1.04), "nevoa": Color(1.0, 1.01, 1.03), "perto": 0.8, "nuvens": 0.06, "vento": 1.2},
+	"ermo": {"camada": 0.8, "bancos": 0.0, "fachos": 0.9, "luz": Color(1.0, 0.95, 0.84), "nevoa": Color(1.08, 0.99, 0.86), "perto": 0.8, "vento": 1.15, "po": Color(1.0, 0.9, 0.7), "po_quanto": 0.45},
+	"marca": {"camada": 1.1, "bancos": 0.1, "fachos": 0.6, "luz": Color(0.95, 0.98, 1.0), "ambiente": Color(0.96, 1.03, 1.12), "nevoa": Color(0.98, 1.02, 1.08), "perto": 0.55, "nuvens": 0.14, "vento": 1.4, "po": Color(1.0, 1.0, 1.0), "po_quanto": 0.9, "po_queda": 0.5},
 }
