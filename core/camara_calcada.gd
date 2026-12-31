@@ -2,6 +2,7 @@ class_name CamaraCalcada
 extends Node3D
 ## Câmara de ombro: segue com peso, desvia das paredes, prende-se ao alvo e treme.
 ## O recuo é medido por um SpringArm3D que só vê a camada CAMADA_CAMARA: chão, rochas e paredes.
+## A escala (galope, curvas, coisas gigantes) é de EscalaCamara.
 ## Troncos, gente e inimigos não a empurram; as folhas junto da lente abrem-se em grão (folha.tres).
 
 @export var distancia := 4.6
@@ -13,6 +14,7 @@ var jogo: JogoCalcada
 var giro := 0.0
 var inclina := -0.16
 var lente: Camera3D
+var escala: EscalaCamara
 
 var _foco := Vector3.ZERO
 var _dist := 4.6
@@ -35,6 +37,7 @@ var _posou := false # a última cena foi a do menu: ao sair, corta depressa
 
 func prepara(j: JogoCalcada) -> void:
 	jogo = j
+	escala = EscalaCamara.new(j)
 	lente = Camera3D.new()
 	lente.fov = 62
 	lente.near = 0.08
@@ -82,6 +85,7 @@ func salta_para(onde: Vector3, g: float) -> void:
 	giro = g
 	inclina = -0.12
 	_foco = onde + Vector3(0, 1.5, 0)
+	escala.assenta(_foco)
 	_dist = distancia
 	_coice = Vector3.ZERO
 	_desvio = Vector2.ZERO
@@ -96,8 +100,10 @@ func _process(delta: float) -> void:
 	var h := jogo.heroi
 	var monta := h.estado == CombatFSM.E.RIDE
 	var vel := jogo.montaria.v if monta else h.figura.velocidade
-	var p := h.global_position + Vector3(0, 2.25 if monta else 1.5 if h.estado != CombatFSM.E.SWIM else 1.75, 0)
-	var k := 1.0 - exp(-13.0 * delta)
+	var pe := jogo.painel.de_pe() # em pé o ecrã é estreito: menos ombro, mais campo de vista
+	escala.quadro(delta, _foco, giro + _desvio.x, inclina, pe)
+	var p := h.global_position + escala.fuga + Vector3(0, escala.altura, 0)
+	var k := 1.0 - exp(-escala.segue * delta)
 	_foco.x = lerpf(_foco.x, p.x, k)
 	_foco.z = lerpf(_foco.z, p.z, k)
 	_foco.y = lerpf(_foco.y, p.y, 1.0 - exp(-7.0 * delta))
@@ -122,13 +128,12 @@ func _process(delta: float) -> void:
 		_procura = 0.07
 		_saida = _foge_da_parede()
 	_desvio = _desvio.lerp(_saida, 1.0 - exp(-4.5 * delta))
-	var b := Basis.from_euler(Vector3(maxf(inclina + _desvio.y, -1.4), giro + _desvio.x, 0))
+	var b := Basis.from_euler(Vector3(clampf(inclina + escala.ergue + _desvio.y, -1.4, 0.6), giro + _desvio.x, 0))
 	# preso a um alvo, afasta-se para o lado: o herói não tapa quem o ataca
-	var pe := jogo.painel.de_pe() # em pé o ecrã é estreito: menos ombro, mais campo de vista
 	_lado = lerpf(_lado, (1.15 if h.preso and h.alvo else ombro) * (0.42 if pe else 1.0), 1.0 - exp(-4.0 * delta))
 	var de := _foco + b.x * _livre_lado(b.x)
 	_lume.light_energy = lerpf(_lume.light_energy, 5.6 if jogo.partida.fase == "noite" else 3.0, 1.0 - exp(-delta))
-	var quer := (distancia + (1.7 + clampf(vel / 14.0, 0.0, 1.0) * 1.1 if monta else 0.0)) * (1.3 if h.preso and h.alvo and h.alvo.ficha.raio > 0.45 else 1.0) * (0.70 if h.estado == CombatFSM.E.EXECUTE else 1.0)
+	var quer := (distancia + escala.recuo) * (1.3 if h.preso and h.alvo and h.alvo.ficha.raio > 0.45 else 1.0) * (0.70 if h.estado == CombatFSM.E.EXECUTE else 1.0)
 	_braco.global_transform = Transform3D(b, de)
 	_braco.spring_length = quer
 	var livre := clampf(_braco.get_hit_length(), minf(0.1, quer), quer)
@@ -140,8 +145,8 @@ func _process(delta: float) -> void:
 	_coice = _coice.lerp(Vector3.ZERO, 1.0 - exp(-11.0 * delta))
 	c += _coice
 	lente.global_transform = Transform3D(b, c + b.x * s.x + b.y * s.y)
-	lente.rotate_object_local(Vector3.BACK, s.z)
-	_fov = lerpf(_fov, (74.0 if pe else 62.0) + (12.0 * clampf((vel - 5.0) / 9.0, 0.0, 1.0) if monta else 7.0 * clampf((vel - 5.0) / 1.7, 0.0, 1.0)), 1.0 - exp(-4.0 * delta))
+	lente.rotate_object_local(Vector3.BACK, s.z + escala.rolo)
+	_fov = lerpf(_fov, (74.0 if pe else 62.0) + escala.campo * (0.7 if pe else 1.0), 1.0 - exp(-4.0 * delta))
 	lente.fov = _fov
 	_conversa(delta)
 

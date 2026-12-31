@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MountData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/MountData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"loba"
+nome = "a loba"
+canter = 8.9
+galope = 14.8
+massa = 0.82
+arranca = 8.2
+agarra = 16.5
+volta_max = 5.0
+entra_curva = Vector2(20, 5.6)
+tomba = 0.40
+pisos = {
+"agua": Vector2(0.6, 0.55),
+"arcos": Vector2(0.88, 0.98),
+"breu": Vector2(0.95, 1),
+"bruma": Vector2(0.9, 0.98),
+"estrada": Vector2(1, 1),
+"geada": Vector2(0.86, 0.98),
+"m_brasa": Vector2(0.86, 0.98),
+"m_neve": Vector2(0.88, 0.98),
+"ossario": Vector2(0.85, 0.97),
+"ponte": Vector2(0.92, 1)
+}
