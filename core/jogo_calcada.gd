@@ -166,6 +166,7 @@ func aplica_opcoes() -> void:
 	var f := QualityProfiles.agora()
 	QualityProfiles.aplica(get_viewport(), mundo.atmosfera.get_node("Astro"))
 	mestre.lotacao = f.lotacao
+	TracoFigura.ajusta(float(f.traco), float(f.hachura))
 	mundo.ajusta()
 	ManchaContacto.muda(get_tree(), int(f.sombra) == 0)
 	camara.sensivel = OpcoesCalcada.sensivel

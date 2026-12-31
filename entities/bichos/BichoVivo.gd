@@ -78,6 +78,8 @@ static func materia(tom: Color) -> ShaderMaterial:
 		m.shader = preload("res://shaders/bicho_aventura.gdshader")
 		m.set_shader_parameter("ruido", preload("res://mundo_vfx/texturas/ruido.png"))
 		m.set_shader_parameter("tom", tom)
+		m.set_shader_parameter("wind_strength", 0.13) # crinas e rabo, em metros na ponta
+		TracoFigura.junta(m, true)
 		_mats[tom] = m
 	return _mats[tom]
 

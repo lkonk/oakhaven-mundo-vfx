@@ -100,11 +100,13 @@ static func materia(quem: String, parte: String) -> ShaderMaterial:
 	if d.has("tom") and parte in ["ranger", "campones", "trapo"]:
 		v.tinta = d.tom
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://mundo_vfx/shaders/figura.gdshader")
+	m.shader = preload("res://shaders/toon_dark_fantasy.gdshader")
 	if d.get("fantasma", false) and parte in ["ranger", "trapo"]:
 		m.shader = preload("res://mundo_vfx/shaders/espectro.gdshader")
 		v = {"cor_tex": "ranger_morto.jpg"}
 	m.set_shader_parameter("ruido", preload("res://mundo_vfx/texturas/ruido.png"))
+	if parte not in ["olhos", "vazio", "cristal", "brasa"] and not d.get("fantasma", false):
+		TracoFigura.junta(m)
 	for k: String in v:
 		m.set_shader_parameter(k, load(T + v[k]) if v[k] is String else v[k])
 	_feitos[chave] = m

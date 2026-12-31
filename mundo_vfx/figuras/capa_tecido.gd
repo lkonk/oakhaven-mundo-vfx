@@ -37,6 +37,7 @@ func prende(f: Figura) -> void:
 	m.shader = preload("res://mundo_vfx/shaders/capa.gdshader")
 	m.set_shader_parameter("cor", cor)
 	m.set_shader_parameter("ruido", preload("res://mundo_vfx/texturas/ruido.png"))
+	m.set_shader_parameter("noise_texture", TracoFigura.RUIDO)
 	material_override = m
 	var s := f.esqueleto
 	_ombro = [s.find_bone("upperarm_l"), s.find_bone("upperarm_r"), s.find_bone("spine_03"), s.find_bone("pelvis"), s.find_bone("calf_l"), s.find_bone("calf_r")]

@@ -39,11 +39,11 @@ float rajada(vec2 p) {
 	return smoothstep(0.34, 0.86, a * 0.72 + b * 0.28);
 }
 
-/** Luz com três degraus moles, como tinta: a sombra nunca é preta. */
+/** Luz com três faixas, a mesma ideia das figuras (toon.gdshaderinc) com o corte um pouco mais mole. */
 float degraus(float nl) {
 	float l = smoothstep(-0.16, 0.78, nl) * 3.0;
 	float f = fract(l);
-	return mix(l, floor(l) + smoothstep(0.28, 0.72, f), 0.42) / 3.0;
+	return mix(l, floor(l) + smoothstep(0.38, 0.62, f), 0.78) / 3.0;
 }
 
 /** Aperta a cor nos dois extremos: o claro não estoura ao sol, o escuro não vira buraco à sombra. */

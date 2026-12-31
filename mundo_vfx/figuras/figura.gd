@@ -251,7 +251,8 @@ func desfaz(k: float) -> void:
 	for mi in malhas:
 		mi.set_instance_shader_parameter("desfaz", k)
 	if capa:
-		capa.visible = k < 0.15
+		capa.visible = k < 0.9
+		capa.set_instance_shader_parameter("desfaz", k)
 
 
 var _tinta := Color(0, 0, 0, 0)
