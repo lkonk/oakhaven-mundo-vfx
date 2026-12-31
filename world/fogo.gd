@@ -18,6 +18,19 @@ var _luz: OmniLight3D
 var _chama: Node3D
 
 
+static var _ferro: StandardMaterial3D
+
+
+## Ferro batido que ainda se lê à sombra.
+static func _ferro_claro() -> StandardMaterial3D:
+	if _ferro == null:
+		_ferro = StandardMaterial3D.new()
+		_ferro.albedo_color = Color(0.36, 0.35, 0.38)
+		_ferro.metallic = 0.2
+		_ferro.roughness = 0.75
+	return _ferro
+
+
 static func cria(pai: Node3D, qual: Tipo, onde: Vector3, ja := true) -> FogoCalcada:
 	var f := FogoCalcada.new()
 	f.tipo = qual
@@ -28,6 +41,8 @@ static func cria(pai: Node3D, qual: Tipo, onde: Vector3, ja := true) -> FogoCalc
 	f.add_child(f._b)
 	f._luz = f._b.get_node("Luz")
 	f._chama = f._b.get_node("Chama")
+	for n: String in ["Pe", "Taca"]:
+		(f._b.get_node(n) as MeshInstance3D).material_override = _ferro_claro()
 	f._luz.distance_fade_enabled = true
 	f._luz.distance_fade_begin = 52.0
 	f._luz.distance_fade_length = 16.0

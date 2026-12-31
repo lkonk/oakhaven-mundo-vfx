@@ -33,14 +33,14 @@ static func queimada() -> AlvenariaCalcada.Materia:
 
 
 static func ferro() -> AlvenariaCalcada.Materia:
-	return _mat("ferro", AlvenariaCalcada.FERRO, Color(0.50, 0.49, 0.48))
+	return _mat("ferro", AlvenariaCalcada.FERRO, Color(0.92, 0.92, 0.96))
 
 
 static func bronze() -> StandardMaterial3D:
 	if not _mats.has("bronze"):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = Color(0.36, 0.25, 0.12)
-		m.metallic = 0.8
+		m.metallic = 0.4
 		m.roughness = 0.42
 		_mats["bronze"] = m
 	return _mats["bronze"]
@@ -679,7 +679,7 @@ static func _turfa() -> ArrayMesh:
 		for i in 4 - y:
 			cx(s, Vector3((i - (3 - y) * 0.5) * 0.36, 0.09 + y * 0.17, 0.05 * sin(n * 2.1)), Vector3(0.33, 0.16, 0.62), Vector3(0, 0.12 * sin(n * 5.0), 0))
 			n += 1
-	return _fecha([s, pano(Color(0.085, 0.055, 0.035))])
+	return _fecha([s, pano(Color(0.30, 0.20, 0.13))])
 
 
 static func _minerio() -> ArrayMesh:

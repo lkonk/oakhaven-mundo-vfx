@@ -39,5 +39,5 @@ vec3 pigmento(vec3 c) {
 	float s = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
 	c = mix(c, vec3(l), 0.34 * smoothstep(0.45, 0.95, s)); // cor viva, mas de tinta
 	c *= 1.0 - 0.44 * smoothstep(0.40, 1.0, l);
-	return c + max(0.13 - l, 0.0) * vec3(0.62, 0.70, 0.86);
+	return c + max(0.17 - l, 0.0) * vec3(0.70, 0.74, 0.82);
 }
