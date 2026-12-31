@@ -11,7 +11,7 @@ extends RefCounted
 ##
 ## Os índices ficam escritos nas partidas guardadas: acrescentar sempre no fim.
 
-const TOTAL := 57
+const TOTAL := 61
 const NA_MAO := 4
 ## Ritmo mínimo entre dois lançamentos, seja qual for o poder.
 const FOLEGO := 0.55
@@ -92,6 +92,12 @@ const LISTA: Array[Dictionary] = [
 	{"id": "punhado_de_sal", "tipo": "item", "nome": "Punhado de Sal", "escola": "osso", "icone": "sal", "frase": "Sal nos olhos: cega e empurra quem está à frente.", "vem": ["item"], "gemas": 0, "descanso": 1.2, "dano": 26.0, "mira": "eu", "raio": 0.0, "fases": [0.04, 0.06, 0.4, 0.5], "atos": [{"faz": "leque", "t": 0.08, "v": 20.0, "longe": 5.5, "arco": 80.0, "x": 1.0, "empurra": 9.0, "abala": 30.0, "efeito": ["atordoa", 1.6, 1.0]}]},
 	{"id": "rede_de_chumbos", "tipo": "item", "nome": "Rede de Chumbos", "escola": "terra", "icone": "rede", "frase": "Cai em cima deles e prende-os ao chão.", "vem": ["item"], "gemas": 0, "descanso": 1.2, "dano": 12.0, "mira": "alvo", "raio": 3.0, "fases": [0.1, 0.35, 3.4, 0.6], "atos": [{"faz": "fere", "t": 0.45, "raio": 3.0, "x": 1.0, "empurra": 0.0, "efeito": ["prende", 3.4, 1.0]}]},
 	{"id": "vaso_de_azeite", "tipo": "item", "nome": "Vaso de Azeite", "escola": "fogo", "icone": "vaso", "frase": "Parte-se, espalha-se e arde um bom bocado.", "vem": ["item"], "gemas": 0, "descanso": 1.2, "dano": 46.0, "mira": "alvo", "raio": 3.2, "fases": [0.1, 0.35, 4.6, 0.8], "atos": [{"faz": "fere", "t": 0.45, "raio": 3.2, "x": 1.0, "empurra": 3.0, "efeito": ["queima", 4.0, 7.0]}, {"faz": "zona", "de": 0.8, "ate": 5.0, "raio": 3.0, "cada": 0.6, "x": 0.14, "efeito": ["queima", 1.6, 6.0]}]},
+
+	# ---------- Habilidades de assinatura de quem conjura: entram nas mesmas quatro casas ----------
+	{"id": "salto_da_garca", "tipo": "tecnica", "nome": "Salto da Garça", "escola": "agua", "icone": "lanca", "frase": "Salta sobre o alvo, cai-lhe em cima com a lança e deixa assinalado quem lá estava.", "vem": ["oficio", "mecia", 2], "gemas": 1, "descanso": 7.0, "dano": 58.0, "mira": "alvo", "raio": 3.4, "fases": [0.08, 0.5, 0.5, 0.9], "atos": [{"faz": "salto", "t": 0.03, "dur": 0.56, "alto": 2.9}, {"faz": "fere", "t": 0.6, "raio": 3.4, "x": 1.0, "empurra": 3.0, "abala": 55.0, "assinala": true, "efeito": ["abranda", 2.0, 0.5]}]},
+	{"id": "rio_de_lancas", "tipo": "tecnica", "nome": "Rio de Lanças", "escola": "agua", "icone": "vaga", "frase": "Três marés de lanças, uma atrás da outra, levam a fila inteira.", "vem": ["oficio", "mecia", 7], "gemas": 2, "descanso": 13.0, "dano": 44.0, "mira": "eu", "raio": 0.0, "fases": [0.05, 0.08, 1.3, 0.7], "atos": [{"faz": "vaga", "t": 0.06, "v": 20.0, "dur": 0.62, "meia": 1.5, "x": 1.0, "empurra": 4.0, "abala": 30.0}, {"faz": "vaga", "t": 0.36, "v": 20.0, "dur": 0.62, "meia": 1.8, "x": 1.0, "empurra": 4.0, "abala": 30.0}, {"faz": "vaga", "t": 0.66, "v": 20.0, "dur": 0.62, "meia": 2.1, "x": 1.2, "empurra": 10.0, "abala": 60.0}]},
+	{"id": "procissao", "tipo": "tecnica", "nome": "Procissão", "escola": "luz", "icone": "gente", "frase": "Os irmãos que já cá não estão descem em fila, de vela na mão, e queimam o que encontram.", "vem": ["oficio", "gaspar", 2], "gemas": 1, "descanso": 10.0, "dano": 52.0, "mira": "eu", "raio": 0.0, "fases": [0.12, 0.18, 2.4, 0.7], "atos": [{"faz": "vaga", "t": 0.3, "v": 5.6, "dur": 2.3, "meia": 1.9, "x": 1.0, "empurra": 3.0, "abala": 35.0, "efeito": ["queima", 4.0, 8.0]}]},
+	{"id": "ultima_vela", "tipo": "tecnica", "nome": "Última Vela", "escola": "luz", "icone": "luz", "frase": "Colunas de lume caem uma a uma, e o chão onde caíram cura-te enquanto arde.", "vem": ["oficio", "gaspar", 7], "gemas": 2, "descanso": 18.0, "dano": 46.0, "mira": "alvo", "raio": 4.6, "fases": [0.3, 0.45, 3.6, 0.9], "atos": [{"faz": "chuva", "de": 0.75, "ate": 1.95, "quantos": 7, "raio": 4.2, "cada_raio": 1.8, "x": 1.0, "abala": 25.0, "efeito": ["queima", 3.0, 7.0]}, {"faz": "zona", "de": 1.2, "ate": 4.3, "raio": 4.4, "cada": 0.7, "x": 0.12, "cura": 5.0}]},
 ]
 
 ## Cor de cada escola: funda (contorno), meia (corpo), clara (miolo). Saturação contida; só o miolo é claro.
@@ -124,6 +130,7 @@ const CATEGORIAS := {
 	"ceifa_do_portao": "forca", "muro_de_hastes": "controle", "arranque_da_porta_norte": "forca", "ultimo_turno": "guarda",
 	"bigorna": "forca", "brasa_no_ferro": "dano", "arremesso_do_malho": "forca", "couraca_quente": "guarda",
 	"punhado_de_sal": "forca", "rede_de_chumbos": "controle", "vaso_de_azeite": "dano",
+	"salto_da_garca": "controle", "rio_de_lancas": "forca", "procissao": "dano", "ultima_vela": "dano",
 }
 ## Parte do dano de feitiços, habilidades e consumíveis que um chefe sente: com quatro casas sempre a voltar, cairia depressa demais.
 const NO_CHEFE := 0.55

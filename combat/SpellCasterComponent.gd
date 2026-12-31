@@ -36,7 +36,7 @@ func _physics_process(delta: float) -> void:
 
 # ---------- Casas ----------
 
-## O feitiço desta casa (0 a 3), ou -1.
+## O feitiço ou a habilidade desta casa (0 a 3), ou -1.
 func na_casa(casa: int) -> int:
 	var l: Array = h.jogo.partida.mao
 	return int(l[casa]) if can_use_magic() and casa < l.size() else -1
@@ -44,7 +44,7 @@ func na_casa(casa: int) -> int:
 
 func pode(casa: int) -> bool:
 	var i := na_casa(casa)
-	return i >= 0 and PowersRegistry.tipo(i) == "feitico" and h.jogo.pronto and h.jogo.magia.pode(i)
+	return i >= 0 and h.jogo.partida.cabe_na_mao(i) and h.jogo.pronto and h.jogo.magia.pode(i)
 
 
 ## Conjura o feitiço da casa. Falso se a classe não conjura, se ainda recarrega ou se falta fulgor.
@@ -56,8 +56,14 @@ func conjura(casa: int) -> bool:
 	if not pode(casa):
 		recusou.emit("recarga")
 		return false
-	h.jogo.partida.poder = na_casa(casa)
-	conjura_estado.comeca_feitico(h.jogo.partida.poder)
+	var i := na_casa(casa)
+	if PowersRegistry.tipo(i) == "tecnica" and not h.is_on_floor():
+		return false
+	h.jogo.partida.poder = i
+	if PowersRegistry.tipo(i) == "tecnica": # habilidade de assinatura, na mesma casa
+		conjura_estado.comeca_tecnica(i, classe.habilidade(PowersRegistry.de(i).id))
+	else:
+		conjura_estado.comeca_feitico(i)
 	conjurou.emit(h.jogo.partida.poder)
 	return true
 

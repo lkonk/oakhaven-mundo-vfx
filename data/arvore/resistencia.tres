@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="SkillBranchData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/SkillBranchData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="resist1"]
+script = ExtResource("2")
+id = &"resist1"
+nome = "Ossos de pedra"
+frase = "Mais 15 de aprumo e 3 % de defesa."
+icone = "defesa"
+soma = {
+"aprumo": 15.0,
+"defesa": 0.03
+}
+
+[sub_resource type="Resource" id="resist2"]
+script = ExtResource("2")
+id = &"resist2"
+nome = "Cinto apertado"
+frase = "O aprumo volta 50 % mais depressa, e mais 4 % de defesa."
+icone = "couraca"
+nivel = 3
+depois_de = &"resist1"
+soma = {
+"defesa": 0.04,
+"aprumo": 10.0
+}
+
+[sub_resource type="Resource" id="resist3"]
+script = ExtResource("2")
+id = &"resist3"
+nome = "Pés no chão"
+frase = "Nem um golpe forte te tira a pancada das mãos, e recompões-te em metade do tempo."
+icone = "calcada"
+nivel = 6
+depois_de = &"resist2"
+
+[resource]
+script = ExtResource("1")
+id = &"resistencia"
+nome = "Resistência"
+diz = "Para ficar de pé."
+icone = "defesa"
+nos = Array[ExtResource("2")]([SubResource("resist1"), SubResource("resist2"), SubResource("resist3")])

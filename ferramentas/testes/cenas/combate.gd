@@ -124,7 +124,7 @@ func aparos():
 		h.defende = false; await r.seg(0.5)
 	await limpo(); for n in 5: h.defende = true; await r.seg(0.1); h.defende = false; await r.seg(0.3)
 	h.defende = true; await r.q(4); ve("martelar o botão encolhe a janela", h.tempo_aparo.janela_perfeita(0.26) < 0.08); h.defende = false; await r.seg(0.6)
-	await limpo(); h.rotation.y = 0.0; h.defende = true; await r.q(2); var vi: float = h.vida; h.leva(15.0, h.global_position - h.frente(), false); ve("pelas costas não há guarda", h.vida < vi); h.defende = false
+	await limpo(); h.traco._poe(0); h.rotation.y = 0.0; h.defende = true; await r.q(2); var vi: float = h.vida; h.leva(15.0, h.global_position - h.frente(), false); ve("pelas costas não há guarda", h.vida < vi); h.defende = false
 func executa():
 	for quem in ["lanceiro", "alcaide"]:
 		await limpo(); var i = poe(2.4, 0.0, quem, true); await r.q(2); i.parte_guarda(2.4); await r.q(6)

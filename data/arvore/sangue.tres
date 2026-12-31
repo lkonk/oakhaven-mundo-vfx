@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="SkillBranchData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://data/SkillBranchData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="g1"]
+script = ExtResource("2")
+id = &"g1"
+nome = "Dente de serra"
+frase = "Fogo, gelo, veneno e sangue enchem 35 % mais depressa."
+icone = "dentes"
+soma = {
+"mal": 0.35
+}
+
+[sub_resource type="Resource" id="g2"]
+script = ExtResource("2")
+id = &"g2"
+nome = "Cheiro a ferro"
+frase = "Cada hemorragia devolve-te 5 % da vida e metade do fôlego."
+icone = "sangue"
+nivel = 2
+depois_de = &"g1"
+
+[sub_resource type="Resource" id="g3"]
+script = ExtResource("2")
+id = &"g3"
+nome = "Veia aberta"
+frase = "Quem teve uma hemorragia sofre mais 20 % durante 6 segundos."
+icone = "fenda"
+nivel = 4
+depois_de = &"g2"
+
+[sub_resource type="Resource" id="g4"]
+script = ExtResource("2")
+id = &"g4"
+nome = "Contágio"
+frase = "A hemorragia salpica: enche a medida de quem estiver perto."
+icone = "nevoa"
+nivel = 6
+depois_de = &"g3"
+
+[sub_resource type="Resource" id="g5"]
+script = ExtResource("2")
+id = &"g5"
+nome = "Festim"
+frase = "Depois de uma hemorragia bates 25 % mais forte durante 8 segundos."
+icone = "calice"
+nivel = 9
+depois_de = &"g4"
+
+[resource]
+script = ExtResource("1")
+id = &"sangue"
+nome = "Sangue"
+diz = "Para quem faz sangrar."
+icone = "dentes"
+nos = Array[ExtResource("2")]([SubResource("g1"), SubResource("g2"), SubResource("g3"), SubResource("g4"), SubResource("g5")])

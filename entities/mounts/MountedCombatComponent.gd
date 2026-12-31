@@ -10,6 +10,7 @@ signal bateu(quantos: int)
 @export_group("Golpe de passagem")
 ## A pressa soma dano: a galope vale mais isto.
 @export var peso_da_pressa := 0.9
+@export_range(0.0, 90.0, 1.0) var abre_atras := 60.0 ## graus a mais na varrida, a galope
 ## Segundos em que a lâmina varre o lado, e quanto o cavaleiro se debruça para lá (rad).
 @export var varre := 0.24
 @export var debruca := 0.46
@@ -164,8 +165,10 @@ func _golpeia(forte: bool, rumo: Vector3) -> void:
 	if perto:
 		golpe.atual.erase("chao")
 		golpe.atual.raio = float(golpe.atual.raio) + 1.1
-		golpe.atual.arco = maxf(float(golpe.atual.arco), 170.0)
-		golpe.atual.dano = float(golpe.atual.dano) * (1.0 + peso_da_pressa * clampf(m.v / Montaria.GALOPE, 0.0, 1.0))
+		var pressa := clampf(m.v / Montaria.GALOPE, 0.0, 1.0)
+		# com pressa a varrida acaba mais para trás: numa arma lenta o inimigo já passou quando a pancada cai
+		golpe.atual.arco = maxf(float(golpe.atual.arco), 170.0 + abre_atras * pressa)
+		golpe.atual.dano = float(golpe.atual.dano) * (1.0 + peso_da_pressa * pressa)
 		h.sentido = (m.frente() * 0.45 + m.global_basis.x * lado).normalized()
 	else:
 		h.sentido = _ate(a) if a else m.frente()

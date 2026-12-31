@@ -27,7 +27,7 @@ As letras mudam em **Opções**: Automático, Switch (GameSir Nova Lite), Xbox o
 
 **A cavalo:** vara a fundo galopa e o botão de correr dá esporas; salto salta (outra vez no ar, segundo salto), defesa puxa a rédea. O golpe corta para o lado do inimigo; o golpe pesado a galope é uma carga; o poder sai da sela só com Gaspar e Mécia (Brites e Fernão atiram o consumível). Desmontar parado passa a perna; em andamento salta para o lado da vara, e golpear no ar cai em cima de quem lá estiver. Sem vara, segue a estrada sozinho. Recusa precipícios e água funda. A loba Geada amansa-se a nascente de Penhalta; as bardas fazem-se na ferreira.
 
-**No mundo:** seis cidades, 80 lugares, 12 histórias com escolhas, 13 colégios com prova, 10 masmorras, peças de seis raridades com runas, sete segundas armas, talentos e encomendas.
+**No mundo:** seis cidades, 80 lugares, 12 histórias com escolhas, 13 colégios com prova, 10 masmorras, peças de seis raridades com runas, sete segundas armas, uma árvore por ofício e encomendas.
 
 **Gaspar e Mécia fazem magia:** quatro feitiços nas casas, de 46, cada um com a sua recarga, e um ataque básico sem custo. **Brites e Fernão não fazem:** têm quatro habilidades só deles (níveis 1, 3, 6 e 10) e consumíveis contados, que voltam na fogueira. Os feitiços aprendem-se com o nível, nas fogueiras, nas arcas, com as folhas do Livro Afogado e com os três senhores. Escolhem-se em **Menu, Poderes**. Alternar arma e feitiço faz o **laço**: mais 7% por elo.
 
@@ -193,6 +193,43 @@ O rolo da câmera na curva desliga-se com o tremor, em **Opções**.
 
 Prova: `prova.gd -- montaria` (ou só uma parte: `corpo`, `chama`, `luta`, `desce`, `camera`).
 
+## Etapa 5: classes, habilidades e progressão
+```
+Heroi
+├ Traco (ClassTraitComponent)          a medida própria do ofício: enche-se a jogar, gasta-se no Pesado
+└ Progressao (CharacterProgression)    pontos em atributos, lumes na árvore, refazer
+
+data/classes/*.tres   CharacterClassData   atributos base, equipamento, can_use_magic, unique_signature_skills, traço, melhorias
+data/arvore/*.tres    SkillBranchData      um ramo comum: vida, fôlego, resistência, lâmina, muralha, chama, sangue, verbo
+   cada nó            SkillNodeData        nome, texto, nível, custo, depois_de, precisa_magia, soma (ou a técnica que ensina)
+data/SkillTree.gd                          as regras: quem abre o quê e o que falta
+ui/PaginaArvore.gd                         a página da árvore e a ficha do ofício
+```
+
+| Herói | Começa com | Traço: enche | Traço: gasta | Só dele |
+|---|---|---|---|---|
+| Brites, não conjura | 10/10/12/10/8, alabarda | **Vigia**: guardar golpes ergue hastes, e com elas a guarda cobre as costas | o Pesado crava-as em fila | Ceifa do Portão, Muro de Hastes, Arranque da Porta Norte, Último Turno |
+| Fernão, não conjura | 13/8/9/12/8, martelo | **Forja**: pancadas certeiras, ou aguentar um golpe a meio da sua, acendem brasas | com cinco, o Pesado rebenta o chão | Bigorna, Brasa no Ferro, Arremesso do Malho, Couraça Quente |
+| Mécia, conjura | 8/13/7/11/11, lança | **Paul**: esquivar por um triz junta gotas e assinala o inimigo, que leva como se fosse pelas costas | o Pesado leva mais uma lança por gota | Salto da Garça, Rio de Lanças |
+| Gaspar, conjura | 8/10/9/10/13, cajado | **Velas**: feitiços que acertam acendem velas, e cada uma apaga-se no lugar de um golpe | o círculo atira-as | Procissão, Última Vela |
+
+Os cinco números são vigor, fôlego, resistência, força e fé. Somam sempre 50.
+
+| O quê | Regra | Onde se afina |
+|---|---|---|
+| Atributos | base do ofício mais os pontos gastos (um por nível) | `data/classes/*.tres`; quanto vale cada ponto em `DadosCalcada.CONTA` |
+| Lumes | um por nível; cada nó pede o anterior e um nível mínimo | `nivel`, `custo`, `depois_de` no nó |
+| Magia fechada | o ramo do Verbo só existe para `can_use_magic`; a quem não conjura aparece selado, e um nó escrito à mão na partida não conta | `precisa_magia` no ramo ou no nó |
+| Habilidades de assinatura | vêm sozinhas com o nível, não gastam lumes | `nivel` em `unique_signature_skills` |
+| Refazer | devolve todos os lumes por 60 moedas; no Ensaio é de graça | `CUSTO_REFAZER` |
+| Partidas antigas | os lumes gastos em nós que o ofício já não pode ter voltam, com aviso | `Partida.de_dicionario` |
+
+**Nó novo:** no ramo certo em `data/arvore/`, acrescentar um `SkillNodeData`. Se só soma números, basta `soma`; se muda uma regra, perguntar por ela com `partida.sabe("id")`.
+
+**Classe nova:** copiar um `data/classes/*.tres`, juntar o herói em `DadosCalcada.HEROIS` e, se tiver traço próprio, um caso em `ClassTraitComponent`.
+
+Prova: `prova.gd -- classes HEROI`.
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
@@ -222,6 +259,11 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Desmontar a galope e golpear no ar.
 - [ ] Guardiões e Colosso Caído, a pé e a cavalo: a câmera afasta-se sem enjoar. O herói continua fácil de ver, deitado e em pé?
 - [ ] Dois minutos a galope no perfil Média (iPhone e Android): quantos quadros por segundo, no pior momento?
+- [ ] Escolha do herói, deitado e em pé: lê-se a ficha toda sem apertar os olhos?
+- [ ] Menu, Árvore: o polegar acerta nos nós à primeira. Acender um e ver a vida ou o fôlego crescer.
+- [ ] Brites: guardar três golpes e soltar o Pesado. Fernão: juntar cinco brasas. Mécia: esquivar mesmo no fim. Gaspar: levar um golpe com velas acesas.
+- [ ] Os quatro jogam-se de maneira diferente, ou algum traço passa despercebido no meio da luta?
+- [ ] Rio de Lanças e Última Vela numa noite cheia, nos perfis Baixa e Média (iPhone e Android): quantos quadros por segundo, no pior momento?
 - [ ] Atravessar pontes e subir à Torre do Alcaide: não cai nem fica preso.
 - [ ] Controle: as letras certas aparecem; andar, correr, golpe, defesa, poder e menus respondem.
 - [ ] Trocar o controle em Opções: as letras do jogo e do mapa mudam na hora.

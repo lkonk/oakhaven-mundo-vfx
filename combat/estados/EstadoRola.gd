@@ -5,7 +5,7 @@ extends EstadoHeroi
 
 func custo() -> float:
 	var p := h.jogo.partida
-	return float(h.ficha.get("rola", dados.rola_custo)) * (0.5 if p.tem("penas") else 1.0) * (0.7 if p.sabe("fuso") else 1.0)
+	return float(h.ficha.get("rola", dados.rola_custo)) * (0.5 if p.tem("penas") else 1.0) * (0.7 if p.sabe("fuso") else 1.0) * (0.8 if p.sabe("folego2") else 1.0)
 
 
 func comeca() -> void:

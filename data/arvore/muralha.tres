@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="SkillBranchData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://data/SkillBranchData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("2")
+id = &"m1"
+nome = "Pés de pedra"
+frase = "Defender gasta menos 40 % de aprumo."
+icone = "defesa"
+
+[sub_resource type="Resource" id="m2"]
+script = ExtResource("2")
+id = &"m2"
+nome = "Ouvido fino"
+frase = "Mais tempo para aparar um golpe."
+icone = "som"
+nivel = 2
+depois_de = &"m1"
+
+[sub_resource type="Resource" id="m3"]
+script = ExtResource("2")
+id = &"m3"
+nome = "Pele de sal"
+frase = "Mais 9 % de defesa e 15 de vida."
+icone = "couraca"
+nivel = 4
+depois_de = &"m2"
+soma = {
+"defesa": 0.09,
+"vida": 15.0
+}
+
+[sub_resource type="Resource" id="m4"]
+script = ExtResource("2")
+id = &"m4"
+nome = "Contragolpe"
+frase = "Aparar atira para trás tudo o que estiver perto."
+icone = "maos"
+nivel = 6
+depois_de = &"m3"
+
+[sub_resource type="Resource" id="m5"]
+script = ExtResource("2")
+id = &"m5"
+nome = "Última porta"
+frase = "Um golpe mortal deixa-te de pé. Volta a servir dois minutos e meio depois."
+icone = "portao"
+nivel = 9
+depois_de = &"m4"
+
+[resource]
+script = ExtResource("1")
+id = &"muralha"
+nome = "Muralha"
+diz = "Para quem defende."
+icone = "defesa"
+nos = Array[ExtResource("2")]([SubResource("m1"), SubResource("m2"), SubResource("m3"), SubResource("m4"), SubResource("m5")])

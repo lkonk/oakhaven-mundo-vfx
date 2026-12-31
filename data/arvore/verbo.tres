@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="SkillBranchData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://data/SkillBranchData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("2")
+id = &"v1"
+nome = "Palavra pronta"
+frase = "Os feitiços recarregam 20 % mais depressa."
+icone = "fala"
+precisa_magia = true
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("2")
+id = &"v2"
+nome = "Laço firme"
+frase = "O laço entre arma e poder dura o dobro do tempo."
+icone = "corrente"
+nivel = 2
+depois_de = &"v1"
+precisa_magia = true
+
+[sub_resource type="Resource" id="v3"]
+script = ExtResource("2")
+id = &"v3"
+nome = "Ferro que canta"
+frase = "Cada pancada que acerta adianta os poderes meio segundo."
+icone = "som"
+nivel = 4
+depois_de = &"v2"
+precisa_magia = true
+
+[sub_resource type="Resource" id="v4"]
+script = ExtResource("2")
+id = &"v4"
+nome = "Trovão preso"
+frase = "Com o laço em quatro ou mais, o golpe seguinte descarrega um raio."
+icone = "raio"
+nivel = 6
+depois_de = &"v3"
+precisa_magia = true
+
+[sub_resource type="Resource" id="v5"]
+script = ExtResource("2")
+id = &"v5"
+nome = "Boca do abismo"
+frase = "As artes maiores recarregam 25 % mais depressa."
+icone = "vazio"
+nivel = 9
+depois_de = &"v4"
+precisa_magia = true
+
+[resource]
+script = ExtResource("1")
+id = &"verbo"
+nome = "Verbo"
+diz = "Só para quem conjura."
+icone = "poder"
+precisa_magia = true
+nos = Array[ExtResource("2")]([SubResource("v1"), SubResource("v2"), SubResource("v3"), SubResource("v4"), SubResource("v5")])

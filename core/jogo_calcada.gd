@@ -219,7 +219,7 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 	troca.call()
 	var p := partida
 	p.acerta_pecas()
-	if p.vistos.is_empty() and p.xp == 0 and p.dia == 1:
+	if p.xp == 0 and p.dia == 1 and p.vistos.size() <= 1: # acabada de criar
 		p.veste_classe()
 	else:
 		p.acerta_poderes()
@@ -234,7 +234,10 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 		hud.titulo(nome_poder(i), PowersRegistry.de(i).frase + ("" if i in p.mao or not p.conjura() else " Põe-no na mão em Menu, Poderes.")))
 	p.subiu_nivel.connect(func(n: int) -> void:
 		AudioBusManager.diz("nivel")
-		hud.titulo("Nível %d" % n, "Um ponto para gastar no Menu, em Herói."))
+		hud.titulo("Nível %d" % n, "Um ponto para o Herói e um lume para a Árvore, no Menu."))
+	if p.voltaram > 0:
+		hud.nota("Voltaram-te %d lumes. Gasta-os na Árvore" % p.voltaram if p.voltaram > 1 else "Voltou-te um lume. Gasta-o na Árvore", "fogo")
+		p.voltaram = 0
 	for a in mundo.arcas:
 		if a.id in p.arcas:
 			a.abre(true)
@@ -633,7 +636,7 @@ func _caiu_senhor(i: InimigoCalcada) -> void:
 		if novo >= 0:
 			partida.aprende(novo)
 		else:
-			hud.titulo(i.chama_se() + " caiu", "Um ponto para gastar no Menu, em Herói.")
+			hud.titulo(i.chama_se() + " caiu", "Um ponto para o Herói e um lume para a Árvore, no Menu.")
 	SaveManager.grava()
 
 

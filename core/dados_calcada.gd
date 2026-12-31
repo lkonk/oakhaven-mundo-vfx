@@ -18,11 +18,12 @@ const DIFICULDADES: Array[Dictionary] = [
 const SAQUE := {"acaso": 0.26, "piedade": 5}
 
 # ---------- Heróis ----------
+## Os atributos, o equipamento e o que é só de cada um estão em data/classes/*.tres (CharacterClassData).
 ## Golpes: bate e fim em segundos do clipe; passo em metros; arco em graus.
 const HEROIS := {
 	"brites": {
 		"nome": "Brites", "arma": "Alabarda", "frase": "Guardou a porta norte onze anos.", "manha": "O terceiro golpe varre em meia-lua e apanha todos à volta.",
-		"vida": 110.0, "folego": 110.0, "passo": 1.0, "rasto": Color(0.72, 0.82, 1.0), "ponta": [0.55, 1.4], "chega": 5.5,
+		"passo": 1.0, "rasto": Color(0.72, 0.82, 1.0), "ponta": [0.55, 1.4], "chega": 5.5,
 		"combo": [
 			{"a": "golpe_1", "bate": 0.21, "fim": 0.43, "volta": "golpe_1_volta", "ritmo": 0.92, "passo": 1.0, "dano": 18.0, "raio": 2.9, "arco": 130.0},
 			{"a": "golpe_2", "bate": 0.25, "fim": 0.53, "volta": "golpe_2_volta", "ritmo": 0.92, "passo": 1.1, "dano": 20.0, "raio": 2.9, "arco": 150.0},
@@ -31,7 +32,7 @@ const HEROIS := {
 		"investe": {"a": "investida", "bate": 0.31, "fim": 0.95, "ritmo": 0.95, "passo": 4.2, "dano": 38.0, "raio": 2.9, "arco": 90.0, "forte": true}},
 	"fernao": {
 		"nome": "Fernão", "arma": "Martelo", "frase": "Forjou a grade que agora defende.", "manha": "Cada golpe aquece o martelo. Com cinco brasas, o Pesado rebenta o chão.",
-		"vida": 140.0, "folego": 100.0, "passo": 0.92, "rasto": Color(1.0, 0.55, 0.22), "ponta": [0.5, 1.2], "chega": 5.0,
+		"passo": 0.92, "rasto": Color(1.0, 0.55, 0.22), "ponta": [0.5, 1.2], "chega": 5.0,
 		"combo": [
 			{"a": "golpe_1", "bate": 0.21, "fim": 0.43, "volta": "golpe_1_volta", "ritmo": 0.66, "passo": 1.0, "dano": 29.0, "raio": 2.5, "arco": 130.0, "firme": true},
 			{"a": "golpe_2", "bate": 0.25, "fim": 0.53, "volta": "golpe_2_volta", "ritmo": 0.68, "passo": 1.0, "dano": 31.0, "raio": 2.5, "arco": 140.0, "firme": true},
@@ -40,7 +41,7 @@ const HEROIS := {
 		"investe": {"a": "investida", "bate": 0.31, "fim": 0.95, "ritmo": 0.82, "passo": 4.0, "dano": 54.0, "raio": 2.7, "arco": 100.0, "forte": true, "firme": true, "chao": 1.2}},
 	"mecia": {
 		"nome": "Mécia", "arma": "Lança", "frase": "Cresceu no paul e conhece-lhe os passos.", "manha": "Dobro do dano pelas costas. O Pesado atira a lança.",
-		"vida": 88.0, "folego": 130.0, "passo": 1.1, "rasto": Color(0.65, 1.0, 0.82), "ponta": [0.7, 1.34], "chega": 6.0, "rola": 11.0,
+		"passo": 1.1, "rasto": Color(0.65, 1.0, 0.82), "ponta": [0.7, 1.34], "chega": 6.0, "rola": 11.0,
 		"combo": [
 			{"a": "golpe_1", "bate": 0.21, "fim": 0.40, "volta": "golpe_1_volta", "ritmo": 1.22, "passo": 1.2, "dano": 14.0, "raio": 3.1, "arco": 80.0},
 			{"a": "golpe_2", "bate": 0.25, "fim": 0.48, "volta": "golpe_2_volta", "ritmo": 1.25, "passo": 1.2, "dano": 15.0, "raio": 3.1, "arco": 90.0},
@@ -49,7 +50,7 @@ const HEROIS := {
 		"investe": {"a": "investida", "bate": 0.31, "fim": 0.85, "ritmo": 1.1, "passo": 5.4, "dano": 40.0, "raio": 3.0, "arco": 80.0, "forte": true}},
 	"gaspar": {
 		"nome": "Frei Gaspar", "arma": "Cajado", "frase": "Leva o lume da Sé numa vara torta.", "manha": "Chamas que procuram o alvo. O Pesado abre um círculo que cura.",
-		"vida": 92.0, "folego": 105.0, "passo": 0.97, "rasto": Color(1.0, 0.5, 0.18), "ponta": [0.3, 0.95], "chega": 18.0,
+		"passo": 0.97, "rasto": Color(1.0, 0.5, 0.18), "ponta": [0.3, 0.95], "chega": 18.0,
 		"combo": [
 			{"a": "golpe_1", "bate": 0.21, "fim": 0.43, "volta": "golpe_1_volta", "ritmo": 0.95, "passo": 0.0, "dano": 15.0, "raio": 0.0, "arco": 0.0, "tiro": "chama"},
 			{"a": "golpe_2", "bate": 0.25, "fim": 0.53, "volta": "golpe_2_volta", "ritmo": 0.95, "passo": 0.0, "dano": 16.0, "raio": 0.0, "arco": 0.0, "tiro": "chama"},
@@ -60,10 +61,15 @@ const HEROIS := {
 
 const ATRIBUTOS: Array[Dictionary] = [
 	{"id": "vigor", "icone": "sangue", "nome": "Vigor", "frase": "+9 de vida"},
-	{"id": "folego", "icone": "vento", "nome": "Fôlego", "frase": "+7 de fôlego e +5 de aprumo"},
+	{"id": "folego", "icone": "vento", "nome": "Fôlego", "frase": "+7 de fôlego"},
+	{"id": "resistencia", "icone": "defesa", "nome": "Resistência", "frase": "+5 de aprumo e 1% de defesa"},
 	{"id": "forca", "icone": "golpe", "nome": "Força", "frase": "+5% de dano da arma"},
 	{"id": "fe", "icone": "luz", "nome": "Fé", "frase": "+8% de dano dos poderes"},
 ]
+
+## Como cada atributo vira número: o que se tem com zero, e quanto dá cada ponto (base do ofício mais os gastos).
+## vigor em vida, folego em fôlego, resistencia em aprumo, forca e fe em multiplicador de dano.
+const CONTA := {"vigor": [20.0, 9.0], "folego": [40.0, 7.0], "resistencia": [15.0, 5.0], "forca": [0.5, 0.05], "fe": [0.2, 0.08]}
 
 const AMULETOS := {
 	"dente": {"nome": "Dente do Círculo", "frase": "Aparar devolve 12 de vida."},

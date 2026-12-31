@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="SkillBranchData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://data/SkillBranchData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("2")
+id = &"l1"
+nome = "Braço solto"
+frase = "O Pesado sai 15 % mais depressa."
+icone = "pesado"
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("2")
+id = &"l2"
+nome = "Olho no fio"
+frase = "Mais 8 % de golpe certeiro."
+icone = "olho"
+nivel = 2
+depois_de = &"l1"
+soma = {
+"critico": 0.08
+}
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("2")
+id = &"l3"
+nome = "Brecha"
+frase = "Mais 33 % de dano em quem estiver desequilibrado."
+icone = "fenda"
+nivel = 4
+depois_de = &"l2"
+
+[sub_resource type="Resource" id="l4"]
+script = ExtResource("2")
+id = &"l4"
+nome = "Golpe de misericórdia"
+frase = "O Pesado acaba com os inimigos comuns abaixo de um terço da vida."
+icone = "morte"
+nivel = 6
+depois_de = &"l3"
+
+[sub_resource type="Resource" id="l5"]
+script = ExtResource("2")
+id = &"l5"
+nome = "Dança da calçada"
+frase = "Cada inimigo abatido acelera os golpes durante 5 segundos."
+icone = "espadas"
+nivel = 9
+depois_de = &"l4"
+
+[resource]
+script = ExtResource("1")
+id = &"lamina"
+nome = "Lâmina"
+diz = "Para quem ataca."
+icone = "espada"
+nos = Array[ExtResource("2")]([SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5")])

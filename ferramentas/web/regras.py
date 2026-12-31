@@ -19,9 +19,8 @@ def limpa(x):
 
 r = {
     "tipos": I["TIPOS"], "raridades": I["RARIDADES"], "feitios": I["FEITIOS"], "tesouros": I["TESOUROS"],
-    "encomendas": I["ENCOMENDAS"], "talentos": T["quest-talentos"]["TALENTOS"], "ramos": T["quest-talentos"]["RAMOS"],
+    "encomendas": I["ENCOMENDAS"],
     "runas": T["quest-talentos"]["RUNAS"], "linhagens": T["quest-linhagens"]["LINHAGENS"], "livres": T["player-armas"]["LIVRES"],
-    "primeira": T["player-armas"]["PRIMEIRA"], "iniciais": I["INICIAIS"],
     "cronicas": T["quest-cronicas"]["CRONICAS"], "gente": T["quest-cronicas"]["GENTE"],
     "colegios": [{k: v for k, v in c.items() if k != "chao"} for c in T["core-colegios"]["COLEGIOS"]],
     "licoes": T["core-colegios"]["LICOES"], "marcas": T["world-campos"]["MARCAS"],

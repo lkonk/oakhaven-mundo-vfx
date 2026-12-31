@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="SkillBranchData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/SkillBranchData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="folego1"]
+script = ExtResource("2")
+id = &"folego1"
+nome = "Peito largo"
+frase = "Mais 15 de fôlego."
+icone = "vento"
+soma = {
+"folego": 15.0
+}
+
+[sub_resource type="Resource" id="folego2"]
+script = ExtResource("2")
+id = &"folego2"
+nome = "Pé leve"
+frase = "Mais 15 de fôlego, e a esquiva custa menos 20 %."
+icone = "esquiva"
+nivel = 3
+depois_de = &"folego1"
+soma = {
+"folego": 15.0
+}
+
+[sub_resource type="Resource" id="folego3"]
+script = ExtResource("2")
+id = &"folego3"
+nome = "Segundo fôlego"
+frase = "O fôlego volta 25 % mais depressa. Quando chega ao fim, enche-se metade, uma vez por minuto."
+icone = "correr"
+nivel = 6
+depois_de = &"folego2"
+
+[resource]
+script = ExtResource("1")
+id = &"folego"
+nome = "Fôlego"
+diz = "Para nunca parar."
+icone = "vento"
+nos = Array[ExtResource("2")]([SubResource("folego1"), SubResource("folego2"), SubResource("folego3")])

@@ -13,7 +13,7 @@ func rumo(a: float, f := 1.0) -> void:
 	vara(w.x, w.z)
 func t() -> float: return Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)
 func sela(g := 0.0, onde := CAMPO) -> void:
-	vara(0, 0); depressa = false; InputRouter.disparar = false; h.defende = false
+	vara(0, 0); depressa = false; InputRouter.disparar = false; h.defende = false; j.partida.relogio = 5.0 # o dia não acaba a meio da prova
 	if h.estado == 12: h._larga_sela()
 	await j.muda_para(onde, g); await r.seg(0.3)
 	m.poe(h.global_position + Vector3(1.4, 0, 0).rotated(Vector3.UP, g), g); await r.q(4)
@@ -96,7 +96,8 @@ func _boneco(q: Vector3) -> Node:
 
 func luta():
 	for quem in ([h.quem] if r.args().size() > 3 else ["brites", "fernao", "mecia", "gaspar"]):
-		h.veste(quem); await r.q(3); await luta_de(quem)
+		if h.estado == 12: h._larga_sela()
+		j.partida.heroi = quem; j.partida.mao = []; j.partida.eq = {}; j.partida.veste_classe(); h.veste(quem); h.cura_tudo(); await r.q(3); await luta_de(quem)
 
 func luta_de(quem: String):
 	var perto: bool = float(h.ficha.chega) < 9.0

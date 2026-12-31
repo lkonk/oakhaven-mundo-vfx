@@ -1,11 +1,10 @@
 class_name PainelBolsa
-extends PaginasTinta
-## As páginas do que se traz e do que se segue: peças, runas, talentos, encomendas, loja e diário.
+extends PaginaArvore
+## As páginas do que se traz e do que se segue: peças, runas, encomendas, loja e diário.
 ## PainelCalcada herda isto e junta-lhe o resto do menu.
 
 const ICONE_PECA := {"montante": "espadas", "martelo": "malho", "maca": "malho", "gibao": "couraca", "malha": "couraca", "brigantina": "couraca",
 	"capuz": "elmo", "ferro": "elmo", "bacinete": "elmo", "celada": "elmo", "coroa": "elmo", "chifres": "elmo"}
-const RAMO_ICONE := {"lamina": "espada", "muralha": "defesa", "chama": "fogo", "sangue": "sangue", "verbo": "poder"}
 const RUNA_ICONE := {"fogo": "fogo", "gelo": "gelo", "veneno": "breu", "sangue": "sangue"}
 
 
@@ -70,7 +69,7 @@ func _aba_pecas() -> Dictionary:
 		l.append(_linha_peca(i, _peca.bind(i), false, "melhor" if p.e_melhor(i) else ""))
 	var h := jogo.heroi
 	return {"sub": "Bolsa: %d de %d. Runas: %s." % [p.bolsa.size(), RegrasCalcada.BOLSA, _diz_runas()], "itens": l,
-		"texto": "Vida %d, fôlego %d, defesa %d%%, golpe %d%%, poderes %d%%, certeiro %d%%." % [int(h.vida_max), int(h.folego_max), roundi(p.soma("defesa") * 100), roundi(p.forca() * 100), roundi(p.fe() * 100), roundi(p.soma("critico") * 100)]}
+		"texto": "Vida %d, fôlego %d, defesa %d%%, golpe %d%%, poderes %d%%, certeiro %d%%." % [int(h.vida_max), int(h.folego_max), roundi(p.defesa() * 100), roundi(p.forca() * 100), roundi(p.fe() * 100), roundi(p.soma("critico") * 100)]}
 
 
 func _diz_runas() -> String:
@@ -163,36 +162,6 @@ func _usa_amuleto(id: String) -> void:
 	var e := _escolha
 	_amuletos()
 	_escolha = e
-
-
-# ---------- Talentos ----------
-
-func _aba_talentos() -> Dictionary:
-	var p := jogo.partida
-	var l := []
-	var ramos: Dictionary = RegrasCalcada.t("ramos")
-	var todos: Dictionary = RegrasCalcada.t("talentos")
-	for r: String in ramos:
-		for id: String in todos:
-			if todos[id].ramo != r:
-				continue
-			var tenho: bool = id in p.talentos
-			var abre := RegrasCalcada.abre_talento(p.talentos, id)
-			l.append(item(todos[id].nome, RegrasCalcada.diz_talento(id), _aprende_talento.bind(id), tenho, not tenho and not (abre and p.lumes > 0),
-				{"icone": RAMO_ICONE[r] if tenho or abre else "cadeado", "valor": "aceso" if tenho else ramos[r][0] if abre else ""}))
-	for id: String in p.licoes:
-		var q: Dictionary = RegrasCalcada.t("licoes")[id]
-		l.append(item(q.nome, RegrasCalcada.DIZ_AQUI.get(id, q.diz), Callable(), true, false, {"icone": "livro", "valor": "lição"}))
-	return {"sub": "Tens %d por acender. Cada nível dá um." % p.lumes, "itens": l, "uma_coluna": true}
-
-
-func _aprende_talento(id: String) -> void:
-	jogo.partida.aprende_talento(id)
-	jogo.heroi.mede()
-	jogo.heroi.fsm.laco_firme = jogo.partida.sabe("v2")
-	AudioBusManager.diz("magia")
-	SaveManager.grava()
-	_fica("Talentos")
 
 
 # ---------- Na cidade: runas, loja e encomendas ----------
@@ -353,7 +322,7 @@ func _aba_diario() -> Dictionary:
 	for q: Dictionary in RegrasCalcada.t("colegios"):
 		var id: String = q.k
 		if id in p.licoes:
-			l.append(item(q.nome, "Lição aprendida: " + String(RegrasCalcada.t("licoes")[id].nome), Callable(), false, true, {"icone": "visto"}))
+			l.append(item(q.nome, "%s: %s" % [RegrasCalcada.t("licoes")[id].nome, RegrasCalcada.DIZ_AQUI.get(id, RegrasCalcada.t("licoes")[id].diz)], Callable(), false, true, {"icone": "visto"}))
 		elif p.viu("col_" + id):
 			l.append(item(q.nome, q.sub, _segue.bind("col_" + id), p.cron.segue == "col_" + id, false, {"icone": "roda", "valor": "prova"}))
 	for id: String in RegrasCalcada.t("fundos"):
