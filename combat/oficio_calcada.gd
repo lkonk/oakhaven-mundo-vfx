@@ -180,6 +180,7 @@ func acerta(i: InimigoCalcada, dano: float, de: Vector3, empurra := 2.5, forte :
 	if pesado and p.sabe("l4") and not i.ficha.chefe and i.vida < i.vida_cheia * 0.33:
 		dano = maxf(dano, i.vida / 0.9 + 1.0)
 	i.leva(dano, de, empurra * (1.0 + p.soma("recuo")))
+	h.recebe_vida(h.rally.acertou(dano))
 	if familia in ["espada", "adagas", "vara"]:
 		carga = minf(carga + 1.0, carga_max)
 	h.jogo.magia.adianta((0.5 if p.sabe("v3") else 0.0) + (0.35 if familia == "vara" else 0.0))

@@ -195,6 +195,15 @@ SONS |= {
     "espora": lambda: curto("espora", soma(modos(.22, [2900, 4300], [26, 34], [.35, .2]), casco(90, .2, .5) * .8), .4)}
 SONS |= {"p_" + n: (lambda n=n, f=f: curto("p_" + n, f(), .6)) for n, f in LANCA.items()}
 SONS |= {"i_" + n: (lambda n=n, f=f: curto("i_" + n, f(), .75)) for n, f in BATE.items()}
+# Corpo a corpo da Etapa 2. O aparo perfeito é um sino de ferro limpo sobre um estalo seco; o normal ("aparo") é mais curto e baço.
+def _ferro(d, f, k): return modos(d, [f, f * 1.506, f * 2.13, f * 2.96, f * 4.07, f * 5.3], [k, k * 1.2, k * 1.7, k * 2.4, k * 3.6, k * 5], [.55, .5, .42, .3, .2, .12])
+def _estalo(d=.05, hi=9000): return passa(ruido(d), 1800, hi) * env(d, .0006, 95)
+SONS |= {
+    "aparo_perfeito": lambda: curto("aparo_perfeito", eco(soma(_estalo(.07) * 1.3, _ferro(1.5, 1480, 3.4), atras(_ferro(1.2, 2220, 4.2) * .4, .018), modos(.22, [118, 176], [19, 24], [.8, .4])), 1.2, .34, 4, 6000), .72),
+    "transforma": lambda: curto("transforma", soma(varre(ruido(.17), 700, 5200) * np.minimum(tt(.17) / .12, 1) * .5, *[atras(soma(_estalo(.03) * g, _ferro(.12, f, 34) * g), s) for s, f, g in ((.05, 1900, .35), (.09, 1700, .45), (.15, 760, 1.0))], atras(_ferro(.7, 930, 8) * .5, .15)), .6),
+    "transforma_fecha": lambda: curto("transforma_fecha", soma(varre(ruido(.14), 4600, 800) * env(.14, .01, 9) * .5, *[atras(soma(_estalo(.03) * g, _ferro(.1, f, 40) * g), s) for s, f, g in ((.04, 1500, .4), (.12, 610, 1.0))], atras(_ferro(.4, 820, 14) * .4, .12)), .55),
+    "executa": lambda: curto("executa", eco(soma(varre(ruido(.12), 5200, 1200) * env(.12, .004, 16) * .6, atras(modos(.5, [62, 93, 141], [7, 10, 15], [1.0, .6, .35]), .03), atras(passa(ruido(.34), 180, 1500) * env(.34, .004, 12) * .9, .03), atras(_ferro(.9, 640, 6) * .28, .035)), .8, .3, 5, 2600), .78),
+    "passo_seco": lambda: curto("passo_seco", soma(varre(ruido(.2), 500, 2600) * np.sin(np.pi * tt(.2) / .2) ** 2 * .8, modos(.1, [96, 150], [34, 44], [.7, .3]), atras(passa(ruido(.09), 300, 1900) * env(.09, .003, 38) * .8, .17)), .42)}
 if __name__ == "__main__":
     os.makedirs(PASTA, exist_ok=True)
     for n in sys.argv[1:] or SONS: SONS[n](); print(n, os.path.getsize(PASTA + n + ".ogg") // 1024, "KB")

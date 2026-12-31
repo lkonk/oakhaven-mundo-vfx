@@ -759,7 +759,7 @@ func _recado_opcoes(t: String) -> void:
 	AudioBusManager.diz("folha")
 
 
-const AJUDA: Array[Array] = [["golpe", "Golpe. Três seguidos fazem a série"], ["pesado", "Pesado. A correr, investida"], ["esquiva", "Esquiva. Atravessa golpes"], ["salto", "Salto"], ["defesa", "Defesa. No instante certo, apara"], ["poder", "Lançar o poder"], ["troca", "Trocar de poder"], ["frasco", "Beber o frasco"], ["usar", "Falar, abrir, acender"], ["mira", "Prender a mira"], ["correr", "Correr a sério"], ["mapa", "Mapa"]]
+const AJUDA: Array[Array] = [["golpe", "Golpe. Três seguidos fazem a série"], ["pesado", "Pesado. A correr, investida"], ["esquiva", "Rolar. Com mira, passo rápido"], ["salto", "Salto"], ["defesa", "Defesa. No instante certo, apara"], ["forma", "Mudar a forma da arma"], ["poder", "Lançar o poder"], ["troca", "Trocar de poder"], ["frasco", "Beber o frasco"], ["usar", "Falar, abrir, acender"], ["mira", "Prender a mira"], ["correr", "Correr a sério"], ["mapa", "Mapa"]]
 
 
 ## Página dos comandos: o desenho dos botões troca ali mesmo, sem sair.

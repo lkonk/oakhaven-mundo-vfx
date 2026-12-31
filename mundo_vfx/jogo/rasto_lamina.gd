@@ -46,9 +46,9 @@ func quadro(delta: float) -> void:
 		_b.remove_at(0)
 	if _ligado and _figura and _figura.arma:
 		var t := _lamina()
-		var ponta := _figura.arma.mesh.get_aabb().end.y
-		_a.append(t * Vector3(0, ponta * 0.42, 0))
-		_b.append(t * Vector3(0, ponta * 0.99, 0))
+		var l := _figura.lamina()
+		_a.append(t * Vector3(0, l.x, 0))
+		_b.append(t * Vector3(0, l.y, 0))
 		_i.append(0.0)
 	_malha.clear_surfaces()
 	if _a.size() < 3:

@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## Um inimigo. Regras aqui (vida, golpes, estados); a imagem está em Figura.
 ## De dia guarda um lugar. De noite marcha pela calçada, bate no portão e leva gente da praça.
 
-enum E { RONDA, MARCHA, PERSEGUE, RODEIA, GOLPE, FERIDO, CAIDO, MORTO }
+enum E { RONDA, MARCHA, PERSEGUE, RODEIA, GOLPE, FERIDO, CAIDO, MORTO, EXPOSTO }
 
 var ficha: FichaInimigo
 var mestre: MestreCalcada
@@ -26,6 +26,10 @@ var senhor := false
 ## Quando foi chamado pela última vez (relógio do mestre).
 var usado := 0.0
 var sobe := 0.0 # segundos a sair da água
+## Segundos de guarda partida que faltam: enquanto houver, o herói pode executá-lo.
+var exposto := 0.0
+var hurtbox: HurtBox3D
+var hitbox: HitBox3D
 var aberto := 0.0 # aparado ou sem aprumo: leva o dobro
 
 var _t := 0.0
@@ -74,6 +78,16 @@ func _ready() -> void:
 	s.shape = c
 	s.position.y = ficha.altura * 0.5
 	add_child(s)
+	hurtbox = HurtBox3D.new()
+	hurtbox.name = "HurtBox"
+	add_child(hurtbox)
+	hurtbox.dono = self
+	hurtbox.mede(ficha.raio, ficha.altura)
+	hitbox = HitBox3D.new()
+	hitbox.name = "HitBox"
+	hitbox.procura = HurtBox3D.DO_HEROI
+	add_child(hitbox)
+	hitbox.tocou.connect(_tocou)
 	figura = FiguraFera.new() if ficha.fera != "" else Figura.new()
 	figura.quem = ficha.quem
 	figura.trocas = ficha.trocas
@@ -113,6 +127,8 @@ func nasce(onde: Vector3, olha := 0.0, extra := {}) -> void:
 	lugar = ""
 	sobe = 0.0
 	aberto = 0.0
+	exposto = 0.0
+	hurtbox.liga(true)
 	_queima = 0.0
 	_abalo = 0.0
 	_empurra = Vector3.ZERO
@@ -152,6 +168,9 @@ func recolhe() -> void:
 	ativo = false
 	morto = false
 	visible = false
+	exposto = 0.0
+	hitbox.fecha()
+	hurtbox.liga(false)
 	collision_layer = 0
 	process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -192,7 +211,7 @@ func sofre(que: String, segundos: float, q: float, de := Vector3.ZERO) -> void:
 	elif que == "ergue" and ficha.raio > 0.45:
 		que = "prende" # os pesados não saem do chão
 	if que == "atordoa":
-		if estado not in [E.CAIDO, E.MORTO]:
+		if estado not in [E.CAIDO, E.MORTO, E.EXPOSTO]:
 			_atordoa(segundos)
 		return
 	var ja: Array = males.get(que, [0.0, 0.0])
@@ -214,7 +233,7 @@ func abala(q: float) -> void:
 	if morto or not ativo:
 		return
 	_abalo += q
-	if _abalo >= ficha.firmeza and estado not in [E.CAIDO, E.MORTO]:
+	if _abalo >= ficha.firmeza and estado not in [E.CAIDO, E.MORTO, E.EXPOSTO]:
 		_abalo = 0.0
 		_atordoa(0.5)
 		aberto = 1.1
@@ -244,6 +263,7 @@ func paga_conta() -> void:
 
 
 func _atordoa(segundos: float) -> void:
+	hitbox.fecha()
 	_olho.visible = false
 	estado = E.FERIDO
 	_t = minf(0.42 - segundos, 0.0)
@@ -321,7 +341,7 @@ func _passa_males(delta: float) -> float:
 
 ## Chamado pelo mestre algumas vezes por segundo.
 func decide() -> void:
-	if morto or sobe > 0.0 or estado in [E.GOLPE, E.FERIDO, E.CAIDO] or males.has("gela") or males.has("ergue"):
+	if morto or sobe > 0.0 or estado in [E.GOLPE, E.FERIDO, E.CAIDO, E.EXPOSTO] or males.has("gela") or males.has("ergue"):
 		return
 	var h := mestre.jogo.heroi
 	var d := _ate_heroi().length()
@@ -427,6 +447,8 @@ func leva(dano: float, de: Vector3, forca := 3.0, _tipo := "arma") -> void:
 		return
 	if ficha.chefe and not furia and vida < vida_cheia * 0.5:
 		furia = true
+		exposto = 0.0
+		hitbox.fecha()
 		_abalo = 0.0
 		figura.faz("chamar", {"ritmo": 1.6, "sai": 0.3})
 		estado = E.FERIDO
@@ -435,6 +457,8 @@ func leva(dano: float, de: Vector3, forca := 3.0, _tipo := "arma") -> void:
 		mestre.jogo.efeitos.anel(global_position, Color(0.3, 0.8, 1.0), 7.0)
 		mestre.jogo.camara.treme(0.7)
 		AudioBusManager.toca("rosna_" + ficha.quem, global_position, 4.0)
+		return
+	if estado == E.EXPOSTO: # de joelhos já não vacila mais
 		return
 	_abalo += dano
 	if _abalo >= ficha.firmeza:
@@ -456,6 +480,9 @@ func _morre() -> void:
 	estado = E.MORTO
 	_t = 0.0
 	_olho.visible = false
+	exposto = 0.0
+	hitbox.fecha()
+	hurtbox.liga(false)
 	collision_layer = 0
 	figura.faz("morte", {"entra": 0.08, "fixa": true, "ritmo": 1.15})
 	AudioBusManager.toca("morte_" + ficha.quem, global_position)
@@ -531,6 +558,12 @@ func _physics_process(delta: float) -> void:
 				vai = -global_basis.z * float(_golpe.passo) / 0.3 * _ritmo() / _golpe.bate.size()
 		E.FERIDO:
 			if _t > (0.42 if not ficha.chefe else 1.3 if furia and _espera > 0.0 else 0.5):
+				estado = E.RODEIA
+		E.EXPOSTO:
+			exposto -= delta
+			if exposto <= 0.0:
+				exposto = 0.0
+				figura.solta_acao(0.3)
 				estado = E.RODEIA
 		E.CAIDO:
 			if _t > 1.5 and figura.acao == "":
@@ -660,8 +693,14 @@ func _bate(h: HeroiCalcada) -> void:
 		AudioBusManager.toca("pancada", p)
 	if j.magia.isco != null and not ficha.chefe:
 		return # bateu no reflexo
-	var d := _ate_heroi()
-	if d.length() < float(_golpe.alc) and absf(h.global_position.y - global_position.y) < 2.0 and rad_to_deg(d.angle_to(frente)) < float(_golpe.arco) * 0.5:
+	# o raio do herói já conta na HurtBox dele
+	hitbox.abre(global_position, float(_golpe.alc) - 0.33, frente, _golpe.arco, h.dados.hitbox_inimigo)
+
+
+## A HitBox deste golpe encontrou o herói.
+func _tocou(b: HurtBox3D) -> void:
+	var h := b.dono as HeroiCalcada
+	if h and estado == E.GOLPE and absf(h.global_position.y - global_position.y) < 2.0:
 		h.leva(dano() * float(_golpe.forca), global_position, ficha.raio > 0.45, self)
 
 
@@ -669,15 +708,43 @@ func longe_de(n: Node3D) -> float:
 	return global_position.distance_to(n.global_position)
 
 
-## O herói aparou no momento certo.
-func aparado() -> void:
+## Aparo perfeito: a guarda parte-se, cai de joelhos e pode ser executado durante `segundos`.
+func parte_guarda(segundos: float) -> void:
+	if morto or not ativo:
+		return
+	hitbox.fecha()
 	_olho.visible = false
+	estado = E.EXPOSTO
+	exposto = segundos
+	aberto = segundos
 	_t = 0.0
-	estado = E.FERIDO
-	_espera = 1.1
 	_abalo = 0.0
-	aberto = 1.4
-	figura.faz("ferido_b", {"entra": 0.04, "ritmo": 0.4})
+	_espera = 0.6
+	figura.faz("ferido_b" if ficha.fera != "" or ficha.flutua else "agachado", {"entra": 0.12, "ritmo": 0.5 if ficha.fera == "" else 0.25, "sai": 0.35})
+
+
+## Aparo normal: o golpe resvala, perde o passo mas fica de pé.
+func desviado(q: float) -> void:
+	if morto or not ativo or estado == E.EXPOSTO:
+		return
+	hitbox.fecha()
+	_atordoa(0.55 if not ficha.chefe else 0.3)
+	abala(q)
+
+
+## O herói já o tem na ponta do ferro: não se mexe até ao golpe.
+func fica_a_merce(segundos: float) -> void:
+	exposto = maxf(exposto, segundos)
+	aberto = maxf(aberto, segundos)
+	velocity = Vector3.ZERO
+	_empurra = Vector3.ZERO
+
+
+func acaba_execucao() -> void:
+	exposto = 0.0
+	if estado == E.EXPOSTO:
+		estado = E.FERIDO
+		_t = 0.0
 
 
 ## Longe da câmara a animação avança menos vezes.

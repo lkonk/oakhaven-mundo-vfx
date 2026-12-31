@@ -1,12 +1,14 @@
 class_name CombatFSM
-extends RefCounted
-## Estados do herói em luta, sem nós nem imagem: que ordens cortam que estado, a memória dos comandos,
+extends Node
+## A StateMachine do herói: em que estado está, que ordens cortam que estado, a memória dos comandos,
 ## a mira presa e o laço (alternar arma e feitiço soma 7% por elo).
+## Os estados de luta são os nós filhos (EstadoHeroi): cada um sabe entrar, andar e sair. Os de andar,
+## nadar, montar e beber continuam no corpo, em HeroiCalcada.
 
 signal mudou(de: int, para: int)
 signal enlacou(elos: int)
 
-enum E { IDLE, MOVE, AIR, DODGE, ATTACK, CAST, PARRY, DRINK, STAGGER, SWIM, CLIMB, DEAD, RIDE }
+enum E { IDLE, MOVE, AIR, DODGE, ATTACK, CAST, PARRY, DRINK, STAGGER, SWIM, CLIMB, DEAD, RIDE, QUICKSTEP, EXECUTE, TRANSFORM }
 
 const LACO := 0.07
 const LACO_MAX := 5
@@ -14,10 +16,12 @@ const LACO_MAX := 5
 const LACO_SEG := 5.0
 ## Estado -> ordens que o cortam. O instante a partir do qual cortam é do próprio golpe.
 const CORTES := {
-	E.ATTACK: ["esquiva", "salto", "poder", "pesado"],
-	E.DODGE: ["golpe", "pesado", "esquiva", "salto", "poder", "frasco"],
+	E.ATTACK: ["esquiva", "salto", "poder", "pesado", "forma"],
+	E.DODGE: ["golpe", "pesado", "esquiva", "salto", "poder", "frasco", "forma"],
+	E.QUICKSTEP: ["golpe", "pesado", "esquiva", "salto", "poder", "frasco", "forma"],
+	E.TRANSFORM: ["esquiva", "golpe", "pesado", "salto"],
 	E.CAST: ["esquiva", "golpe"],
-	E.PARRY: ["golpe", "pesado", "esquiva", "salto", "poder"],
+	E.PARRY: ["golpe", "pesado", "esquiva", "salto", "poder", "forma"],
 	E.DRINK: ["esquiva"],
 }
 
@@ -38,6 +42,22 @@ var _elo := ""
 var _laco_t := 0.0
 
 
+var _nos := {} # estado -> EstadoHeroi
+
+
+## Dá a cada estado filho o corpo que ele move.
+func liga(h: HeroiCalcada) -> void:
+	for n in get_children():
+		if n is EstadoHeroi:
+			n.h = h
+			_nos[n.estado] = n
+
+
+## O nó que trata do estado atual, ou null se é o corpo que o trata.
+func no() -> EstadoHeroi:
+	return _nos.get(estado)
+
+
 func passo(delta: float) -> void:
 	t += delta
 	_ordem_t = maxf(_ordem_t - delta, 0.0)
@@ -55,6 +75,8 @@ func vai(novo: int) -> void:
 		return
 	antes = estado
 	estado = novo as E
+	if _nos.has(antes):
+		_nos[antes].sai()
 	mudou.emit(antes, estado)
 
 

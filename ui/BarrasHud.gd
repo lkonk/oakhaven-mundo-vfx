@@ -4,6 +4,7 @@ extends PecaHud
 ## A barra do chefe, ao meio, também é daqui. Com tudo cheio e calmo as barras recuam.
 
 const VIDA := Color(0.72, 0.13, 0.10)
+const RALLY := Color(0.93, 0.56, 0.20) ## a vida que ainda se pode ganhar a bater
 const FOLEGO := Color(0.58, 0.62, 0.36)
 const APRUMO := Color(0.70, 0.66, 0.58)
 const FULGOR := Color(0.52, 0.80, 0.94)
@@ -38,7 +39,7 @@ func avanca(delta: float) -> void:
 			_chefe_lento = lerpf(_chefe_lento, maxf(_chefe.vida, 0.0) / _chefe.vida_cheia, 1.0 - exp(-3.0 * delta))
 	var cheio := h.vida >= h.vida_max * 0.995 and h.folego >= h.folego_max * 0.98 and hud.calma > 0.9
 	_forca = move_toward(_forca, 0.66 if cheio else 1.0, delta * (0.8 if cheio else 5.0))
-	assina([h.fsm.laco, int(h.fsm.folga_do_laco() * 20.0), int(h.vida * 2.0), int(_vida_lenta * 400.0), h.vida_max, int(h.folego), int(h.aprumo), int(h.fulgor * 40.0), h.calor, h.oficio.familia, int(h.oficio.carga), int(h.curar_em * 4.0),
+	assina([h.fsm.laco, int(h.fsm.folga_do_laco() * 20.0), int(h.vida * 2.0), int(h.rally.guardado * 3.0), int(_vida_lenta * 400.0), h.vida_max, int(h.folego), int(h.aprumo), int(h.fulgor * 40.0), h.calor, h.oficio.familia, int(h.oficio.carga), int(h.curar_em * 4.0),
 		p.xp, p.pontos, p.gente, p.turfa, p.ferro, p.moedas, int(hud.calma * 20.0), int(_forca * 30.0),
 		_mostra_chefe(), int(_chefe_lento * 400.0) if _chefe else 0, int(_chefe.vida) if _chefe else 0, margem])
 
@@ -67,6 +68,13 @@ func _draw() -> void:
 		losango(o + Vector2(23, -23), 6.5, BRASA)
 	var b := o + Vector2(42, -27)
 	barra(Rect2(b, Vector2(largo * minf(h.vida_max / 140.0, 1.0), 11)), h.vida / h.vida_max, Color(VIDA, _forca), _vida_lenta)
+	if h.rally.guardado > 0.5: # rally
+		var barra_vida := Rect2(b, Vector2(largo * minf(h.vida_max / 140.0, 1.0), 11))
+		var de_k := h.vida / h.vida_max
+		var ate_k := minf(de_k + h.rally.guardado / h.vida_max, 1.0)
+		var pulsa := 0.78 + 0.22 * sin(Time.get_ticks_msec() * 0.012)
+		tinta(Rect2(BARRA.position + Vector2(BARRA.size.x * de_k, 0), Vector2(BARRA.size.x * (ate_k - de_k), BARRA.size.y)),
+			Rect2(barra_vida.position + Vector2(barra_vida.size.x * de_k, 0), Vector2(barra_vida.size.x * (ate_k - de_k), barra_vida.size.y)), Color(RALLY, pulsa))
 	barra(Rect2(b + Vector2(-1, 17), Vector2(largo * 0.80, 7)), h.folego / h.folego_max, Color(FOLEGO, _forca))
 	barra(Rect2(b + Vector2(-3, 29), Vector2(largo * 0.62, 4.5)), h.aprumo / h.aprumo_max, Color(APRUMO, _forca))
 	var g := b + Vector2(7, 51)
