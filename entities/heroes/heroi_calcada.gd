@@ -553,6 +553,8 @@ func _aterra() -> void:
 		_acaba_salto()
 		return
 	_pouso_v = clampf(_vy * 0.16, -2.6, -0.5) # as pernas dobram conforme a queda
+	if _vy > -2.5: # um degrau, ou acabado de chegar: nem pó nem baque
+		return
 	jogo.efeitos.poeira(global_position, 1.2 if forte else 0.7)
 	AudioBusManager.toca("pousa", global_position, 0.0 if forte else -6.0)
 	if forte:

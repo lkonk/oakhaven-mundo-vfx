@@ -30,7 +30,7 @@ func corre():
 	j.painel._heroi(false, 2); await r.q(2)
 	clica("Escolher"); await r.q(2)
 	clica("Sentinela"); await r.q(2)
-	ve("a entrada fala de Ausenda e não de noites", "Ausenda" in j.painel._pag.texto and not "noites" in j.painel._pag.texto)
+	ve("a entrada fala da ilha e não de noites", "ilha" in j.painel._pag.texto and not "noites" in j.painel._pag.texto)
 	clica("Começar"); await corre_livre()
 	ve("campanha a decorrer", G.em_campanha and not G.is_training_area and j.partida.heroi == "mecia")
 	ve("partida em disco", FileAccess.file_exists(S.CAMINHO))

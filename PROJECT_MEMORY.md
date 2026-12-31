@@ -11,6 +11,8 @@ Ler antes de mexer. Se este ficheiro e o código disserem coisas diferentes, man
 | `PROGRESSION_MODE` | `OPEN_LEGACY_ER` |
 | `VISUAL_STYLE` | `cel_shading_dark_adventure_fantasy` |
 | `world_size_m` | `6000.0` |
+| manifesto | `res://world/manifest.tres` (blocos de 256 m, `chunk_0_0` = Ilha do Desembarque) |
+| `spawn_transform` | (-338, 0.6, -288), virado a sul |
 
 **Campanha:** exploração aberta. Marcos da calçada, fogueiras de regresso, terras que abrem aos poucos (nível, badalos, fogueiras), masmorras, três badalos da Sé e Ausenda no fim da calçada. Dois fins, e o mundo continua depois deles.
 **Cidades, portões e muralhas** são ruínas, abrigo e entradas de masmorra. Nunca bases a defender.
@@ -24,6 +26,7 @@ Ler antes de mexer. Se este ficheiro e o código disserem coisas diferentes, man
 | Ondas da noite e inimigos em marcha | guardas de cada lugar e encontros ao acaso |
 | Relógio de sete noites, livro da manhã, 22 pessoas para vencer | dia e noite sem prazo |
 | Derrota por queda da muralha | não há |
+| Começar na praça da Portagem | chegar pela praia da Ilha do Desembarque |
 | `PortagemDefenseEntry.tscn`, `principal.tscn` | `OpenWorldEntry.tscn` |
 | Versão web (HTML5/Three.js) e as ferramentas que a liam | Godot 4, só |
 
@@ -34,7 +37,7 @@ Ficam, por não serem prazo de campanha: o tempo das provas dos colégios (desaf
 ## Inventário (não se perde nada disto)
 `MELHORAR:` para o que existe, `NOVO:` só para o inédito.
 
-- `MELHORAR:` 4 heróis com arma fixa, segunda arma, montarias (cavalo e loba), 43 poderes com 4 fases, 18 terras, 80 lugares, 10 masmorras, 13 colégios, 12 histórias, 32 inimigos, clima, companheiros, árvore de talentos, 5 perfis de desempenho.
+- `MELHORAR:` 4 heróis com arma fixa, segunda arma, montarias (cavalo e loba), 43 poderes com 4 fases, 18 terras, 82 lugares, 10 masmorras, 13 colégios, 12 histórias, 32 inimigos, clima, companheiros, árvore de talentos, 5 perfis de desempenho.
 - `NOVO:` Cripta da Sé, Hoste da Ferrugem.
 
 ## Regras de feitura

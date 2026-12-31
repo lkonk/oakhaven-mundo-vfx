@@ -10,6 +10,7 @@ const LUZES := 9 ## lanternas que alumiam mesmo, as mais próximas
 var mapa: MapaMundo
 var relevo: RelevoMundo
 var obras: ObrasMundo
+var zona: ZonaInicial
 var flora: FloraMundo
 var relva: RelvaMundo
 var ar: BiomeAtmosphere
@@ -27,6 +28,7 @@ var _rumo := Vector2.ZERO
 
 func ergue() -> void:
 	var d: DadosMundo = load(DADOS + "mundo.res")
+	ZonaInicial.molda(d)
 	mapa = MapaMundo.new(d)
 	_materiais()
 	ar = BiomeAtmosphere.new()
@@ -38,6 +40,9 @@ func ergue() -> void:
 	obras = ObrasMundo.new()
 	add_child(obras)
 	obras.prepara(d, mats.obra, mats.rio, mats.lava)
+	zona = ZonaInicial.new()
+	add_child(zona)
+	zona.ergue(mapa, mats.obra, d)
 	flora = FloraMundo.new()
 	add_child(flora)
 	flora.prepara(mapa, mats.folha, mats.rocha, mats.cartao)
@@ -66,7 +71,7 @@ func _materiais() -> void:
 	var img := Image.create_from_data(MapaMundo.N, MapaMundo.N, false, Image.FORMAT_RF, mapa.d.alt.to_byte_array())
 	var t := {"altura": ImageTexture.create_from_image(img), "baixios": _baixios(img), "grao": load(PINTURA + "grao.png")}
 	for n: String in ["nor", "masc", "relva", "chao", "rocha", "flor"]:
-		t[n] = load(DADOS + n + ".res")
+		t[n] = ZonaInicial.pinta(n, load(DADOS + n + ".res"), mapa.d)
 	var chao: Texture2D = load(PINTURA + "chao.png")
 	var obra: Texture2D = load(PINTURA + "obra.png")
 	for q: Array in [["terreno", "terreno", chao], ["obra", "obra", obra], ["folha", "folha", null], ["rocha", "rocha", chao], ["cartao", "cartao", null], ["relva", "relva", null], ["mar", "agua", null], ["rio", "agua", null], ["lava", "lava", null], ["lume", "lume", null], ["bruma", "banco_nevoa", null], ["facho", "facho_luz", null]]:
