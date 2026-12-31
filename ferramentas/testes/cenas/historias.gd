@@ -24,7 +24,7 @@ func corre() -> void:
 			p.cron.segue = id; p.fase = "dia"; p.relogio = 5.0; j.a_correr = true
 			var ok: bool = await _passo(c, id, opc)
 			if c.passo(id) == antes and not ok:
-				print("PRESO ", id, " passo ", antes, " ", c.agora(id).tipo, " alvo ", c.alvo(), " heroi ", j.heroi.global_position.round(), " perto ", j._procura_usavel().get("texto", "nada")); break
+				print("PRESO ", id, " passo ", antes, " ", c.agora(id).tipo, " alvo ", c.alvo(), " heroi ", j.heroi.global_position.round(), " perto ", j._procura_usavel().get("texto", "nada"), " n ", p.cron.n, " cena ", c._cenas.get(id, {}).get("i"), c._cenas.get(id, {}).get("pontos"), " corre ", c._corre, " vivos ", j.mestre.vivos().size()); break
 		print("  ", c.estado(id).estado, " feito ", p.cron.feito)
 	print("RESUMO nivel ", p.nivel(), " gente ", p.gente, " bolsa ", p.bolsa.size(), " feito ", p.cron.feito)
 func _ate(f: Callable, s := 20.0) -> bool:
@@ -56,7 +56,9 @@ func _passo(c, id: String, opc: int) -> bool:
 	await _vai(o)
 	await _ate(func() -> bool: return false, 1.6)
 	var o2: Variant = c.alvo()
-	if o2 != null and s.tipo in ["fala", "usa", "serpe"]:
+	if o2 != null and s.tipo in ["diz", "chefe", "cerco", "escolta"]:
+		var l: Vector3 = c._livre(o2); o2 = Vector2(l.x, l.z)
+	if o2 != null and s.tipo in ["fala", "usa", "serpe", "diz", "chefe", "cerco", "escolta"]:
 		j.heroi.global_position = Vector3(o2.x + 1.1, 0, o2.y); j.heroi.global_position.y = j.mundo.altura(o2.x + 1.1, o2.y) + 0.2
 	match String(s.tipo):
 		"fala":
