@@ -145,7 +145,11 @@ func pancada() -> void:
 	if atual.has("lua"):
 		j.efeitos.meia_lua(h.global_position + Vector3(0, 1.05, 0), h.rotation.y, float(atual.raio), h.ficha.rasto)
 	_sentiu = false
-	var n := hitbox.abre(_centro, atual.raio, dir, float(atual.arco) if not atual.has("chao") else 360.0, dados.hitbox_aberta)
+	var leque := float(atual.arco) if not atual.has("chao") else 360.0
+	if atual.get("atravessa", false): # já passou por quem queria ferir: apanha também quem ficou para trás
+		leque = 360.0
+		_centro -= dir * 1.2
+	var n := hitbox.abre(_centro, atual.raio, dir, leque, dados.hitbox_aberta)
 	h.oficio.remata(atual, _centro, dir, _peso)
 	if h.quem == "fernao" and h.oficio.familia == "":
 		n += _calor(n)
