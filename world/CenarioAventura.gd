@@ -11,6 +11,7 @@ var mapa: MapaMundo
 var relevo: RelevoMundo
 var obras: ObrasMundo
 var zona: ZonaInicial
+var blocos: ChunkStreamer
 var flora: FloraMundo
 var relva: RelvaMundo
 var ar: BiomeAtmosphere
@@ -43,9 +44,15 @@ func ergue() -> void:
 	zona = ZonaInicial.new()
 	add_child(zona)
 	zona.ergue(mapa, mats.obra, d)
+	blocos = ChunkStreamer.new()
+	add_child(blocos)
+	blocos.prepara(mapa, relevo, mats.obra)
 	flora = FloraMundo.new()
 	add_child(flora)
 	flora.prepara(mapa, mats.folha, mats.rocha, mats.cartao)
+	var rei := CarvalhoRei.new()
+	add_child(rei)
+	rei.ergue(mapa, flora)
 	relva = RelvaMundo.new()
 	add_child(relva)
 	solto = ArMundo.new()
@@ -165,7 +172,7 @@ func segue(p: Vector3, olho: Vector3, delta: float, tudo := false) -> void:
 	todos(&"lente", olho)
 	todos(&"vigiado", Vector4(p.x, p.y + (2.0 if a_cavalo else 1.1), p.z, 0.0 if tudo else 1.9 if a_cavalo else 1.35))
 	relevo.olha(olho)
-	relevo.pisa(p, 0 if tudo else 1)
+	blocos.segue(p, tudo)
 	obras.segue(olho, tudo)
 	flora.segue(olho, tudo)
 	relva.segue(olho, p)

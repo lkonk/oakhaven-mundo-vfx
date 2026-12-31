@@ -7,7 +7,15 @@ const CASA := 32.0
 const RAIO_CORPOS := 74.0
 const CAMADA_CAMARA := 1 << 15
 const NIVEIS := 5 ## 128, 256, 512, 1024, 2048 m
-const N := 32
+const N := TerrainGenerator.LADO
+const PARTES_LADO := 2 ## casas de 32 m por lado de cada setor sólido
+
+## Um setor de 64 x 64 m de mundo sólido.
+class Setor:
+	var muros := RID()
+	var baixos := RID()
+	var formas: Array[RID] = []
+	var casas: Array[Vector2i] = []
 
 var mapa: MapaMundo
 var material: ShaderMaterial
@@ -16,7 +24,8 @@ var _usados: Array[RID] = []
 var _livres: Array[RID] = []
 var _no_ar := {} ## Vector3i(nível, i, k) -> RID
 var _alto := {} ## Vector3i -> Vector2 (mínimo, máximo)
-var _corpos := {} ## Vector2i -> [corpo, formas]
+var _setores := {} ## Vector2i -> Setor
+var _feitas := {} ## casas de 32 m já sólidas
 var _fila: Array[Vector2i] = []
 var _visto := Vector3(1e9, 0, 0)
 var _pes := Vector2i(1 << 20, 0)
@@ -26,41 +35,10 @@ var _caixas := {} ## medida arredondada -> RID
 func prepara(m: MapaMundo, mat: ShaderMaterial) -> void:
 	mapa = m
 	material = mat
-	_malha = _grelha()
+	_malha = TerrainGenerator.malha_de_desenho()
 	_mede()
 	for i in m.pontes.size():
 		_ponte(m.pontes[i])
-
-
-## Quadrado de 32 x 32 com saia; y é 0 em cima e 1 na saia.
-static func _grelha() -> ArrayMesh:
-	var v := PackedVector3Array()
-	var ix := PackedInt32Array()
-	for k in N + 1:
-		for i in N + 1:
-			v.append(Vector3(i, 0, k))
-	for k in N:
-		for i in N:
-			var o := k * (N + 1) + i
-			ix.append_array([o, o + 1, o + N + 1, o + 1, o + N + 2, o + N + 1])
-	for lado in 4:
-		var o := v.size()
-		for y in 2:
-			for q in N + 1:
-				match lado:
-					0: v.append(Vector3(N - q, y, 0))
-					1: v.append(Vector3(q, y, N))
-					2: v.append(Vector3(0, y, q))
-					3: v.append(Vector3(N, y, N - q))
-		for q in N:
-			ix.append_array([o + q, o + q + 1, o + N + 1 + q, o + q + 1, o + N + 2 + q, o + N + 1 + q])
-	var a := []
-	a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = v
-	a[Mesh.ARRAY_INDEX] = ix
-	var r := ArrayMesh.new()
-	r.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return r
 
 
 ## Altura mínima e máxima de cada quadrado, para a câmara os poder deixar de fora.
@@ -142,7 +120,7 @@ func _poe(q: Vector3i) -> RID:
 func _exit_tree() -> void:
 	for r in _usados:
 		RenderingServer.free_rid(r)
-	for k: Vector2i in _corpos:
+	for k: Vector2i in _setores.keys():
 		_solta(k)
 	for r: RID in _caixas.values():
 		PhysicsServer3D.free_rid(r)
@@ -150,6 +128,7 @@ func _exit_tree() -> void:
 
 # ---------- Corpos ----------
 
+## O pedaço de 32 m onde cai este ponto.
 static func casa(p: Vector3) -> Vector2i:
 	return Vector2i(int(floorf((p.x - MapaMundo.X0) / CASA)), int(floorf((p.z - MapaMundo.Z0) / CASA)))
 
@@ -164,74 +143,77 @@ func pisa(p: Vector3, quantas := 1) -> void:
 		for k in range(-r, r + 1):
 			for i in range(-r, r + 1):
 				var q := c + Vector2i(i, k)
-				if Vector2(i, k).length() * CASA < RAIO_CORPOS and not _corpos.has(q) and q.x >= 0 and q.y >= 0 and q.x < 192 and q.y < 192:
+				if Vector2(i, k).length() * CASA < RAIO_CORPOS and not _feitas.has(q) and q.x >= 0 and q.y >= 0 and q.x < 192 and q.y < 192:
 					_fila.append(q)
 		_fila.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - c).length_squared() < (b - c).length_squared())
-		for q: Vector2i in _corpos.keys():
-			if Vector2(q - c).length() * CASA > RAIO_CORPOS + CASA * 1.5:
-				_solta(q)
-				_corpos.erase(q)
+		for s: Vector2i in _setores.keys():
+			# um setor só sai inteiro, quando já nenhuma das suas casas faz falta
+			var meio := Vector2(s * PARTES_LADO) + Vector2.ONE * (PARTES_LADO - 1) * 0.5
+			if (meio - Vector2(c)).length() * CASA > RAIO_CORPOS + CASA * 2.5:
+				_solta(s)
 	var n := _fila.size() if quantas == 0 else mini(quantas, _fila.size())
 	for i in n:
-		var q: Vector2i = _fila.pop_front()
-		_corpos[q] = _corpo(q)
+		_parte_solida(_fila.pop_front())
 
 
 func firme(p: Vector3) -> bool:
-	return _corpos.has(casa(p))
+	return _feitas.has(casa(p))
+
+
+## Quantos corpos estáticos estão no espaço físico, e quantos setores.
+func corpos_ativos() -> Vector2i:
+	var n := 0
+	for s: Setor in _setores.values():
+		n += int(s.muros.is_valid()) + int(s.baixos.is_valid())
+	return Vector2i(n, _setores.size())
 
 
 func _solta(q: Vector2i) -> void:
-	for r: RID in _corpos[q]:
+	var s: Setor = _setores[q]
+	for r: RID in [s.muros, s.baixos]:
+		if r.is_valid():
+			PhysicsServer3D.free_rid(r)
+	for r in s.formas:
 		PhysicsServer3D.free_rid(r)
+	for c in s.casas:
+		_feitas.erase(c)
+	_setores.erase(q)
 
 
-func _novo_corpo(camada: int, f: RID = RID()) -> RID:
+func _novo_corpo(camada: int) -> RID:
 	var b := PhysicsServer3D.body_create()
 	PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC)
 	PhysicsServer3D.body_set_collision_layer(b, camada)
 	PhysicsServer3D.body_set_collision_mask(b, 0)
-	if f.is_valid():
-		PhysicsServer3D.body_add_shape(b, f)
 	PhysicsServer3D.body_set_space(b, get_world_3d().space)
 	PhysicsServer3D.body_attach_object_instance_id(b, get_instance_id())
 	return b
 
 
-func _corpo(q: Vector2i) -> Array:
-	var x0 := MapaMundo.X0 + q.x * CASA
-	var z0 := MapaMundo.Z0 + q.y * CASA
-	var v := PackedVector3Array()
-	var h := mapa.d.alt
-	for k in 8:
-		for i in 8:
-			var o := (q.y * 8 + k) * MapaMundo.N + q.x * 8 + i
-			var a := Vector3(x0 + i * 4.0, h[o], z0 + k * 4.0)
-			var b := Vector3(a.x + 4.0, h[o + 1], a.z)
-			var c := Vector3(a.x, h[o + MapaMundo.N], a.z + 4.0)
-			var e := Vector3(b.x, h[o + MapaMundo.N + 1], c.z)
-			v.append_array([a, b, c, b, e, c])
+## Junta ao setor o chão e as caixas desta casa de 32 m. Um setor de 64 m tem no máximo dois corpos:
+## chão e muros (param também a câmara), e as coisas baixas (só param quem anda).
+func _parte_solida(q: Vector2i) -> void:
+	var k := Vector2i(q.x / PARTES_LADO, q.y / PARTES_LADO)
+	var s: Setor = _setores.get(k)
+	if s == null:
+		s = Setor.new()
+		s.muros = _novo_corpo(1 | CAMADA_CAMARA)
+		_setores[k] = s
 	var f := PhysicsServer3D.concave_polygon_shape_create()
-	PhysicsServer3D.shape_set_data(f, {"faces": v, "backface_collision": true})
-	var r := [_novo_corpo(1 | CAMADA_CAMARA, f), f]
-	var muros := RID()
-	var baixos := RID()
+	PhysicsServer3D.shape_set_data(f, {"faces": TerrainGenerator.faces_do_chao(mapa.d.alt, q), "backface_collision": true})
+	PhysicsServer3D.body_add_shape(s.muros, f)
+	s.formas.append(f)
+	s.casas.append(q)
+	_feitas[q] = true
 	var n := q.y * 192 + q.x
 	var l := mapa.d.caixas
 	for i in range(mapa.d.caixas_em[n], mapa.d.caixas_em[n + 1]):
 		var o := i * 7
 		var a := Vector3(l[o], l[o + 2], l[o + 4])
 		var b := Vector3(l[o + 1], l[o + 3], l[o + 5])
-		var alvo := muros if l[o + 6] > 0.5 else baixos
-		if not alvo.is_valid():
-			alvo = _novo_corpo(1 | CAMADA_CAMARA if l[o + 6] > 0.5 else 1)
-			r.append(alvo)
-			if l[o + 6] > 0.5:
-				muros = alvo
-			else:
-				baixos = alvo
-		PhysicsServer3D.body_add_shape(alvo, _caixa((b - a) * 0.5), Transform3D(Basis.IDENTITY, (a + b) * 0.5))
-	return r
+		if l[o + 6] <= 0.5 and not s.baixos.is_valid():
+			s.baixos = _novo_corpo(1)
+		PhysicsServer3D.body_add_shape(s.muros if l[o + 6] > 0.5 else s.baixos, _caixa((b - a) * 0.5), Transform3D(Basis.IDENTITY, (a + b) * 0.5))
 
 
 ## Caixas do mesmo tamanho (ao decímetro) partilham a forma.
@@ -245,31 +227,11 @@ func _caixa(meia: Vector3) -> RID:
 
 
 func _ponte(p: Dictionary) -> void:
-	var v := PackedVector3Array()
-	var pts: Array = p.v
-	var esq: Array[Vector3] = []
-	var dir: Array[Vector3] = []
-	for i in pts.size():
-		var a := Vector3(pts[maxi(i - 1, 0)][0], 0, pts[maxi(i - 1, 0)][1])
-		var b := Vector3(pts[mini(i + 1, pts.size() - 1)][0], 0, pts[mini(i + 1, pts.size() - 1)][1])
-		var t := (b - a).normalized()
-		var l := Vector3(-t.z, 0, t.x) * (float(p.l) + 0.3)
-		var c := Vector3(pts[i][0], pts[i][2], pts[i][1])
-		esq.append(c - l)
-		dir.append(c + l)
-	for i in range(1, pts.size()):
-		v.append_array([esq[i - 1], dir[i - 1], esq[i], dir[i - 1], dir[i], esq[i]])
-		# as guardas travam quem passa
-		for s: Array in [esq, dir]:
-			var a: Vector3 = s[i - 1]
-			var b: Vector3 = s[i]
-			var u := Vector3.UP * 1.1
-			v.append_array([a, b, a + u, b, b + u, a + u])
 	var c := StaticBody3D.new()
 	c.collision_layer = 1
 	var s := ConcavePolygonShape3D.new()
 	s.backface_collision = true
-	s.set_faces(v)
+	s.set_faces(TerrainGenerator.faces_da_ponte(p))
 	var f := CollisionShape3D.new()
 	f.shape = s
 	c.add_child(f)

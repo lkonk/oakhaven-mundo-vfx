@@ -62,5 +62,12 @@
       -288.0
     ],
     "olha": "sul"
+  },
+  "integridade": {
+    "fiscal": "res://world/WorldIntegrityValidator.gd",
+    "alicerces": "res://world/dados/alicerces.res",
+    "suspensos": "res://data/suspensos.json",
+    "registo": "res://ferramentas/mundo/integridade.txt",
+    "problemas": 0
   }
 }
