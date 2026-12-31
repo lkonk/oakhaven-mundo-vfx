@@ -209,6 +209,28 @@ func _le(k: Vector2i) -> Dictionary:
 	return r
 
 
+## As árvores altas à volta de `p`: x, y e z do pé, e no w a altura da copa.
+func copas(p: Vector3, raio: float) -> Array[Vector4]:
+	var r: Array[Vector4] = []
+	var d := mapa.d.flora
+	var de := Vector2i(int(floorf((p.x - raio - MapaMundo.X0) / CASA)), int(floorf((p.z - raio - MapaMundo.Z0) / CASA)))
+	var ate := Vector2i(int(floorf((p.x + raio - MapaMundo.X0) / CASA)), int(floorf((p.z + raio - MapaMundo.Z0) / CASA)))
+	for kz in range(maxi(de.y, 0), mini(ate.y, Q - 1) + 1):
+		for kx in range(maxi(de.x, 0), mini(ate.x, Q - 1) + 1):
+			var n := kz * Q + kx
+			for i in range(mapa.d.flora_em[n], mapa.d.flora_em[n + 1]):
+				var o := i * 12
+				var t := d[o + 7]
+				if tipos[t] not in ARVORES:
+					continue
+				var h := _alto[t] * d.decode_u16(o + 10) / 4096.0
+				var x := MapaMundo.X0 + kx * CASA + (d.decode_u16(o) - 8192) / 512.0
+				var z := MapaMundo.Z0 + kz * CASA + (d.decode_u16(o + 2) - 8192) / 512.0
+				if h > 5.0 and Vector2(x - p.x, z - p.z).length_squared() < raio * raio:
+					r.append(Vector4(x, d.decode_u16(o + 4) / 160.0 - 40.0, z, minf(h, 18.0)))
+	return r
+
+
 func _le_bloco(k: Vector2i) -> PackedFloat32Array:
 	var r := PackedFloat32Array()
 	var d := mapa.d.flora

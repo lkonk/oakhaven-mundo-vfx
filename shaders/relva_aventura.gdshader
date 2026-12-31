@@ -17,6 +17,7 @@ uniform bool flores = false;
 varying float sol_livre;
 varying vec3 cor;
 varying float alto;
+varying vec4 nev;
 
 void vertex() {
 	vec3 pe = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -31,6 +32,7 @@ void vertex() {
 	float dd = distance(pe.xz, olho.xz);
 	float e = (1.0 - smoothstep(0.62, 0.95, pino)) * smoothstep(-0.3, 0.5, h) * (1.0 - smoothstep(0.10, 0.36, M));
 	e *= (de < 0.5 ? 1.0 : smoothstep(de - 3.0, de + 5.0, dd + s * 4.0)) * (1.0 - smoothstep(ate * 0.82, ate, dd + s * ate * 0.1));
+	e *= smoothstep(0.8, 2.4, distance(vec3(pe.x, h + 0.4, pe.z), olho)); // nenhuma folha encostada à lente
 	if (flores) {
 		e *= step(0.80 - Y.a * 0.55, cl * 0.72 + s * 0.34);
 		cor = Y.rgb * (COLOR.r > 0.8 ? 1.15 : 0.5);
@@ -55,6 +57,7 @@ void vertex() {
 	w.xz += z / max(pd, 0.05) * alto * 1.1 * abre; w.y *= 1.0 - 0.6 * abre;
 	w += vec3(pe.x, h - 0.03, pe.z);
 	if (e < 0.03) w = vec3(pe.x, -500.0, pe.z);
+	nev = ar_leve(w, CAMERA_POSITION_WORLD);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 	NORMAL = normalize(vec3((c - a + d - b) * 0.0 - (b - a) * 0.12, 1.0, -(c - a) * 0.12) + vec3(vento.x, 0.0, vento.y) * 0.25 * r);
 	sol_livre = nuvens_no_chao(pe.xz);
@@ -65,6 +68,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+	FOG = nev;
 }
 
 void light() {

@@ -13,6 +13,7 @@ var obras: ObrasMundo
 var flora: FloraMundo
 var relva: RelvaMundo
 var ar: BiomeAtmosphere
+var solto: ArMundo
 var mats := {}
 
 var _mar: MeshInstance3D
@@ -42,6 +43,10 @@ func ergue() -> void:
 	flora.prepara(mapa, mats.folha, mats.rocha, mats.cartao)
 	relva = RelvaMundo.new()
 	add_child(relva)
+	solto = ArMundo.new()
+	solto.name = "ArSolto"
+	add_child(solto)
+	solto.prepara(self, mats.bruma, mats.facho)
 	_faz_mar()
 	_acende()
 	ajusta()
@@ -53,19 +58,20 @@ func ajusta() -> void:
 	var r: float = p.relva
 	relva.prepara(mapa, mats.relva, float(p.densidade), clampf(r, 40.0, 170.0))
 	flora.ajusta(clampf(20.0 + r * 0.24, 26.0, 62.0), clampf(70.0 + r * 0.8, 95.0, 220.0), clampf(500.0 + r * 5.0, 600.0, 1500.0))
+	solto.ajusta()
 	obras.alcance = clampf(0.55 + r / 260.0, 0.65, 1.3)
 
 
 func _materiais() -> void:
 	var img := Image.create_from_data(MapaMundo.N, MapaMundo.N, false, Image.FORMAT_RF, mapa.d.alt.to_byte_array())
-	var t := {"altura": ImageTexture.create_from_image(img), "grao": load(PINTURA + "grao.png")}
+	var t := {"altura": ImageTexture.create_from_image(img), "baixios": _baixios(img), "grao": load(PINTURA + "grao.png")}
 	for n: String in ["nor", "masc", "relva", "chao", "rocha", "flor"]:
 		t[n] = load(DADOS + n + ".res")
 	var chao: Texture2D = load(PINTURA + "chao.png")
 	var obra: Texture2D = load(PINTURA + "obra.png")
-	for q: Array in [["terreno", "terreno", chao], ["obra", "obra", obra], ["folha", "folha", null], ["rocha", "rocha", chao], ["cartao", "cartao", null], ["relva", "relva", null], ["mar", "agua", null], ["rio", "agua", null], ["lava", "lava", null], ["lume", "lume", null]]:
+	for q: Array in [["terreno", "terreno", chao], ["obra", "obra", obra], ["folha", "folha", null], ["rocha", "rocha", chao], ["cartao", "cartao", null], ["relva", "relva", null], ["mar", "agua", null], ["rio", "agua", null], ["lava", "lava", null], ["lume", "lume", null], ["bruma", "banco_nevoa", null], ["facho", "facho_luz", null]]:
 		var m := ShaderMaterial.new()
-		m.shader = load("res://shaders/%s_aventura.gdshader" % q[1])
+		m.shader = load("res://shaders/%s.gdshader" % (q[1] if "_" in q[1] else q[1] + "_aventura"))
 		for n: String in t:
 			m.set_shader_parameter(n, t[n])
 		if q[2]:
@@ -76,6 +82,16 @@ func _materiais() -> void:
 	mats.rio.set_shader_parameter("rio", true)
 	mats.rio.render_priority = 1
 	mats.cartao.set_shader_parameter("retratos", load(PINTURA + "retratos.png"))
+
+
+## O chão alisado em casas de 64 m: diz ao ar onde há covas para encher de névoa.
+static func _baixios(altura: Image) -> ImageTexture:
+	var i := altura.duplicate() as Image
+	i.resize(1536, 1536, Image.INTERPOLATE_BILINEAR)
+	for v in 4:
+		i.shrink_x2()
+	i.convert(Image.FORMAT_RH) # meia precisão: a de 32 bits não se filtra em todos os celulares
+	return ImageTexture.create_from_image(i)
 
 
 ## Põe o mesmo valor em todos os materiais do mundo.
@@ -152,6 +168,7 @@ func segue(p: Vector3, olho: Vector3, delta: float, tudo := false) -> void:
 	_mar.position.z = snappedf(olho.z, 16.0)
 	ar.relogio(_relogio)
 	ar.segue(p, get_viewport().get_camera_3d(), delta)
+	solto.segue(p, olho, ar.luz.basis.z)
 	_vez_luz -= delta
 	if _vez_luz <= 0.0:
 		_vez_luz = 0.4

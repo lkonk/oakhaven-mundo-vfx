@@ -58,6 +58,12 @@ Segue a Especificação Técnica 1.0.
 - `core/Passada.gd`: ângulos máximos, travão nas ladeiras, degrau de 42 cm e quanto o corpo se prende ao chão.
 - `shaders/aventura.gdshaderinc`, `no_caminho()`: o que fica entre a câmera e o herói abre-se em grão. O raio está em `world/CenarioAventura.gd` (`vigiado`).
 
+## O ar do mundo
+- `shaders/aventura.gdshaderinc`, `ar()` e `ar_leve()`: perda de cor com a distância, névoa rente ao chão (enche covas, pousa na água) e clarão do astro. Todos os materiais do mundo escrevem isto em `FOG`; figuras e peças levam a mesma perda pelo `Environment`.
+- `world/ArMundo.gd`: bancos de névoa (`banco_nevoa.gdshader`) e raios entre as copas (`facho_luz.gdshader`). São dois desenhos ao todo, e a quantidade vem do perfil (`bancos`, `fachos` em `core/QualityProfiles.gd`; no Mínima não há).
+- Onde se afina: `data/hora_*.tres` (`alcance_ar`, `camada`, `camada_alta`, `bancos`, `clarao`, `fachos`) e, terra a terra, `data/AresTerra.gd` (`perto`, `camada`, `bancos`, `fachos`).
+- Material novo do mundo: juntar a `mats` em `CenarioAventura` e escrever `FOG`, senão fica recortado contra a serra.
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
@@ -65,6 +71,8 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Nenhum botão fica debaixo do entalhe ou da barra de baixo, deitado e em pé.
 - [ ] Praça e estrada a correr: sem saltos na imagem.
 - [ ] Noite 3 ou mais, com chuva e três poderes seguidos: continua fluido? (Opções mostra os quadros por segundo.)
+- [ ] Bosque de manhã, rio à tarde e praça à noite: a névoa tem fundo, mas veem-se bem o caminho e quem ataca.
+- [ ] Perfis Baixa e Alta no mesmo bosque: quantos quadros por segundo em cada um?
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
 - [ ] Dez minutos a galope por terras diferentes: sem paragens, sem buracos no chão, sem árvores a aparecer em cima.
 - [ ] Assobiar, montar, saltar, golpear na sela e desmontar, com o toque e com o controle.

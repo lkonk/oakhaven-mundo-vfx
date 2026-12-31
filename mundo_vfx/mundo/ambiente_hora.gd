@@ -25,6 +25,16 @@ extends Resource
 @export var nevoa := Color(0.55, 0.6, 0.65)
 @export_range(0.0, 0.03, 0.0005) var densidade_nevoa := 0.005
 @export_range(0.0, 1.0) var nevoa_baixa := 0.3
+## Ar em camadas (mundo grande): a quantos metros se perde quase dois terços da cor.
+@export_range(100.0, 4000.0) var alcance_ar := 1200.0
+## Névoa rente ao chão, por metro. Enche covas e pousa na água.
+@export_range(0.0, 0.03, 0.0005) var camada := 0.002
+@export_range(0.5, 20.0) var camada_alta := 5.0
+## Bancos de névoa soltos, de 0 a 1.
+@export_range(0.0, 1.0) var bancos := 0.2
+## Clarão do astro no ar, e raios de luz entre as copas.
+@export_range(0.0, 2.0) var clarao := 0.4
+@export_range(0.0, 2.0) var fachos := 0.5
 @export_range(0.0, 3.0) var vento := 1.0
 @export_range(0.0, 3.0) var fogos := 0.6
 @export_group("Acabamento")
