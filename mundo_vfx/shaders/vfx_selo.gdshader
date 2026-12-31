@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // Selo no chão desenhado por fórmulas: anéis, runas e pontas de estrela que se acendem de fora para dentro.
 uniform sampler2D ruido : repeat_enable, filter_linear_mipmap;
 uniform vec3 cor : source_color = vec3(1.0, 0.35, 0.08);
@@ -12,7 +12,7 @@ uniform int pontas = 6;
 uniform int runas = 18;
 uniform float gira = 0.15;
 
-float traco(float d, float l) { return smoothstep(l, l * 0.25, abs(d)); }
+float traco(float d, float l) { return smoothstep(l * 1.25, l * 0.85, abs(d)); }
 
 float estrela(vec2 p, float n, float raio, float l) {
 	float a = atan(p.y, p.x);
@@ -50,10 +50,14 @@ void fragment() {
 	float n = texture(ruido, UV * 2.0).r;
 	float rev = 1.0 - desenha * 1.15;
 	k *= smoothstep(rev, rev + 0.12, r + (n - 0.5) * 0.12) * step(0.001, desenha);
-	float halo = smoothstep(1.0, 0.2, r) * 0.10 * desenha + exp(-abs(r - 0.95) * 26.0) * 0.25 * desenha;
-	float veio = smoothstep(0.72, 0.93, texture(ruido, UV * 1.3).b) * smoothstep(0.98, 0.35, r + (n - 0.5) * 0.4) * brasa;
-	k = k * (1.0 - brasa * 0.75) + veio * 1.6;
-	float vai = smoothstep(apaga * 1.3 - 0.3, apaga * 1.3, n + 0.0001);
-	k *= vai * (1.0 - apaga);
-	ALBEDO = (mix(cor, cor_quente, smoothstep(0.6, 1.3, k)) * k + cor * halo * (1.0 - apaga)) * forca * smoothstep(1.0, 0.985, r);
+	float halo = smoothstep(0.15, 0.95, r) * 0.30 * desenha;
+	vec4 g = textureLod(ruido, UV * 0.9, 1.6);
+	float veio = smoothstep(0.60, 0.64, g.b) * smoothstep(0.98, 0.45, r + (n - 0.5) * 0.4) * brasa;
+	float crosta = smoothstep(0.0, 0.04, 0.88 - r + (g.r - 0.5) * 0.5) * brasa;
+	k = clamp(k * (1.0 - brasa * 0.75) + veio, 0.0, 1.0);
+	float vai = smoothstep(apaga * 1.3 - 0.08, apaga * 1.3, n + 0.0001);
+	float some = vai * (1.0 - apaga * apaga) * smoothstep(1.0, 0.985, r);
+	vec3 funda = cor * vec3(0.20, 0.14, 0.24);
+	ALBEDO = mix(mix(cor * 0.85, funda, crosta), mix(cor, cor_quente, 0.75) * (0.9 + 0.55 * min(forca, 1.6)), k);
+	ALPHA = clamp(max(max(k, crosta * 0.86), halo) * some, 0.0, 1.0) * smoothstep(0.0, 0.5, forca);
 }

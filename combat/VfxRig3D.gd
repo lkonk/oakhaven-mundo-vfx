@@ -3,18 +3,21 @@ extends VfxPoder
 ## A imagem dos poderes 12 a 42. Quatro fases, três camadas, tudo emprestado pelo PoolManager:
 ##   geometria   cachos (MultiMesh) com matéria recortada, animados na placa gráfica
 ##   partículas  faíscas, fumo e lascas de vida curta
+##   halo        um clarão macio virado para a lente, com raios de luz se se pedirem
 ##   luz         uma OmniLight3D de raio curto, devolvida mal se apaga
 ## As coreografias vivem em Coreografias: listas de peças com tempos. Aqui só se dá vida a essas listas.
 ## Sem lugar na reserva, a peça não aparece e o resto segue; o aviso no chão tem prioridade sobre tudo.
 
 const POR_CACHO := 40
-const NASCE := {"aviso": PoolManager.AVISO, "chao": PoolManager.GEOMETRIA, "corpo": PoolManager.GEOMETRIA, "energia": PoolManager.GEOMETRIA, "faiscas": PoolManager.PARTICULAS, "fumo": PoolManager.PARTICULAS, "lascas": PoolManager.PARTICULAS, "luz": PoolManager.LUZ}
+const NASCE := {"aviso": PoolManager.AVISO, "chao": PoolManager.GEOMETRIA, "corpo": PoolManager.GEOMETRIA, "energia": PoolManager.GEOMETRIA, "veu": PoolManager.GEOMETRIA, "halo": PoolManager.LUZ, "faiscas": PoolManager.PARTICULAS, "fumo": PoolManager.PARTICULAS, "lascas": PoolManager.PARTICULAS, "luz": PoolManager.LUZ}
 const PADRAO := {
 	"energia": {"de": 0.0, "entra": 0.3, "ate": 99.0, "sai": 0.5, "cresce": Vector3.ONE, "salto": 1.2, "fecha": Vector3.ZERO, "voa": Vector3.ZERO, "trava": 0.0, "cai": 0.0, "gira": 0.0, "ondula": 0.0, "ondula_n": 3.0, "ondula_v": 5.0, "escala": Vector2(1.0, 0.6), "corre": Vector2(0.0, -0.8), "come": 0.35, "ponta": 0.0, "beira": 0.0, "casca": 0.0, "claro": 0.5, "forca": 1.0},
 	"corpo": {"de": 0.0, "entra": 0.3, "ate": 99.0, "sai": 0.6, "cresce": Vector3.ONE, "salto": 1.2, "fecha": Vector3.ZERO, "voa": Vector3.ZERO, "trava": 0.0, "cai": 0.0, "gira": 0.0, "ondula": 0.0, "ondula_n": 3.0, "ondula_v": 5.0, "metal": 0.0, "rugoso": 0.5, "veios": 0.0, "silhueta": 0.5, "miolo": 0.0, "corre": Vector2.ZERO, "escala": 0.45},
 	"aviso": {"entra": 0.35, "bate": 1.0, "ate": 1.4, "sai": 0.5, "modo": 0, "comprido": 1.0, "abre": 0.8, "lados": 0.0, "dentes": 0.0, "voltas": 0.0, "runas": 18.0, "gira": 0.3, "so_beira": 0.0},
 	"chao": {"de": 0.0, "entra": 0.5, "ate": 5.0, "sai": 0.8, "comprido": 1.0, "racha": 1.0, "onda": 0.0, "roda": 0.0, "tapa": 0.75, "lume": 1.0},
 }
+
+const DO_TRACO: Array[String] = ["de", "entra", "ate", "sai", "cresce", "salto", "fecha", "voa", "trava", "cai", "gira", "ondula", "ondula_n", "ondula_v"]
 
 static var _pronto := false
 
@@ -36,6 +39,7 @@ static func prepara_reserva() -> void:
 		FormasPoder.da(n)
 	PoolManager.regista(&"cacho", _faz_cacho, 6)
 	PoolManager.regista(&"projeta", _faz_projeta, 3)
+	PoolManager.regista(&"halo", _faz_halo, 2)
 	PoolManager.regista(&"faiscas", func() -> Node3D:
 		return _solta(VfxForja.faiscas(_oficina(), 44, 0.9, Color.WHITE, Vector2(3, 9), {"longo": 0.42})), 2)
 	PoolManager.regista(&"fumo", func() -> Node3D:
@@ -79,6 +83,15 @@ static func _faz_projeta() -> Node3D:
 	return m
 
 
+static func _faz_halo() -> Node3D:
+	var m := MeshInstance3D.new()
+	m.mesh = QuadMesh.new()
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.extra_cull_margin = 8.0
+	m.sorting_offset = 2.0
+	return m
+
+
 static func _faz_lascas() -> Node3D:
 	var g := VfxForja.destrocos(_oficina(), 20, 1.3, {"raio": 1.2, "espalha": 55.0, "gravidade": -14.0})
 	var mm: ShaderMaterial = ShaderMaterial.new()
@@ -92,9 +105,13 @@ static func _materia(no: Node3D, tipo: String) -> ShaderMaterial:
 	var chave := "mat_" + tipo
 	if not no.has_meta(chave):
 		var m := ShaderMaterial.new()
-		m.shader = {"energia": preload("res://shaders/poder_energia.gdshader"), "corpo": preload("res://shaders/poder_corpo.gdshader"), "aviso": preload("res://shaders/power_telegraph.gdshader"), "chao": preload("res://shaders/poder_chao.gdshader")}[tipo]
+		m.shader = {"energia": preload("res://shaders/poder_energia.gdshader"), "veu": preload("res://shaders/poder_veu.gdshader"), "corpo": preload("res://shaders/poder_corpo.gdshader"), "aviso": preload("res://shaders/power_telegraph.gdshader"), "chao": preload("res://shaders/poder_chao.gdshader"), "halo": preload("res://shaders/poder_halo.gdshader")}[tipo]
 		m.set_shader_parameter("ruido", VfxForja.RUIDO)
 		no.set_meta(chave, m)
+		if tipo == "corpo":
+			var tr := ShaderMaterial.new()
+			tr.shader = preload("res://shaders/poder_traco.gdshader")
+			no.set_meta("mat_traco", tr)
 	return no.get_meta(chave)
 
 
@@ -201,7 +218,7 @@ func _poe(p: Dictionary) -> void:
 	if tipo == "reflexo":
 		_poe_reflexo(p)
 		return
-	var chave: StringName = &"cacho" if tipo in ["corpo", "energia"] else &"projeta" if tipo in ["aviso", "chao"] else StringName(tipo)
+	var chave: StringName = &"cacho" if tipo in ["corpo", "energia", "veu"] else &"projeta" if tipo in ["aviso", "chao"] else StringName(tipo)
 	var no := PoolManager.pede(chave, p.get("importa", NASCE[tipo]))
 	if no == null:
 		return
@@ -209,7 +226,7 @@ func _poe(p: Dictionary) -> void:
 	var q := {"no": no, "tipo": tipo, "p": p}
 	var c: Array = p.get("cor", cores)
 	match tipo:
-		"corpo", "energia":
+		"corpo", "energia", "veu":
 			var mm: MultiMesh = (no as MultiMeshInstance3D).multimesh
 			mm.mesh = FormasPoder.da(p.f)
 			var n := mini(int(p.get("n", 1)), POR_CACHO)
@@ -232,6 +249,21 @@ func _poe(p: Dictionary) -> void:
 			_afina(mat, tipo, p, c)
 			(no as MultiMeshInstance3D).material_override = mat
 			q.mat = mat
+			if tipo == "corpo": # o contorno de tinta, se o perfil o deixa
+				var tr: ShaderMaterial = no.get_meta("mat_traco")
+				mat.next_pass = tr if float(QualityProfiles.agora().traco) > 0.0 else null
+				if mat.next_pass:
+					tr.set_shader_parameter("cor_funda", c[0])
+					for k: String in DO_TRACO:
+						tr.set_shader_parameter(k, p.get(k, PADRAO.corpo[k]))
+					q.traco = tr
+		"halo":
+			var mat := _materia(no, tipo)
+			mat.set_shader_parameter("cor_meia", c[1])
+			mat.set_shader_parameter("cor_clara", c[2])
+			mat.set_shader_parameter("raios", p.get("raios", 0.0))
+			(no as MeshInstance3D).material_override = mat
+			q.mat = mat
 		"aviso", "chao":
 			var mat := _materia(no, tipo)
 			var r: float = p.get("raio", raio)
@@ -240,7 +272,7 @@ func _poe(p: Dictionary) -> void:
 			mat.set_shader_parameter("nivel_agua", MapaMundo.MAR)
 			(no as MeshInstance3D).material_override = mat
 			q.mat = mat
-			q.medida = Vector3(r, 2.6, r * float(p.get("comprido", 1.0)))
+			q.medida = Vector3(r, 0.45 + r * 0.05, r * float(p.get("comprido", 1.0)))
 		"faiscas", "fumo", "lascas":
 			_sopra(no as GPUParticles3D, tipo, p, c)
 		"luz":
@@ -250,11 +282,28 @@ func _poe(p: Dictionary) -> void:
 	_anima(q)
 
 
+## A caixa de um desenho no chão, deitada na encosta: assim é baixa e não pinta quem está em cima.
+func _deita(x: Transform3D, medida: Vector3) -> Transform3D:
+	var f := x.basis.x.normalized() * medida.x * 0.6
+	var g := x.basis.z.normalized() * medida.z * 0.6
+	var h := func(d: Vector3) -> Vector3:
+		var o := x.origin + d
+		return Vector3(o.x, chao.call(o.x, o.z), o.z)
+	var a: Vector3 = h.call(f)
+	var b: Vector3 = h.call(-f)
+	var c: Vector3 = h.call(g)
+	var e: Vector3 = h.call(-g)
+	var eixo := (a - b).normalized()
+	var cima := (c - e).cross(a - b).normalized()
+	var meio := (a + b + c + e) * 0.25
+	return Transform3D(Basis(eixo * medida.x, cima * medida.y, eixo.cross(cima) * medida.z), (meio + Vector3(x.origin.x, float(chao.call(x.origin.x, x.origin.z)), x.origin.z)) * 0.5)
+
+
 func _afina(m: ShaderMaterial, tipo: String, p: Dictionary, c: Array) -> void:
 	m.set_shader_parameter("cor_funda", c[0])
 	m.set_shader_parameter("cor_meia", c[1])
 	m.set_shader_parameter("cor_clara", c[2])
-	var base: Dictionary = PADRAO[tipo]
+	var base: Dictionary = PADRAO["energia" if tipo == "veu" else tipo]
 	for k: String in base:
 		m.set_shader_parameter(k, p.get(k, base[k]))
 
@@ -278,8 +327,10 @@ func _sopra(g: GPUParticles3D, tipo: String, p: Dictionary, c: Array) -> void:
 		(g.material_override as ShaderMaterial).set_shader_parameter("cor", (c[1] as Color).lerp(c[0], 0.4))
 		(g.material_override as ShaderMaterial).set_shader_parameter("brasa", (c[2] as Color) * float(p.get("brasa", 0.25)))
 	else:
-		var cor: Color = p.get("tom", (c[1] as Color).lerp(c[2], 0.35) if tipo == "faiscas" else (c[1] as Color).lerp(c[0], 0.55))
-		m.color = Color(cor.r, cor.g, cor.b, p.get("alfa", 1.0))
+		if tipo == "faiscas":
+			((g.draw_pass_1 as QuadMesh).material as ShaderMaterial).set_shader_parameter("cor_clara", c[2])
+		var cor: Color = p.get("tom", (c[1] as Color).lerp(c[2], 0.35) if tipo == "faiscas" else (c[1] as Color).lerp(c[0], 0.40).lerp(c[2], 0.12))
+		m.color = Color(cor.r, cor.g, cor.b, lerpf(0.72, 1.0, p.get("alfa", 1.0)))
 	g.restart()
 	g.emitting = true
 
@@ -294,13 +345,15 @@ func _anima(q: Dictionary) -> void:
 		x = x * Transform3D(Basis.IDENTITY, p.pos)
 	match q.tipo:
 		"aviso", "chao":
-			var o := x.origin
-			var b := x.basis.orthonormalized()
-			no.global_transform = Transform3D(b * Basis.from_scale(q.medida), o)
+			if not q.has("deitado") or p.has("anda"):
+				q.deitado = _deita(x, q.medida)
+			no.global_transform = q.deitado
 			(q.mat as ShaderMaterial).set_shader_parameter("t", t)
-		"corpo", "energia":
+		"corpo", "energia", "veu":
 			no.global_transform = x
 			(q.mat as ShaderMaterial).set_shader_parameter("t", t)
+			if q.has("traco"):
+				(q.traco as ShaderMaterial).set_shader_parameter("t", t)
 			if p.has("cada"):
 				var mm: MultiMesh = (no as MultiMeshInstance3D).multimesh
 				for k in mm.visible_instance_count:
@@ -309,12 +362,21 @@ func _anima(q: Dictionary) -> void:
 			no.global_transform = x
 			if p.has("ate") and t > float(p.ate):
 				(no as GPUParticles3D).emitting = false
+		"halo":
+			var h := _sobe_e_desce(p) * (0.94 + 0.06 * sin(t * 19.0))
+			no.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * float(p.get("raio", 3.0)) * 2.0 * (0.7 + 0.3 * h)), x.origin)
+			(q.mat as ShaderMaterial).set_shader_parameter("t", t)
+			(q.mat as ShaderMaterial).set_shader_parameter("forca", float(p.get("forca", 1.0)) * h)
 		"luz":
 			no.global_transform = x
-			var de: float = p.get("de", 0.0)
-			var sobe := clampf((t - de) / float(p.get("entra", 0.08)), 0.0, 1.0)
-			var desce := 1.0 - clampf((t - float(p.ate)) / float(p.get("sai", 0.5)), 0.0, 1.0)
-			(no as OmniLight3D).light_energy = float(p.get("forca", 3.0)) * sobe * desce * desce * (0.9 + 0.1 * sin(t * 23.0))
+			(no as OmniLight3D).light_energy = float(p.get("forca", 3.0)) * _sobe_e_desce(p) * (0.9 + 0.1 * sin(t * 23.0))
+
+
+## Acende em `entra` segundos e apaga-se em `sai`, para luzes e clarões.
+func _sobe_e_desce(p: Dictionary) -> float:
+	var sobe := clampf((t - float(p.get("de", 0.0))) / float(p.get("entra", 0.08)), 0.0, 1.0)
+	var desce := 1.0 - clampf((t - float(p.ate)) / float(p.get("sai", 0.5)), 0.0, 1.0)
+	return sobe * desce * desce
 
 
 ## Reflexo do herói, com o corpo dele: fica parado em guarda até se partir.

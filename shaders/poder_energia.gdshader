@@ -1,7 +1,8 @@
 shader_type spatial;
-// Fogo, luz, água viva e sombra dos poderes: três faixas de cor recortadas, sem transparências empilhadas.
+// Fogo, luz, água viva e sombra dos poderes: formas grandes e limpas, em tinta chapada, com o miolo aceso. Sem transparências empilhadas.
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://shaders/poder_corpo_base.gdshaderinc"
+#include "res://shaders/tinta_magia.gdshaderinc"
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform vec3 cor_funda : source_color = vec3(0.2, 0.03, 0.01);
 uniform vec3 cor_meia : source_color = vec3(0.95, 0.3, 0.05);
@@ -20,29 +21,19 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 u = UV * escala + corre * t + semente * vec2(3.7, 1.9);
-	float a = texture(ruido, u).r;
-	float b = texture(ruido, u * 2.1 - corre * t * 0.6).g;
-	float n = a * 0.65 + b * 0.35;
+	// ruído lido já alisado: recorta línguas largas, nunca grão
+	vec2 u = UV * escala * 0.8 + corre * t * 0.8 + semente * vec2(3.7, 1.9);
+	float n = textureLod(ruido, u, 2.6).r * 0.72 + textureLod(ruido, u * 1.9 - corre * t * 0.5, 2.6).r * 0.28;
 	float f = abs(dot(NORMAL, VIEW));
-	float e = n + 0.5 - come;
-	e -= ponta * smoothstep(0.15, 1.0, UV.y);
-	e -= beira * pow(abs(UV.x * 2.0 - 1.0), 2.0);
-	e -= casca * smoothstep(0.25, 0.85, f);
-	e -= (1.0 - vida) * 0.35 + fim * 1.25;
-	if (e < 0.22) {
+	float d = (n - 0.5) * 1.7 + 0.92 - come * 1.15;
+	d -= ponta * smoothstep(0.15, 1.0, UV.y) * 1.2;
+	d -= beira * pow(abs(UV.x * 2.0 - 1.0), 2.0) * 1.2;
+	d -= casca * smoothstep(0.25, 0.85, f);
+	d -= (1.0 - vida) * 0.45 + fim * fim * 1.9;
+	d -= smoothstep(3.6, 1.5, -VERTEX.z) * 2.2; // perto da lente encolhe até sumir: nunca tapa a luta
+	if (d < 0.0) {
 		discard;
 	}
-	// perto da lente desfaz-se em grão: nunca tapa a luta
-	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) > smoothstep(1.4, 4.0, -VERTEX.z)) {
-		discard;
-	}
-	// fios ao comprido: escuro entre eles, luz só na crista
-	float fio = texture(ruido, UV * vec2(3.6, 0.5) + corre * t * vec2(0.3, 0.8) + semente * 1.7).b;
-	float grao = texture(ruido, UV * vec2(7.0, 1.7) + corre * t * 0.5 + semente * 2.3).r;
-	float q = e + (fio - 0.5) * 0.55 + (grao - 0.5) * 0.35;
-	vec3 c = mix(cor_funda * 0.6, cor_meia * 0.75, smoothstep(0.22, 0.72, q));
-	c = mix(c, cor_clara * 0.92, smoothstep(1.02 - claro * 0.45, 1.16 - claro * 0.4, q));
-	c *= 0.72 + 0.4 * (1.0 - f);
-	ALBEDO = c * forca * mix(1.0, 0.7 + 0.6 * tom, 0.5);
+	d = min(d, 0.30 + f * 1.1); // de lado vê-se a tinta da beira: a forma fica desenhada
+	ALBEDO = pinta_magia(d, cor_funda, cor_meia, cor_clara, claro, 1.0 + 0.55 * forca) * mix(1.0, 0.86 + 0.28 * tom, 0.6);
 }

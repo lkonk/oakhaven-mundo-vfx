@@ -2,9 +2,9 @@ class_name VfxCeifaDaLua
 extends VfxPoder
 ## Três cortes à volta do herói e uma meia-lua que corre pelo chão e o abre.
 
-@export var cor_borda := Color(0.45, 0.0, 0.05)
-@export var cor_meio := Color(1.0, 0.08, 0.1)
-@export var cor_centro := Color(1.0, 0.7, 0.62)
+@export var cor_borda := Color(0.15, 0.13, 0.48)
+@export var cor_meio := Color(0.52, 0.58, 1.0)
+@export var cor_centro := Color(0.95, 0.96, 1.0)
 @export var alcance := 12.0
 
 const CORTES: Array[float] = [0.25, 0.55, 0.85]
@@ -32,11 +32,11 @@ func _monta() -> void:
 		var c := VfxForja.peca(_lua, VfxForja.crescente(2.7 - i * 0.35, 1.5 - i * 0.2, 2.9), _tinta([0.85, 0.5, 0.3][i], i + 3), Vector3(0, 0, 2.2 + i * 0.75))
 		c.rotation.z = PI * 0.5
 	_fenda = VfxForja.peca(self, null, VfxForja.energia(cor_borda, cor_meio, cor_centro, {"escala": Vector2(2.2, 0.35), "corre": Vector2(-0.12, 0.0), "base_dura": 0.45, "ponta_mole": 0.45, "revela_em_x": true, "fios": 0.75, "corte": 0.3, "forca": 0.75}))
-	_marca = VfxForja.peca(self, null, VfxForja.mat("vfx_marca", {"cor": Color(0.06, 0.02, 0.03)}))
+	_marca = VfxForja.peca(self, null, VfxForja.mat("vfx_marca", {"cor": Color(0.03, 0.03, 0.09)}))
 	_rasto = VfxForja.faiscas(_lua, 130, 0.7, cor_meio, Vector2(2, 6), {"raio": 0.5, "espalha": 60.0, "gravidade": -6.0, "explosao": 0.0, "sempre": true})
 	_rasto.local_coords = false
 	_petalas = VfxForja.faiscas(self, 80, 2.4, cor_meio, Vector2(1.5, 5), {"raio": 1.4, "espalha": 80.0, "gravidade": -1.6, "trava": 1.5, "largo": 0.1, "longo": 0.13})
-	_po = VfxForja.fumo(self, 20, 1.9, Color(0.14, 0.05, 0.06), Vector2(1.6, 3.4), {"raio": 1.6, "vel": Vector2(1.5, 4), "gravidade": 0.4, "trava": 2.5, "espalha": 85.0})
+	_po = VfxForja.fumo(self, 20, 1.9, Color(0.10, 0.10, 0.24), Vector2(1.6, 3.4), {"raio": 1.6, "vel": Vector2(1.5, 4), "gravidade": 0.4, "trava": 2.5, "espalha": 85.0})
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE * raio * 3.0
 	_onda = VfxForja.peca(self, q, VfxForja.mat("vfx_onda", {"cor": cor_meio}), Vector3(0, 0.5, 0))

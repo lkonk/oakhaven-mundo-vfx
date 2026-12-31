@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+#include "res://shaders/tinta_magia.gdshaderinc"
 // Buraco negro num quadrado virado para a câmara: dobra o ecrã à volta, núcleo escuro e anel de luz.
 uniform sampler2D ruido : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ecra : hint_screen_texture, repeat_disable, filter_linear;
@@ -28,8 +29,12 @@ void fragment() {
 	t *= mix(1.0, 0.35, smoothstep(0.75, 0.2, r) * puxa);
 	float a = atan(p.y, p.x);
 	float n = texture(ruido, vec2(a / 6.28318 * 3.0 + r * 1.5 - TIME * 0.5, r * 0.8 + TIME * 0.35)).b;
-	float disco = exp(-abs(r - nucleo * 1.28) * 24.0) * 1.5 + smoothstep(0.62, nucleo, r) * smoothstep(0.62, 0.95, n) * 0.9;
-	t += mix(cor, cor_quente, clamp(disco - 0.5, 0.0, 1.0)) * disco * forca;
+	float s2 = textureLod(ruido, vec2(a / 6.28318 * 2.0 + r * 2.2 - TIME * 0.45, r * 0.9 + TIME * 0.3), 2.6).r;
+	float anel = 1.0 - abs(r - nucleo * 1.30) / (nucleo * 0.24);
+	float bracos = (s2 - 0.53) * 3.4 - smoothstep(0.50, 0.92, r) * 0.6 - smoothstep(nucleo * 1.75, nucleo * 1.35, r) * 0.9;
+	float d = max(anel, bracos);
+	float disco = fatia(0.02, d);
+	t = mix(t, pinta_magia(d, cor * 0.35, cor, cor_quente, 0.4, 1.5), disco * min(forca, 1.0));
 	t *= smoothstep(nucleo * 0.96, nucleo * 1.1, r + (n - 0.5) * 0.015);
 	ALBEDO = t;
 	ALPHA = smoothstep(1.0, 0.8, r);

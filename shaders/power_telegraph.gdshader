@@ -2,6 +2,7 @@ shader_type spatial;
 // Aviso no chão: anéis rúnicos recortados (alpha-clip) que se enchem até ao instante do golpe.
 // Cada poder dá-lhe outra forma: roda, estrela, dentes, espiral, faixa com setas, leque.
 render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://shaders/tinta_magia.gdshaderinc"
 #include "res://shaders/projeta.gdshaderinc"
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform vec3 cor_funda : source_color = vec3(0.2, 0.03, 0.01);
@@ -47,13 +48,13 @@ void fragment() {
 		discard;
 	}
 	vec2 q = p.xz;
-	float w = 0.055 / raio; // meia grossura do traço
+	float w = 0.075 / raio; // meia grossura do traço
 	float px = 0.02 / raio;
 	float nasce = smoothstep(0.0, entra, t);
 	float cheio = clamp((t - entra * 0.6) / max(bate - entra * 0.6, 0.01), 0.0, 1.0);
 	float pulso = step(bate, t) * exp(-(t - bate) * 7.0);
 	float vai = clamp((t - ate) / sai, 0.0, 1.0);
-	float n = texture(ruido, q * raio * 0.16 + 0.3).r;
+	float n = textureLod(ruido, q * raio * 0.10 + 0.3, 1.5).r;
 	float e = 0.0;
 	float brilho = 0.0;
 	if (modo == 1) {
@@ -115,12 +116,12 @@ void fragment() {
 		}
 	}
 	float gasto = n + 0.35 - vai * 1.4;
-	float grao = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
-	float veu = (0.05 + 0.10 * cheio) * step(t, bate) + pulso * 0.35 + brilho * 0.35; // enchimento em grão, não em transparência
-	if (gasto < 0.32 || max(e, step(grao, veu)) < 0.5) {
+	float veu = (0.10 + 0.22 * cheio) * step(t, bate) * nasce + pulso * 0.55 + brilho * 0.45;
+	float fica = smoothstep(0.30, 0.34, gasto);
+	if (max(e, veu) * fica < 0.02) {
 		discard;
 	}
 	vec3 c = mix(cor_meia, cor_clara, max(max(pulso * 0.7, brilho * 0.6), cheio * 0.2));
-	ALBEDO = e > 0.5 ? c * (0.72 + 0.25 * pulso) : mix(cor_funda, cor_meia, 0.3 + brilho * 0.5 + pulso * 0.4);
-	ALPHA = 1.0;
+	ALBEDO = mix(mix(cor_funda, cor_meia, 0.55 + brilho * 0.4 + pulso * 0.4), mix(c, cor_clara, 0.55) * (1.05 + 0.5 * pulso + 0.25 * cheio), e);
+	ALPHA = max(e, veu) * fica;
 }

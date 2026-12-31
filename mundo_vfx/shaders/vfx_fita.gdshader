@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // Fita fina virada para a câmara (raios e rastos). A direção vem na normal, o lado em uv.x (0 a 1).
 uniform vec3 cor : source_color = vec3(0.35, 0.55, 1.0);
 uniform vec3 cor_centro : source_color = vec3(0.95, 0.98, 1.0);
@@ -14,8 +14,12 @@ void vertex() {
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 }
 void fragment() {
-	float d = abs(UV.x - 0.5) * 2.0;
-	float brilho = exp(-d * d * 7.0) * (1.0 - d);
-	float centro = smoothstep(0.22, 0.05, d);
-	ALBEDO = (cor * brilho * 0.8 + cor_centro * centro) * forca * (1.0 - some) * mix(0.5, 1.0, COLOR.r);
+	float d = 1.0 - abs(UV.x - 0.5) * 2.0;
+	float gasto = some * 1.1;
+	float w = max(fwidth(d), 0.02);
+	float corpo = smoothstep(0.42 + gasto - w, 0.42 + gasto + w, d); // o raio afina até sumir
+	float centro = smoothstep(0.66 + gasto - w, 0.66 + gasto + w, d);
+	float aura = d * d * 0.35 * (1.0 - some);
+	ALBEDO = mix(cor, cor_centro * (0.8 + 0.4 * forca), centro);
+	ALPHA = clamp(max(corpo, aura), 0.0, 1.0);
 }

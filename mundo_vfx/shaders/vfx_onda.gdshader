@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
-// Anel de choque deitado: empurra a imagem e deixa um fio de luz.
+#include "res://shaders/tinta_magia.gdshaderinc"
+// Anel de choque deitado: empurra a imagem e leva à frente um traço de tinta clara, com pontas atrás.
 uniform sampler2D ecra : hint_screen_texture, repeat_disable, filter_linear;
 uniform vec3 cor : source_color = vec3(1.0, 0.7, 0.4);
 uniform float k : hint_range(0.0, 1.0) = 0.0;
@@ -12,6 +13,12 @@ void fragment() {
 	float d = (r - raio * 0.92) / 0.09;
 	float a = exp(-d * d) * (1.0 - k);
 	vec2 dir = normalize((VIEW_MATRIX * vec4(p.x, 0.0, p.y, 0.0)).xy + vec2(1e-5));
-	ALBEDO = texture(ecra, SCREEN_UV - vec2(dir.x, -dir.y) * a * 0.045 * forca).rgb + cor * exp(-pow((r - raio * 0.95) / 0.018, 2.0)) * (1.0 - k) * forca;
-	ALPHA = clamp(a * 3.0, 0.0, 1.0) * smoothstep(1.0, 0.98, r);
+	float ang = atan(p.y, p.x);
+	float dentes = abs(fract(ang * 14.0 / 6.28318) - 0.5) * 2.0;
+	float larga = (0.018 + 0.085 * dentes * dentes) * (1.0 - k);
+	float q = raio * 0.95 - r;
+	float traco = fatia(0.0, q) * (1.0 - fatia(larga, q));
+	vec3 fundo = texture(ecra, SCREEN_UV - vec2(dir.x, -dir.y) * a * 0.045 * forca).rgb;
+	ALBEDO = mix(fundo, mix(cor, vec3(1.0), 0.35 + 0.3 * fatia(0.010, q)) * 1.25, traco);
+	ALPHA = max(clamp(a * 3.0, 0.0, 1.0), traco * smoothstep(1.0, 0.8, k)) * smoothstep(1.0, 0.98, r);
 }

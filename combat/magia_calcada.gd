@@ -98,8 +98,25 @@ func lanca(i: int) -> void:
 	# as cenas 0 a 11 dizem elas próprias quando batem (sinal impacto)
 	var de := h.global_position
 	v.imagem = jogo.vfx.lanca(i, de, pos if p.mira != "eu" and p.mira != "segue" else de + dir * 0.01, h)
+	_abre_clareira(i, p, pos, dir)
 	AudioBusManager.poder(p, h.global_position, pos)
 	lancou.emit(i)
+
+
+## A relva deita-se onde o poder vai bater, para se ver o desenho no chão.
+func _abre_clareira(i: int, p: Dictionary, pos: Vector3, dir: Vector3) -> void:
+	var c := PowersRegistry.cores(i)
+	var cor := (c[0] as Color).lerp(c[1], 0.25)
+	var bate := PowersRegistry.aviso(i)
+	var de := bate * 0.35
+	var dura := PowersRegistry.duracao(i) - de
+	if float(p.raio) > 2.5 and p.mira != "segue":
+		RelvaMundo.clareira(pos, float(p.raio) * 1.05, cor, de, dura)
+		return
+	for a: Dictionary in p.get("atos", []):
+		if a.has("meia"): # o que anda em linha: vaga, legião, costelas
+			RelvaMundo.clareira(pos + dir * float(a.meia) * 0.6, float(a.meia), cor, de, dura, dir, float(a.v) * float(a.dur))
+			return
 
 
 ## Uma cena própria (0 a 11) bateu.

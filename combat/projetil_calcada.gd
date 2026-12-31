@@ -64,7 +64,7 @@ func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3, efe
 	m.set_shader_parameter("cor_borda", cores[0])
 	m.set_shader_parameter("cor_meio", cores[1])
 	m.set_shader_parameter("cor_centro", cores[2])
-	(_cauda.process_material as ParticleProcessMaterial).color_ramp = VfxForja.rampa([Color.WHITE, cores[1], cores[0], Color.BLACK], [0.0, 0.2, 0.6, 1.0])
+	(_cauda.process_material as ParticleProcessMaterial).color_ramp = VfxForja.rampa([Color.WHITE, cores[1], cores[1].lerp(cores[0], 0.5), Color(cores[0], 0.0)], [0.0, 0.2, 0.7, 1.0])
 	_luz.light_color = cores[1]
 	_luz.light_energy = 0.8
 	_cauda.restart()

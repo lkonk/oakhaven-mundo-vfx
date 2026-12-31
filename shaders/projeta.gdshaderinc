@@ -14,7 +14,7 @@ bool projeta(vec2 suv, mat4 inv_proj, mat4 inv_view, vec3 lente, out vec3 p) {
 		w = lente + r * ((nivel_agua - lente.y) / r.y); // sobre a água, o desenho boia
 	} else {
 		vec3 n = normalize(cross(dFdy(w), dFdx(w)));
-		if (abs(n.y) < 0.45) {
+		if (abs(n.y) < 0.16) {
 			return false;
 		}
 	}

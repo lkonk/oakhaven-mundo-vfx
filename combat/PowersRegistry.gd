@@ -76,20 +76,20 @@ const LISTA: Array[Dictionary] = [
 
 ## Cor de cada escola: funda (contorno), meia (corpo), clara (miolo). Saturação contida; só o miolo é claro.
 const CORES := {
-	"fogo": [Color(0.20, 0.03, 0.01), Color(0.95, 0.30, 0.05), Color(1.0, 0.82, 0.48)],
-	"gelo": [Color(0.03, 0.10, 0.20), Color(0.34, 0.62, 0.86), Color(0.86, 0.96, 1.0)],
-	"agua": [Color(0.01, 0.07, 0.10), Color(0.08, 0.42, 0.50), Color(0.70, 0.94, 0.92)],
-	"lua": [Color(0.06, 0.08, 0.20), Color(0.48, 0.56, 0.92), Color(0.94, 0.95, 1.0)],
-	"vento": [Color(0.07, 0.11, 0.12), Color(0.46, 0.62, 0.60), Color(0.90, 0.97, 0.94)],
-	"terra": [Color(0.03, 0.08, 0.04), Color(0.30, 0.62, 0.26), Color(0.86, 0.95, 0.55)],
-	"ouro": [Color(0.16, 0.08, 0.01), Color(0.88, 0.58, 0.18), Color(1.0, 0.92, 0.66)],
-	"sombra": [Color(0.04, 0.01, 0.08), Color(0.42, 0.14, 0.68), Color(0.88, 0.70, 1.0)],
-	"sangue": [Color(0.12, 0.01, 0.01), Color(0.78, 0.13, 0.08), Color(1.0, 0.72, 0.52)],
-	"ferro": [Color(0.05, 0.06, 0.09), Color(0.52, 0.58, 0.74), Color(0.95, 0.97, 1.0)],
-	"osso": [Color(0.10, 0.06, 0.02), Color(0.80, 0.56, 0.26), Color(1.0, 0.92, 0.74)],
-	"vazio": [Color(0.02, 0.01, 0.05), Color(0.30, 0.28, 0.80), Color(0.86, 0.84, 1.0)],
-	"luz": [Color(0.18, 0.10, 0.01), Color(1.0, 0.66, 0.22), Color(1.0, 0.95, 0.76)],
-	"raio": [Color(0.02, 0.05, 0.16), Color(0.36, 0.54, 1.0), Color(0.94, 0.97, 1.0)],
+	"fogo": [Color(0.30, 0.03, 0.06), Color(1.0, 0.32, 0.05), Color(1.0, 0.86, 0.38)],
+	"gelo": [Color(0.07, 0.18, 0.48), Color(0.28, 0.68, 1.0), Color(0.86, 0.98, 1.0)],
+	"agua": [Color(0.02, 0.18, 0.40), Color(0.08, 0.60, 0.72), Color(0.78, 1.0, 0.94)],
+	"lua": [Color(0.15, 0.13, 0.48), Color(0.52, 0.58, 1.0), Color(0.95, 0.96, 1.0)],
+	"vento": [Color(0.08, 0.28, 0.32), Color(0.42, 0.84, 0.72), Color(0.92, 1.0, 0.92)],
+	"terra": [Color(0.06, 0.22, 0.14), Color(0.34, 0.76, 0.24), Color(0.92, 1.0, 0.48)],
+	"ouro": [Color(0.40, 0.15, 0.04), Color(1.0, 0.66, 0.15), Color(1.0, 0.95, 0.62)],
+	"sombra": [Color(0.15, 0.03, 0.32), Color(0.60, 0.18, 0.95), Color(0.94, 0.72, 1.0)],
+	"sangue": [Color(0.28, 0.01, 0.07), Color(0.92, 0.12, 0.12), Color(1.0, 0.66, 0.48)],
+	"ferro": [Color(0.13, 0.15, 0.30), Color(0.54, 0.63, 0.86), Color(0.95, 0.98, 1.0)],
+	"osso": [Color(0.30, 0.15, 0.08), Color(0.88, 0.66, 0.36), Color(1.0, 0.95, 0.76)],
+	"vazio": [Color(0.09, 0.04, 0.34), Color(0.36, 0.30, 1.0), Color(0.80, 0.88, 1.0)],
+	"luz": [Color(0.48, 0.19, 0.03), Color(1.0, 0.72, 0.20), Color(1.0, 0.97, 0.74)],
+	"raio": [Color(0.06, 0.11, 0.48), Color(0.30, 0.58, 1.0), Color(0.92, 0.98, 1.0)],
 }
 const FAZERES: Array[String] = ["fere", "zona", "vaga", "leque", "cone", "tiros", "guarda", "investida", "recua", "salto", "impulso", "isco", "tempo", "lutadores", "chuva", "muro"]
 const EFEITOS: Array[String] = ["queima", "veneno", "gela", "prende", "atordoa", "abranda", "marca", "ergue"]
