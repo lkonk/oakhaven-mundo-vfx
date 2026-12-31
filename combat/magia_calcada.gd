@@ -163,7 +163,7 @@ func _acerta(i: InimigoCalcada, p: Dictionary, x: float, de: Vector3, a: Diction
 	if i.guarda_conta(x * _dano(p)): # preso nas engrenagens: paga no fim
 		return
 	var empurra := float(a.get("empurra", 1.0))
-	i.leva(x * _dano(p), de, empurra, tipo, qual)
+	i.leva(x * _dano(p) * (PowersRegistry.NO_CHEFE if i.ficha.chefe else 1.0), de, empurra, tipo, qual)
 	if i.ativo and not i.morto:
 		if qual == "forca" and empurra >= 7.0: # Força: voa para longe, e o que encontrar magoa-o
 			var fora := ((i.global_position - de) * Vector3(1, 0, 1)).normalized()

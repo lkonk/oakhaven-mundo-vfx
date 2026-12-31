@@ -125,6 +125,8 @@ const CATEGORIAS := {
 	"bigorna": "forca", "brasa_no_ferro": "dano", "arremesso_do_malho": "forca", "couraca_quente": "guarda",
 	"punhado_de_sal": "forca", "rede_de_chumbos": "controle", "vaso_de_azeite": "dano",
 }
+## Parte do dano de feitiços, habilidades e consumíveis que um chefe sente: com quatro casas sempre a voltar, cairia depressa demais.
+const NO_CHEFE := 0.55
 ## Quanto cresce a recarga conforme as gemas que o feitiço custava antes de viver só dela.
 const RECARGA: Array[float] = [1.0, 1.5, 1.6, 1.0]
 const FAZERES: Array[String] = ["fere", "zona", "vaga", "leque", "cone", "tiros", "guarda", "investida", "recua", "salto", "impulso", "isco", "tempo", "lutadores", "chuva", "muro", "alento", "encanta", "malho"]
