@@ -12,8 +12,9 @@ De **dia**, explore: acenda fogueiras (turfa), abra arcas, colha turfa e ferro, 
 | Andar / correr | vara à esquerda, puxe mais para correr | WASD / Ctrl | alavanca esquerda / L3 |
 | Olhar / prender a mira | arraste à direita / losango | – / Tab | alavanca direita / R3 |
 | Golpe / pesado | espada / martelo | J / K | X / Y ou RT |
-| Esquiva / salto | seta curva / setas para cima | Shift / espaço | B / A |
-| Defender e aparar | escudo | L | LB ou LT |
+| Rolar (quickstep com a mira presa) / salto | seta curva / setas para cima | Shift / espaço | B / A |
+| Defender e aparar | escudo | L | LB |
+| Mudar a forma da arma | roda dentada | C | LT |
 | Poder / trocar | desenho do poder / seta ao lado | F / E, Q | RB / direcional → |
 | Chamar o cavalo, montar, desmontar | ferradura (cabeça de cavalo) | G | direcional ↑ |
 | Trocar de arma | arma pequena | X | direcional ← |
@@ -92,6 +93,37 @@ Para ver de perto, sem jogar: abrir `galeria/etapa_1.tscn` e correr essa cena. A
 | Cor em dois tons | `tom_sombra`, `tom_claro`, `tom_forca` em `data/hora_*.tres`; o preto e o branco não mexem |
 | Fora do jogo | desfoque de movimento, aberração cromática e grão |
 
+## Etapa 2: nós, estados e combate
+`entities/heroes/heroi_calcada.tscn`:
+
+```
+Heroi (CharacterBody3D, heroi_calcada.gd)
+├ Corpo (CollisionShape3D)
+├ HurtBox (HurtBox3D)
+├ HitBox (HitBox3D)
+├ Aparo (ParryComponent)
+├ Rally (RallyComponent)
+├ FormaDaArma (WeaponFormComponent)
+└ StateMachine (CombatFSM)
+   ├ Rolamento, Quickstep, Golpe
+   └ Aparo, Execucao, Transformacao
+```
+
+A figura, com a `AnimationTree`, nasce por código em `mundo_vfx/figuras/figura.gd`: a máquina "marcha" tem `livre` (BlendSpace1D, andar e correr), `mira` (BlendSpace2D, andar à volta do alvo) e `passo` (BlendSpace2D, quickstep nas quatro direções).
+
+| O quê | Regra | Onde se afina |
+|---|---|---|
+| Quickstep | com a mira presa; 0,42 s, dos quais 0,28 s sem poder ser ferido; custa 62% do rolamento | `passo_*` |
+| Rolamento | sem mira; 0,74 s, 0,42 s sem poder ser ferido | `rola_*` |
+| Rally | 62% da vida perdida fica laranja 1,3 s; cada golpe certeiro devolve 42% do dano dado, até esse limite | `rally_*` |
+| Parry perfeito | escudo erguido até 0,14 s antes do impacto: faísca, som de metal, pausa de 0,13 s, guarda partida 2,4 s (chefes 1,9 s) | `perfeito`, `exposto*` |
+| Parry normal | até cerca de 0,34 s: desvia, gasta fôlego e aprumo. Carregar sem parar corta a janela a metade | `normal_*`, `martela` |
+| Execução | botão de golpe junto de quem tem a guarda partida | `execucao_*` |
+| Forma da arma | parada, ou a meio da série: muda e bate no mesmo gesto | `data/formas/*.tres`, um ficheiro por arma |
+| Cortar a recuperação | esquiva e escudo 0,08 s depois da pancada, o resto 0,13 s | `corta_*` |
+
+Todos os números estão em `data/combate_corpo.tres`, que se abre no inspetor. Prova: `prova.gd -- combate HEROI`.
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
@@ -102,6 +134,10 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Bosque de manhã, rio à tarde e praça à noite: a névoa tem fundo, mas veem-se bem o caminho e quem ataca.
 - [ ] Perfis Baixa e Alta no mesmo bosque: quantos quadros por segundo em cada um?
 - [ ] `galeria/etapa_1.tscn`: as figuras têm faixas de luz e contorno, o afogado desfaz-se em brasa, o estandarte ondula.
+- [ ] Prender a mira e esquivar para os quatro lados: passo curto. Sem mira: rolamento.
+- [ ] Erguer o escudo mesmo no impacto: faísca, pausa curta e o botão de golpe acende para a execução. O tempo do parry está justo com o dedo?
+- [ ] Levar um golpe e responder logo: a parte laranja da vida volta.
+- [ ] Roda dentada parado e a meio dos golpes: a arma muda e bate.
 - [ ] Noite com muitos inimigos: ligar e desligar o contorno (perfil Mínima e Média) e comparar os quadros por segundo.
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
 - [ ] Dez minutos a galope por terras diferentes: sem paragens, sem buracos no chão, sem árvores a aparecer em cima.
