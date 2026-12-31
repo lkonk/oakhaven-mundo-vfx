@@ -13,6 +13,8 @@ class Tapete:
 	var em := Vector2i(1 << 20, 0)
 	var mat: ShaderMaterial
 
+## Até onde a relva se abre à volta de quem passa: 1,25 m a pé, mais a cavalo.
+var abre := 1.25
 var mapa: MapaMundo
 var tapetes: Array[Tapete] = []
 var _base: ShaderMaterial
@@ -72,7 +74,7 @@ func _tapete(malha: ArrayMesh, quantos: int, casa: float, de: float, ate: float,
 func segue(olho: Vector3, pes: Vector3) -> void:
 	for t in tapetes:
 		t.mat.set_shader_parameter("olho", olho)
-		t.mat.set_shader_parameter("pisa", pes)
+		t.mat.set_shader_parameter("pisa", Vector4(pes.x, pes.y, pes.z, abre))
 		var c := Vector2i(int(floorf(olho.x / t.casa)), int(floorf(olho.z / t.casa)))
 		if c == t.em:
 			continue

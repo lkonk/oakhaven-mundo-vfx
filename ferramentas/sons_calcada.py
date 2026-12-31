@@ -179,6 +179,20 @@ SONS = {
     "arca": lambda: curto("arca", eco(soma(modos(.2, [900, 1700], [40, 50], [.4, .2]), atras(passa(serra(1, .7) * 0 + np.sign(np.sin(2 * np.pi * np.cumsum(28 + 30 * tt(.7)) / R)) * .3 + ruido(.7) * .1, 350, 1700) * np.sin(np.pi * tt(.7) / .7), .12), atras(tambor(90, .4, .5) * .7, .8)), .8, .3), .5),
     "balista": lambda: curto("balista", eco(soma(corda(33, .7, .9) * .9, tambor(80, .4, .6), atras(varre(ruido(.3), 3800, 1200) * env(.3, .01, 9) * .6, .03)), .7, .25), .7),
     "dia": m_dia, "tarde": m_tarde, "noite": m_noite, "chefe": m_chefe, "mar": m_mar, "chuva": m_chuva}
+def casco(f, duro, terra, agua=0): return soma(modos(.16, [f, f * 1.72, f * 2.9], [34, 46, 60], [.8, .4 * duro, .3 * duro]), passa(ruido(.12), 120, 700 + 2600 * duro) * env(.12, .0015, 46) * terra, passa(ruido(.3), 500, 4200) * env(.3, .01, 16) * agua)
+def voz_cavalo(): # nasal, a tremer e a cair
+    d = 1.25; t = tt(d); f = (520 + 330 * np.exp(-((t - .22) / .16) ** 2) - 250 * t) * (1 + .055 * np.sin(2 * np.pi * (15 - 4 * t) * t) * np.minimum(t / .25, 1))
+    fase = 2 * np.pi * np.cumsum(f) / R; x = sum(np.sin(fase * n) / n ** 1.1 for n in range(1, 9)); a = np.minimum(t / .05, 1) * np.clip((d - t) / .5, 0, 1) * (.72 + .28 * np.sin(2 * np.pi * (15 - 4 * t) * t))
+    return eco(soma(passa(x, 480, 3200) * a, passa(ruido(d), 900, 4200) * a * .22), .8, .2, 6)
+def assobio():
+    t = tt(.78); f = np.where(t < .3, 1500 + 900 * (t / .3) ** 2, 2350 - 700 * np.clip((t - .42) / .3, 0, 1)); a = np.minimum(t / .03, 1) * np.clip((.78 - t) / .16, 0, 1) * np.where((t > .31) & (t < .39), .12, 1)
+    return eco(soma(np.sin(2 * np.pi * np.cumsum(f) / R) * a, passa(ruido(.78), 1800, 5200) * a * .1), 1.1, .3, 5)
+SONS |= {
+    "casco_terra": lambda: curto("casco_terra", casco(74, .12, .75), .6), "casco_pedra": lambda: curto("casco_pedra", casco(168, 1, .5), .55),
+    "casco_madeira": lambda: curto("casco_madeira", casco(112, .55, .45), .6), "casco_agua": lambda: curto("casco_agua", casco(70, .1, .5, .8), .5),
+    "relincho": lambda: curto("relincho", voz_cavalo(), .6), "assobio": lambda: curto("assobio", assobio(), .45),
+    "derrapa": lambda: curto("derrapa", soma(varre(ruido(.8), 1400, 300) * np.minimum(tt(.8) / .04, 1) * np.exp(-tt(.8) * 3.4), estalos(.6, 14, 500, 2400, 90) * .5), .6),
+    "espora": lambda: curto("espora", soma(modos(.22, [2900, 4300], [26, 34], [.35, .2]), casco(90, .2, .5) * .8), .4)}
 SONS |= {"p_" + n: (lambda n=n, f=f: curto("p_" + n, f(), .6)) for n, f in LANCA.items()}
 SONS |= {"i_" + n: (lambda n=n, f=f: curto("i_" + n, f(), .75)) for n, f in BATE.items()}
 if __name__ == "__main__":

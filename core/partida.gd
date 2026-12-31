@@ -9,7 +9,7 @@ signal subiu_nivel(n: int)
 
 const VERSAO := 1
 ## Campos guardados. Um campo novo com valor por omissão não estraga partidas antigas.
-const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos", "caidos", "salvos", "pao", "ervas", "livre"]
+const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos", "caidos", "salvos", "pao", "ervas", "livre", "mont"]
 
 var heroi := "brites"
 var dificuldade := 1
@@ -18,6 +18,8 @@ var fase := "dia"
 var relogio := 0.0
 var gente := DadosCalcada.GENTE_INICIO
 var portao := 300.0
+## A montaria: quem é (cavalo ou loba) e o fato que traz.
+var mont := {"quem": "cavalo", "fato": 0, "loba": false}
 var moedas := 15
 var ferro := 0
 var turfa := 5

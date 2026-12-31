@@ -7,12 +7,14 @@ static var ligadas := false
 ## func(x, z) -> Vector3. Deita a mancha na encosta.
 static var normal := Callable()
 
-var _figura: Figura
+var _figura: Node3D
+var _chao := Callable()
 
 
-static func junta(f: Figura, raio: float) -> void:
+static func junta(f: Node3D, raio: float, piso := Callable()) -> void:
 	var m := ManchaContacto.new()
 	m._figura = f
+	m._chao = piso
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE * raio * 3.4
 	m.mesh = q
@@ -36,7 +38,9 @@ func liga(sim: bool) -> void:
 
 func _process(_delta: float) -> void:
 	var p := _figura.global_position
-	var chao := _figura.chao if _figura.chao.is_valid() else _figura.pes.chao
+	var chao := _chao
+	if _figura is Figura:
+		chao = _figura.chao if _figura.chao.is_valid() else _figura.pes.chao
 	var y: float = chao.call(p.x, p.z) if chao.is_valid() else p.y
 	var alto := clampf((p.y - y) / 2.5, 0.0, 1.0)
 	var n: Vector3 = normal.call(p.x, p.z) if normal.is_valid() else Vector3.UP

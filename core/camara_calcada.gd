@@ -94,7 +94,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	_quieta += delta
 	var h := jogo.heroi
-	var p := h.global_position + Vector3(0, 1.5 if h.estado != CombatFSM.E.SWIM else 1.75, 0)
+	var monta := h.estado == CombatFSM.E.RIDE
+	var vel := jogo.montaria.v if monta else h.figura.velocidade
+	var p := h.global_position + Vector3(0, 2.25 if monta else 1.5 if h.estado != CombatFSM.E.SWIM else 1.75, 0)
 	var k := 1.0 - exp(-13.0 * delta)
 	_foco.x = lerpf(_foco.x, p.x, k)
 	_foco.z = lerpf(_foco.z, p.z, k)
@@ -103,6 +105,12 @@ func _process(delta: float) -> void:
 		var a := h.alvo.global_position + Vector3(0, h.alvo.ficha.altura * 0.55, 0) - _foco
 		giro = lerp_angle(giro, atan2(-a.x, -a.z), 1.0 - exp(-6.0 * delta))
 		inclina = lerpf(inclina, clampf(atan2(a.y, Vector2(a.x, a.z).length()) - 0.2, -0.7, 0.2), 1.0 - exp(-4.0 * delta))
+	elif monta and _quieta > 0.8 and vel > 2.0:
+		# a cavalo a vista segue o rumo, mais depressa quanto mais se corre
+		var volta := angle_difference(giro, h.rotation.y)
+		if absf(volta) < 2.6:
+			giro += volta * (1.0 - exp(-(0.6 + vel * 0.11) * delta))
+		inclina = lerpf(inclina, -0.13, 1.0 - exp(-0.8 * delta))
 	elif _quieta > 1.6 and h.mover.length() > 0.4 and h.fsm.livre():
 		# volta devagar para trás do herói, sem roubar a mão do jogador
 		var lado := angle_difference(giro, h.rotation.y)
@@ -120,7 +128,7 @@ func _process(delta: float) -> void:
 	_lado = lerpf(_lado, (1.15 if h.preso and h.alvo else ombro) * (0.42 if pe else 1.0), 1.0 - exp(-4.0 * delta))
 	var de := _foco + b.x * _livre_lado(b.x)
 	_lume.light_energy = lerpf(_lume.light_energy, 5.6 if jogo.partida.fase == "noite" else 3.0, 1.0 - exp(-delta))
-	var quer := distancia * (1.3 if h.preso and h.alvo and h.alvo.ficha.raio > 0.45 else 1.0)
+	var quer := (distancia + (1.7 + clampf(vel / 14.0, 0.0, 1.0) * 1.1 if monta else 0.0)) * (1.3 if h.preso and h.alvo and h.alvo.ficha.raio > 0.45 else 1.0)
 	_braco.global_transform = Transform3D(b, de)
 	_braco.spring_length = quer
 	var livre := clampf(_braco.get_hit_length(), minf(0.1, quer), quer)
@@ -133,7 +141,7 @@ func _process(delta: float) -> void:
 	c += _coice
 	lente.global_transform = Transform3D(b, c + b.x * s.x + b.y * s.y)
 	lente.rotate_object_local(Vector3.BACK, s.z)
-	_fov = lerpf(_fov, (74.0 if pe else 62.0) + 7.0 * clampf((h.figura.velocidade - 5.0) / 1.7, 0.0, 1.0), 1.0 - exp(-4.0 * delta))
+	_fov = lerpf(_fov, (74.0 if pe else 62.0) + (12.0 * clampf((vel - 5.0) / 9.0, 0.0, 1.0) if monta else 7.0 * clampf((vel - 5.0) / 1.7, 0.0, 1.0)), 1.0 - exp(-4.0 * delta))
 	lente.fov = _fov
 	_conversa(delta)
 

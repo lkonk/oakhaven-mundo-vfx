@@ -10,7 +10,7 @@ const ARCO := {
 	"golpe": [0.0, 0.0, 58.0],
 	"pesado": [124.0, 188.0, 40.0], "esquiva": [124.0, 140.0, 42.0], "salto": [124.0, 92.0, 38.0],
 	"defesa": [219.0, 184.0, 38.0], "frasco": [219.0, 152.0, 33.0], "poder": [219.0, 122.0, 46.0], "mira": [219.0, 91.0, 29.0],
-	"troca": [292.0, 121.0, 23.0],
+	"troca": [292.0, 121.0, 23.0], "cavalo": [292.0, 150.0, 30.0],
 }
 const ALCANCE := 41.0 ## meio alvo de 44 pontos num iPhone: nenhum botão se falha por ser pequeno
 const VARA := 74.0
@@ -177,7 +177,7 @@ func avanca(delta: float) -> void:
 		_pulso[n] += delta * 4.5
 		if _pulso[n] >= 1.0:
 			_pulso.erase(n)
-	assina([vara.snappedf(0.02), base, _apertado.keys(), _pulso.values(), h.defende, h.preso, h.frascos, int(h.fulgor * 20.0), int(jogo.descanso() * 60.0), jogo.partida.poder,
+	assina([vara.snappedf(0.02), base, _apertado.keys(), _pulso.values(), h.defende, h.preso, h.estado == CombatFSM.E.RIDE, h.frascos, int(h.fulgor * 20.0), int(jogo.descanso() * 60.0), jogo.partida.poder,
 		int(_usar_k * 20.0), _usar.get("texto", ""), InputRouter.fisico, InputRouter.marca(), InputRouter.disparar, hud.calma > 0.3, margem])
 
 
@@ -229,7 +229,7 @@ func _botao(n: String) -> void:
 	var c: Vector2 = _botoes[n][0]
 	var r: float = _botoes[n][1]
 	var h := jogo.heroi
-	var vivo: bool = _apertado.has(n) or (n == "defesa" and h.defende) or (n == "mira" and h.preso)
+	var vivo: bool = _apertado.has(n) or (n == "defesa" and h.defende) or (n == "mira" and h.preso) or (n == "cavalo" and h.estado == CombatFSM.E.RIDE)
 	disco(c, r, Color(BRASA, 0.42) if vivo else Color(TINTA, 0.46))
 	anel(c, r, Color(BRASA if vivo else OSSO, 0.95 if vivo else 0.50), n == "golpe")
 	if _pulso.has(n):

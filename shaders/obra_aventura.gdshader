@@ -91,7 +91,7 @@ void fragment() {
 		float ca = texture(pintura_chao, wp.xz / 4.1).a; c = mix(vec3(0.17), mix(vec3(0.56, 0.50, 0.42), vec3(0.42, 0.44, 0.48), rd(wp.xz * 0.7)), smoothstep(0.2, 0.62, ca)) * (0.6 + 0.6 * ca); hm = ca;
 	} else { vec2 lado = wp.xy; if (abs(wn.y) > 0.6) lado = wp.xz; else if (abs(wn.x) > 0.6) lado = wp.zy; float t = texture(pintura, lado / 2.3).a; c *= (0.6 + 0.76 * t) * mix(vec3(0.9, 0.95, 1.05), vec3(1.08, 1.01, 0.9), quente); hm = t; }
 	c *= 1.0 - 0.28 * ceu_dia.w;
-	ALBEDO = clamp(c, 0.0, 1.0);
+	ALBEDO = pigmento(c);
 	EMISSION = br;
 	vec3 n = wn, dx = dFdx(wp), dy = dFdy(wp);
 	vec3 gr = (cross(dy, n) * dFdx(hm) + cross(n, dx) * dFdy(hm)) / (abs(dot(dx, cross(dy, n))) + 1e-5) * sign(dot(dx, cross(dy, n)));

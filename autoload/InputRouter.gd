@@ -23,6 +23,7 @@ const ACOES := {
 	"usar": [[KEY_R], [JOY_BUTTON_DPAD_UP], []],
 	"mira": [[KEY_TAB], [JOY_BUTTON_RIGHT_STICK], []],
 	"correr": [[KEY_CTRL], [JOY_BUTTON_LEFT_STICK], []],
+	"cavalo": [[KEY_G], [], []],
 	"menu": [[KEY_ESCAPE], [JOY_BUTTON_START], []],
 	"mapa": [[KEY_M], [JOY_BUTTON_BACK], []],
 }
@@ -42,7 +43,7 @@ const MENUS := {
 const LETRAS := {
 	"golpe": ["J", "Y", "X", "quadrado"], "pesado": ["K", "X", "Y", "triangulo"], "esquiva": ["Shift", "A", "B", "bola"], "salto": ["Espaço", "B", "A", "cruz"],
 	"defesa": ["L", "L", "LB", "L1"], "poder": ["F", "R", "RB", "R1"], "troca": ["E", "seta_dir", "seta_dir", "seta_dir"], "troca_tras": ["Q", "seta_esq", "seta_esq", "seta_esq"], "frasco": ["H", "seta_baixo", "seta_baixo", "seta_baixo"],
-	"usar": ["R", "seta_cima", "seta_cima", "seta_cima"], "mira": ["Tab", "RS", "RS", "R3"], "correr": ["Ctrl", "LS", "LS", "L3"], "menu": ["Esc", "+", "menu", "menu"], "mapa": ["M", "-", "vista", "vista"],
+	"usar": ["R", "seta_cima", "seta_cima", "seta_cima"], "mira": ["Tab", "RS", "RS", "R3"], "correr": ["Ctrl", "LS", "LS", "L3"], "cavalo": ["G", "seta_cima", "seta_cima", "seta_cima"], "menu": ["Esc", "+", "menu", "menu"], "mapa": ["M", "-", "vista", "vista"],
 	"aceita": ["Enter", "A", "A", "cruz"], "volta": ["Esc", "B", "B", "bola"], "aba_tras": ["Q", "L", "LB", "L1"], "aba_frente": ["E", "R", "RB", "R1"]}
 
 ## Vara do teclado ou do controle; o HUD junta a do toque.

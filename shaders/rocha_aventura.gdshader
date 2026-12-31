@@ -40,7 +40,7 @@ void fragment() {
 	c = mix(c, R.rgb * (0.5 + 0.7 * t), smoothstep(0.45, 0.85, wn.y + 0.5 * (b - 0.5)) * 0.75 * smoothstep(0.15, 0.5, R.a) * (1.0 - K.a));
 	c = mix(c, vec3(0.88, 0.93, 1.0), smoothstep(0.35, 0.7, wn.y + 0.5 * (b - 0.5)) * K.a);
 	c = mix(c, mix(K.rgb, R.rgb, 0.5) * (0.5 + 0.7 * t), smoothstep(0.7, 0.0, alto + (b - 0.5) * 0.5) * 0.6);
-	ALBEDO = clamp(c, 0.0, 1.0) * (1.0 - 0.3 * ceu_dia.w);
+	ALBEDO = pigmento(c) * (1.0 - 0.3 * ceu_dia.w);
 	EMISSION = vec3(2.4, 0.55, 0.08) * P.a * smoothstep(0.03, 0.0, abs(rd(wp.xz * 0.9 + wp.y) - 0.5)) * 0.6;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	ROUGHNESS = 1.0;

@@ -93,7 +93,7 @@ void fragment() {
 	c = mix(c, c * vec3(0.55, 0.72, 0.70), fundo);
 	float molha = max(ceu_dia.w * 0.7, smoothstep(0.1, -0.7, wp.y + 0.2));
 	c *= 1.0 - 0.3 * molha;
-	ALBEDO = clamp(c, 0.0, 1.0);
+	ALBEDO = pigmento(c);
 	EMISSION = br;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = 1.0;

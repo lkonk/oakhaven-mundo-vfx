@@ -6,7 +6,7 @@ extends RefCounted
 signal mudou(de: int, para: int)
 signal enlacou(elos: int)
 
-enum E { IDLE, MOVE, AIR, DODGE, ATTACK, CAST, PARRY, DRINK, STAGGER, SWIM, CLIMB, DEAD }
+enum E { IDLE, MOVE, AIR, DODGE, ATTACK, CAST, PARRY, DRINK, STAGGER, SWIM, CLIMB, DEAD, RIDE }
 
 const LACO := 0.07
 const LACO_MAX := 5

@@ -31,3 +31,13 @@ float degraus(float nl) {
 	float f = fract(l);
 	return mix(l, floor(l) + smoothstep(0.28, 0.72, f), 0.42) / 3.0;
 }
+
+/** Aperta a cor nos dois extremos: o claro não estoura ao sol, o escuro não vira buraco à sombra. */
+vec3 pigmento(vec3 c) {
+	c = clamp(c, 0.0, 1.0);
+	float l = dot(c, vec3(0.3, 0.59, 0.11));
+	float s = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+	c = mix(c, vec3(l), 0.34 * smoothstep(0.45, 0.95, s)); // cor viva, mas de tinta
+	c *= 1.0 - 0.44 * smoothstep(0.40, 1.0, l);
+	return c + max(0.13 - l, 0.0) * vec3(0.62, 0.70, 0.86);
+}

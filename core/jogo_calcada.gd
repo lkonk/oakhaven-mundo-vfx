@@ -12,6 +12,7 @@ var partida: Partida:
 		return GameState.partida
 var mundo: MundoCalcada
 var heroi: HeroiCalcada
+var montaria: Montaria
 var mestre: MestreCalcada
 var efeitos: EfeitosCalcada
 var camara: CamaraCalcada
@@ -70,6 +71,10 @@ func _ready() -> void:
 	add_child(heroi)
 	heroi.prepara(self)
 	heroi.veste("brites")
+	montaria = Montaria.new()
+	add_child(montaria)
+	montaria.prepara(self)
+	montaria.acerta()
 	magia = MagiaCalcada.new()
 	add_child(magia)
 	magia.prepara(self)
@@ -241,6 +246,8 @@ func poe_heroi(onde: Vector3, olha: float) -> void:
 	var q := Vector3(onde.x, mundo.altura(onde.x, onde.z) + 0.1, onde.z)
 	heroi.aparece(q, olha)
 	heroi.descansa(2.0)
+	montaria.acerta()
+	montaria.perto_de(q, olha)
 	camara.salta_para(q, olha)
 
 
@@ -315,6 +322,10 @@ func _acao(nome: String, desce: bool) -> void:
 		"usar":
 			if not _usavel.is_empty():
 				(_usavel.faz as Callable).call()
+			else:
+				heroi.cavalo()
+		"cavalo":
+			heroi.cavalo()
 		"troca":
 			_troca(1)
 		"troca_tras":
@@ -569,7 +580,8 @@ func usavel() -> Dictionary:
 
 
 func _procura_usavel() -> Dictionary:
-	if not heroi.fsm.livre():
+	var na_sela := heroi.estado == CombatFSM.E.RIDE
+	if not heroi.fsm.livre() and not na_sela:
 		return {}
 	var h := heroi.global_position
 	# as funções anónimas copiam as variáveis soltas: o melhor guarda-se num dicionário
@@ -579,6 +591,13 @@ func _procura_usavel() -> Dictionary:
 		if d < ate and d < float(g.n):
 			g.n = d
 			g.m = {"texto": texto, "faz": faz, "onde": onde}
+	for i in _colheitas.size():
+		if _colheitas[i].visible:
+			prova.call(_colheitas[i].global_position, "Apanhar " + ("turfa" if LugaresCalcada.COLHEITAS[i][0] == "turfa" else "ferro"), _colhe.bind(i), 3.0 if na_sela else 2.3)
+	if na_sela:
+		return g.m
+	if montaria.est == Montaria.Est.SOLTO:
+		prova.call(montaria.global_position, "Montar", heroi.monta, 2.7)
 	for m in moradores:
 		prova.call(m.global_position, "Falar com " + String(m.ficha.nome).get_slice(",", 0), painel.conversa.bind(m), 2.8)
 	for m in _viajantes:
@@ -603,9 +622,6 @@ func _procura_usavel() -> Dictionary:
 	for i in mundo.folhas.size():
 		if mundo.folhas[i].visible:
 			prova.call(mundo.folhas[i].global_position, "Ler a folha", _le_folha.bind(i), 2.2)
-	for i in _colheitas.size():
-		if _colheitas[i].visible:
-			prova.call(_colheitas[i].global_position, "Apanhar " + ("turfa" if LugaresCalcada.COLHEITAS[i][0] == "turfa" else "ferro"), _colhe.bind(i), 2.3)
 	return g.m
 
 

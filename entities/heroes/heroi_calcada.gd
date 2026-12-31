@@ -84,6 +84,9 @@ var _repouso := 0.0
 var _parado := 0.0
 var _ica_de := Vector3.ZERO
 var _ica_ate := Vector3.ZERO
+var _sela := CavaleiroPose.new()
+var _braco := "" # o que os braços fazem na sela: golpe, poder, frasco
+var _braco_t := 0.0
 
 
 func prepara(j: JogoCalcada) -> void:
@@ -152,6 +155,8 @@ func aparece(onde: Vector3, olha: float) -> void:
 	velocity = Vector3.ZERO
 	rotation.y = olha
 	_dir = Vector3(-sin(olha), 0, -cos(olha))
+	if estado == E.RIDE:
+		_larga_sela()
 	preso = false
 	alvo = null
 	_empurra = Vector3.ZERO
@@ -182,7 +187,7 @@ func _physics_process(delta: float) -> void:
 	fsm.passo(delta)
 	_invencivel = maxf(_invencivel - delta, 0.0)
 	_repouso += delta
-	if estado in [E.IDLE, E.MOVE, E.PARRY, E.SWIM, E.DRINK]:
+	if estado in [E.IDLE, E.MOVE, E.PARRY, E.SWIM, E.DRINK, E.RIDE]:
 		folego = minf(folego + delta * (34.0 if estado != E.PARRY else 13.0), folego_max)
 	aprumo = minf(aprumo + delta * (14.0 if estado != E.PARRY else 3.0), aprumo_max)
 	curar_em = maxf(curar_em - delta, 0.0)
@@ -197,7 +202,7 @@ func _physics_process(delta: float) -> void:
 	var acel := 11.0
 	var no_chao := is_on_floor()
 	var agua := MapaMundo.MAR
-	if global_position.y < agua - 1.05 and estado not in [E.SWIM, E.DEAD] and jogo.mundo.altura(global_position.x, global_position.z) < agua - 1.2:
+	if global_position.y < agua - 1.05 and estado not in [E.SWIM, E.DEAD, E.RIDE] and jogo.mundo.altura(global_position.x, global_position.z) < agua - 1.2:
 		estado = E.SWIM
 		_t = 0.0
 		figura.faz("boiar", {"entra": 0.3})
@@ -294,6 +299,9 @@ func _physics_process(delta: float) -> void:
 			if _t > _tonto:
 				estado = E.IDLE
 				_ouve(no_chao)
+		E.RIDE:
+			_cavalga(delta, rumo)
+			return
 		E.SWIM:
 			_nada(delta, rumo, forca)
 			return
@@ -607,6 +615,11 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 	_perde(dano)
 	if morto:
 		return
+	if estado == E.RIDE:
+		_invencivel = 0.45
+		if jogo.montaria.leva(dano, forte):
+			desmonta(true)
+		return
 	if estado == E.ATTACK and _golpe.get("firme", false):
 		_invencivel = 0.25 # o martelo não para a meio
 		return
@@ -629,6 +642,8 @@ func _perde(dano: float) -> void:
 		jogo.hud.aviso("A corda partiu-se")
 		return
 	if vida <= 0.0:
+		if estado == E.RIDE:
+			desmonta(true)
 		morto = true
 		preso = false
 		estado = E.DEAD
@@ -652,6 +667,12 @@ func recebe_vida(q: float) -> void:
 
 ## Movimentos que um poder pede ao corpo: investida, recuo, salto sobre o alvo, impulso no ar.
 func leva_poder(a: Dictionary, dir: Vector3, ate: Vector3) -> void:
+	if estado == E.RIDE: # o corpo que se move é o do cavalo
+		if a.faz == "investida":
+			jogo.montaria.v = maxf(jogo.montaria.v, 15.5)
+		elif a.faz in ["salto", "impulso"]:
+			jogo.montaria.salta()
+		return
 	match a.faz:
 		"investida", "recua":
 			var d := dir if a.faz == "investida" else -dir
@@ -733,6 +754,191 @@ func _acha_margem(dir: Vector3, sobe := 0.5) -> bool:
 			AudioBusManager.toca("agua", global_position, -4.0)
 			return true
 	return false
+
+
+# ---------- A cavalo ----------
+
+## Chama, monta ou desmonta, conforme onde o cavalo está.
+func cavalo() -> void:
+	var m := jogo.montaria
+	if estado == E.RIDE:
+		desmonta()
+	elif not fsm.livre():
+		return
+	elif m.global_position.distance_to(global_position) < 3.6:
+		monta()
+	else:
+		m.chama()
+
+
+func monta() -> void:
+	if not fsm.livre() or jogo.montaria.est == Montaria.Est.FOGE:
+		return
+	estado = E.RIDE
+	_braco = ""
+	_rasto.para()
+	figura.solta_acao(0.15)
+	_sela.senta(figura)
+	jogo.montaria.sobe_alguem()
+	collision_mask = 0
+	velocity = Vector3.ZERO
+	AudioBusManager.toca("rola", global_position, -8.0)
+
+
+## `caiu`: atirado abaixo por um golpe.
+func desmonta(atirado := false) -> void:
+	var m := jogo.montaria
+	var de := global_position
+	for lado: float in [-1.15, 1.15, 0.0]:
+		var p := m.global_position + m.global_basis.x * lado
+		p.y = jogo.mundo.altura(p.x, p.z) + 0.05
+		if absf(p.y - m.global_position.y) < 2.5 and not m._ocupado(p - Vector3(0, 0.55, 0)):
+			de = p if not m.no_ar else Vector3(p.x, m.global_position.y, p.z)
+			break
+	_larga_sela()
+	global_position = de
+	velocity = m.velocity * (0.6 if atirado else 0.35)
+	_vy = 0.0
+	if atirado:
+		estado = E.STAGGER
+		_t = 0.0
+		_tonto = 0.9
+		_invencivel = 0.9
+		figura.faz("ferido", {"entra": 0.05, "ritmo": 0.7})
+		jogo.camara.treme(0.5)
+	else:
+		estado = E.IDLE
+		figura.faz("pousa", {"entra": 0.06, "ritmo": 1.5, "sai": 0.3})
+	jogo.efeitos.poeira(de, 0.9)
+
+
+func _larga_sela() -> void:
+	estado = E.IDLE
+	_braco = ""
+	_rasto.para()
+	collision_mask = 1 | 2
+	_sela.larga(figura)
+	jogo.montaria.desce_alguem()
+
+
+func _cavalga(delta: float, rumo: Vector3) -> void:
+	var m := jogo.montaria
+	if _sela.k < 0.75:
+		m.conduz(delta, Vector3.ZERO, false, false)
+	else:
+		m.conduz(delta, rumo, InputRouter.disparar and mover.length() > 0.8, defende)
+		_ordens_na_sela(rumo)
+	global_position = m.global_position
+	rotation.y = m.rumo
+	velocity = m.velocity
+	_bracos(delta)
+	m.imagem(delta)
+	figura.anda(0.0)
+	figura.pes.peso = 0.0
+	figura.anima(delta)
+	var vira := 0.0
+	if _braco == "golpe" or _braco == "poder":
+		vira = clampf(angle_difference(m.rumo, atan2(-_dir.x, -_dir.z)), -1.5, 1.5)
+	_sela.quadro(delta, figura, m, vira, _braco != "")
+	_rasto.quadro(delta)
+
+
+func _ordens_na_sela(rumo: Vector3) -> void:
+	match fsm.ordem:
+		"salto":
+			if jogo.montaria.salta():
+				fsm.gasta()
+		"esquiva":
+			fsm.gasta()
+			if jogo.montaria.esquiva(rumo):
+				_invencivel = maxf(_invencivel, 0.4)
+		"golpe", "pesado":
+			if _braco == "" or _braco == "golpe" and _braco_t * float(_golpe.get("ritmo", 1.0)) > float(_golpe.get("bate2", _golpe.bate)) + 0.16:
+				_golpe_na_sela(fsm.ordem == "pesado")
+		"poder":
+			if _braco == "" and jogo.pode_lancar():
+				_braco = "poder"
+				_braco_t = 0.0
+				_lancou = false
+				_mira_na_sela(18.0)
+				figura.faz("magia_abre", {"ritmo": 1.4, "torso": true, "entra": 0.08})
+				AudioBusManager.toca("magia", global_position)
+				fsm.gasta()
+		"frasco":
+			if _braco == "":
+				fsm.gasta()
+				if frascos <= 0:
+					jogo.hud.aviso("O frasco está vazio")
+				elif vida < vida_max:
+					_braco = "frasco"
+					_braco_t = 0.0
+					_lancou = false
+					figura.faz("beber", {"torso": true, "ritmo": 1.5, "entra": 0.1})
+
+
+func _mira_na_sela(ate: float) -> void:
+	var a := alvo if preso else jogo.mestre.mais_perto(global_position, frente(), ate)
+	_dir = ((a.global_position - global_position) * Vector3(1, 0, 1)).normalized() if a else frente()
+
+
+## O golpe a cavalo leva o peso do galope.
+func _golpe_na_sela(forte: bool) -> void:
+	fsm.gasta()
+	if folego < 6.0:
+		return
+	folego -= 14.0 if forte else 7.0
+	var base: Dictionary = ficha.combo[_passo_n % ficha.combo.size()]
+	if forte:
+		base = ficha.pesado if ficha.pesado.has("tiro") or not ficha.has("investe") else ficha.investe
+		if base.has("circulo"):
+			base = ficha.combo[0]
+	_passo_n += 1
+	_golpe = base.duplicate()
+	var perto := float(ficha.chega) < 9.0
+	if perto:
+		_golpe.raio = float(_golpe.raio) + 1.2
+		_golpe.dano = float(_golpe.dano) * (1.0 + 0.6 * clampf(jogo.montaria.v / Montaria.GALOPE, 0.0, 1.0))
+	_braco = "golpe"
+	_braco_t = 0.0
+	_bateu = 0
+	_mira_na_sela(float(ficha.chega) + (2.5 if perto else 4.0))
+	figura.faz(_golpe.a, {"torso": true, "ritmo": _golpe.get("ritmo", 1.0), "entra": 0.07, "sai": 0.22})
+	if not _golpe.has("tiro"):
+		_rasto.comeca(figura)
+
+
+func _bracos(delta: float) -> void:
+	if _braco == "":
+		return
+	_braco_t += delta
+	match _braco:
+		"golpe":
+			var c := _braco_t * float(_golpe.get("ritmo", 1.0))
+			if _bateu == 0 and c >= float(_golpe.bate) or _bateu == 1 and _golpe.has("bate2") and c >= float(_golpe.bate2):
+				_bateu += 1
+				_bate()
+			if c > float(_golpe.get("bate2", _golpe.bate)) + 0.13:
+				_rasto.para()
+			if c < float(_golpe.fim):
+				return
+		"poder":
+			if not _lancou and _braco_t > 0.30:
+				_lancou = true
+				figura.faz("magia_solta", {"torso": true, "entra": 0.06, "sai": 0.3})
+				jogo.lanca_poder()
+			if _braco_t < 0.82:
+				return
+		"frasco":
+			if not _lancou and _braco_t > 0.62:
+				_lancou = true
+				frascos -= 1
+				recebe_vida(vida_max * 0.45)
+				AudioBusManager.toca("cura", global_position)
+				jogo.efeitos.brilho(global_position + Vector3(0, 2.2, 0), 1.6, Color(0.9, 0.55, 0.25))
+			if _braco_t < 1.05:
+				return
+	_braco = ""
+	figura.solta_acao(0.22)
 
 
 func _segura_no_mundo() -> void:

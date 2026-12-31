@@ -8,7 +8,7 @@ uniform sampler2D masc : filter_linear, repeat_disable;
 uniform sampler2D relva : source_color, filter_linear, repeat_disable;
 uniform sampler2D flor : source_color, filter_linear, repeat_disable;
 uniform vec3 olho;
-uniform vec3 pisa;
+uniform vec4 pisa; // onde se pisa, e até onde a relva se abre
 uniform float de = 0.0;
 uniform float ate = 30.0;
 uniform float grosso = 1.0;
@@ -37,7 +37,7 @@ void vertex() {
 		cor = mix(cor, mix(vec3(1.0, 0.72, 0.22), vec3(0.95, 0.92, 0.84), step(0.5, rdl(pe.xz * 0.05 + 3.0))), step(0.62, rdl(pe.xz * 0.16 + s * 5.0)) * (1.0 - Y.a));
 		if (COLOR.g < 0.3) cor = R.rgb * 0.45;
 	} else {
-		e *= (0.42 + 0.95 * cl) * smoothstep(0.08, 0.34, R.a) * R.a * 1.7;
+		e *= (0.42 + 0.95 * cl) * smoothstep(0.08, 0.34, R.a) * R.a * 1.16;
 		if (s > 0.62 + cl * 0.8) e = 0.0;
 		float mancha = clamp(rdl(pe.xz * 0.045) * 0.62 + rdl(pe.xz * 0.013 + 5.0) * 0.5 - 0.06 + (s - 0.5) * 0.22, 0.0, 1.0);
 		vec3 q = mix(R.rgb * vec3(0.50, 0.78, 0.70), R.rgb * vec3(1.24, 1.12, 0.74), smoothstep(0.24, 0.74, mancha));
@@ -51,7 +51,7 @@ void vertex() {
 	w.y -= alto * (0.08 + 0.30 * r * r) * vento.z;
 	cor *= 0.90 + 0.42 * r * COLOR.r; // a rajada passa como uma onda de luz
 	vec2 z = pe.xz - pisa.xz; float pd = length(z);
-	float abre = smoothstep(1.25, 0.2, pd) * step(abs(pisa.y - h), 1.4);
+	float abre = smoothstep(pisa.w, pisa.w * 0.16, pd) * step(abs(pisa.y - h), 1.4);
 	w.xz += z / max(pd, 0.05) * alto * 1.1 * abre; w.y *= 1.0 - 0.6 * abre;
 	w += vec3(pe.x, h - 0.03, pe.z);
 	if (e < 0.03) w = vec3(pe.x, -500.0, pe.z);

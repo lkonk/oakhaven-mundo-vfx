@@ -53,7 +53,7 @@ void fragment() {
 		float g = rd(vec2((wp.x + wp.z) * 9.0, wp.y * 1.4));
 		c *= mix(vec3(0.62, 0.72, 0.9), vec3(1.25, 1.08, 0.86), g);
 	}
-	ALBEDO = clamp(max(c, 0.0), 0.0, 1.0) * (1.0 - 0.2 * ceu_dia.w);
+	ALBEDO = pigmento(c) * (1.0 - 0.2 * ceu_dia.w);
 	NORMAL = normalize((VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
