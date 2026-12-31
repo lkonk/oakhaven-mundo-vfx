@@ -17,6 +17,7 @@ uniform bool usa_orm = false;
 uniform bool aco = false; // cor_tex traz claro/rugosidade/ferrugem
 uniform vec3 cor_brilho : source_color = vec3(0.0);
 uniform float brilho = 0.0;
+uniform sampler2D brilho_tex : filter_linear_mipmap, repeat_enable, hint_default_white; // onde brilha
 uniform float borda : hint_range(0.0, 1.0) = 1.0; // quanto esta matéria leva de recorte
 uniform float lama = 0.55; // sujidade dos pés aos joelhos
 instance uniform float clarao : instance_index(0) = 0.0;
@@ -75,7 +76,7 @@ void fragment() {
 	AO = oc;
 	riscos = toon_hachura(lp);
 	AO = oc * toon_tinta(mat3(INV_VIEW_MATRIX) * NORMAL, riscos);
-	EMISSION = cor_brilho * brilho + rim_color * (0.05 + a * 0.8) * re * borda * rim_strength + vec3(1.0, 0.62, 0.40) * clarao * (0.05 + f * 0.8);
+	EMISSION = cor_brilho * brilho * texture(brilho_tex, UV).r + rim_color * (0.05 + a * 0.8) * re * borda * rim_strength + vec3(1.0, 0.62, 0.40) * clarao * (0.05 + f * 0.8);
 	EMISSION += cor_contorno * re * contorno;
 	if (mal.a > 0.0) {
 		float q = smoothstep(0.62, 0.38, n.g * 0.8 + (1.0 - mal.a) * 0.45);

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dfy0edmc0pj1j"
-path="res://.godot/imported/am_senhor_sombrio.glb-6653d41cf27a2950beda8f039df91240.scn"
+uid="uid://c6uv23w046krb"
+path="res://.godot/imported/enforcado.glb-be7ae64988d68a9bf335c892f8031825.scn"
 
 [deps]
 
-source_file="res://mundo_vfx/figuras/modelos/am_senhor_sombrio.glb"
-dest_files=["res://.godot/imported/am_senhor_sombrio.glb-6653d41cf27a2950beda8f039df91240.scn"]
+source_file="res://mundo_vfx/figuras/modelos/enforcado.glb"
+dest_files=["res://.godot/imported/enforcado.glb-be7ae64988d68a9bf335c892f8031825.scn"]
 
 [params]
 
