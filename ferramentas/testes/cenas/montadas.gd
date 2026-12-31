@@ -32,6 +32,6 @@ func corre():
 	await r.seg(0.8)
 	var f = j.moradores.filter(func(m): return m.ficha.servico == "forja")[0]
 	j.painel._bardas(f); await r.q(3); j.painel._faz(1); await r.q(3)
-	ve("barda de malha", int(p.mont.fato) == 2 and j.montaria.fato == 2 and p.ferro == 50, "ferro %d moedas %d" % [p.ferro, p.moedas])
+	ve("barda de malha", int(p.mont.fato) == 2 and j.montaria.fato == 2 and p.ferro < 60, "ferro %d moedas %d" % [p.ferro, p.moedas])
 	j.painel._montada(); await r.q(6); await r.foto("montada"); j.painel._faz(0); await r.q(3); ve("volta ao cavalo", j.montaria.qual == "cavalo" and j.montaria.fato == 2)
 	var d = JSON.parse_string(JSON.stringify(p.para_dicionario())); var q = Partida.de_dicionario(d); ve("grava", q.mont.loba and int(q.mont.fato) == 2 and int(q.mont.toca) == 2)

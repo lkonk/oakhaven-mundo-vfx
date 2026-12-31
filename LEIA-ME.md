@@ -1,6 +1,6 @@
 # A Calçada dos Afogados
 
-Jogo de vigília em Godot 4 (testado no 4.3 e no 4.7, renderizador **Mobile**). Mapa de 1 × 1 km, 7 dias e 7 noites.
+Jogo de vigília em Godot 4 (testado no 4.3 e no 4.7, renderizador **Mobile**). Aventura e fantasia num mundo de 6 × 6 km, 7 dias e 7 noites.
 
 ## Jogar
 Importe o repositório no Xogot (ou clone e abra no Godot), espere a importação e toque em **Executar**. Funciona com o celular deitado ou em pé.
@@ -14,11 +14,17 @@ De **dia**, explore: acenda fogueiras (turfa), abra arcas, colha turfa e ferro, 
 | Golpe / pesado | espada / martelo | J / K | X / Y ou RT |
 | Esquiva / salto | seta curva / setas para cima | Shift / espaço | B / A |
 | Defender e aparar | escudo | L | LB ou LT |
-| Poder / trocar | desenho do poder / seta ao lado | F / E, Q | RB / direcional ← → |
+| Poder / trocar | desenho do poder / seta ao lado | F / E, Q | RB / direcional → |
+| Chamar o cavalo, montar, desmontar | ferradura (cabeça de cavalo) | G | direcional ↑ |
+| Trocar de arma | arma pequena | X | direcional ← |
 | Frasco / usar | frasco / botão que aparece | H / R | direcional ↓ / ↑ |
 | Mapa / menu | minimapa / três riscas | M / Esc | Back / Start |
 
 As letras mudam em **Opções**: Automático, Switch (GameSir Nova Lite), Xbox ou PlayStation.
+
+**A cavalo:** vara a fundo galopa e o botão de correr dá esporas; salto salta (outra vez no ar, segundo salto), defesa puxa a rédea, golpe e poder funcionam na sela. Sem vara, segue a estrada sozinho. Recusa precipícios e água funda. A loba Geada amansa-se a nascente de Penhalta; as bardas fazem-se na ferreira.
+
+**No mundo:** seis cidades, 80 lugares, 12 histórias com escolhas, 13 colégios com prova, 10 masmorras, peças de seis raridades com runas, sete segundas armas, talentos e encomendas.
 
 Levam-se **quatro poderes** de cada vez, de 43. Aprendem-se com o nível, nas fogueiras, nas arcas, com as folhas do Livro Afogado e com os três senhores. Escolhem-se em **Menu, Poderes**. Alternar arma e feitiço faz o **laço**: mais 7% por elo.
 
@@ -31,12 +37,13 @@ Segue a Especificação Técnica 1.0.
 |---|---|
 | `autoload/` | `GameState` (fase, ensaio), `SaveManager` (partida, cópia rotativa, código para levar a partida), `InputRouter` (toque, teclado, controles e letras), `AudioBusManager`, `PoolManager` |
 | `core/` | `jogo_calcada.gd` liga tudo; `partida.gd` guarda os números; `dados_calcada.gd` tem heróis, obras, noites e falas; `QualityProfiles.gd` os 5 perfis; `ProxyContract.gd` a troca por `.glb`; `SceneValidator.gd` as provas do mundo |
-| `world/` | `TerrainGenerator.gd` (altura, rio, estradas, pontes), `ChunkStreamer.gd`, `BiomeAtmosphere.gd`, `pecas.gd` e `regions/` (os lugares) |
+| `world/` | `MapaMundo.gd` (perguntas ao mundo: altura, estrada, água), `RelevoMundo.gd`, `ObrasMundo.gd`, `FloraMundo.gd` e `RelvaMundo.gd` (o que se vê, por pedaços), `BiomeAtmosphere.gd` (luz de cada terra); os dados estão em `dados/` |
 | `combat/` | `CombatFSM.gd`, `HitstopController.gd`, `PowersRegistry.gd` (os 43 poderes), `magia_calcada.gd` (o que fazem), `VfxRig3D.gd` e `coreografias.gd` (como se veem) |
-| `entities/` | heróis, inimigos, soldados e gente |
+| `entities/` | heróis, inimigos, soldados, gente e `bichos/` (cavalo, loba e feras) |
+| `quest/` | histórias, colégios, masmorras, gente das cidades e a loba |
 | `shaders/`, `data/`, `assets/` | shaders, luz de cada hora, inimigos (`.tres`), texturas, sons e desenhos |
 | `ui/` | `HudRoot.tscn`, fila de avisos, chamada ao muro, menus |
-| `ferramentas/` | guiões que desenham o mapa, os ícones e os sons; `testes/` |
+| `ferramentas/` | guiões que desenham o mapa, os ícones e os sons; `web/` traz o mundo do jogo web; `testes/` |
 | `mundo_vfx/` | personagens, os 12 primeiros poderes e o teste anterior (tem o seu `LEIA-ME.md`) |
 | `.claude/skills/` | regras para quem mexer no jogo com o Claude |
 
@@ -54,7 +61,9 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Praça e estrada a correr: sem saltos na imagem.
 - [ ] Noite 3 ou mais, com chuva e três poderes seguidos: continua fluido? (Opções mostra os quadros por segundo.)
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
-- [ ] Atravessar as duas pontes e subir à Torre do Alcaide: não cai nem fica preso.
+- [ ] Dez minutos a galope por terras diferentes: sem paragens, sem buracos no chão, sem árvores a aparecer em cima.
+- [ ] Assobiar, montar, saltar, golpear na sela e desmontar, com o toque e com o controle.
+- [ ] Atravessar pontes e subir à Torre do Alcaide: não cai nem fica preso.
 - [ ] Controle: as letras certas aparecem; andar, correr, golpe, defesa, poder e menus respondem.
 - [ ] Trocar o controle em Opções: as letras do jogo e do mapa mudam na hora.
 - [ ] Som do golpe e do poder sai junto com a imagem; a música muda de dia para noite.
@@ -62,4 +71,4 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Fechar o Xogot a meio do dia e abrir: a partida volta à última fogueira, conversa ou manhã.
 
 ## Origem
-Corpos e animações: Quaternius (CC0). Fontes: ver `mundo_vfx/fontes/`. Texturas de pedra, terra, folha e casca: Poly Haven (CC0). Mundo, efeitos, ícones, textos, sons e música: feitos para este jogo, por código.
+Corpos e animações: Quaternius (CC0). Fontes: ver `mundo_vfx/fontes/`. Texturas de pedra, terra, folha e casca: Poly Haven (CC0). Mundo (do jogo web), efeitos, ícones, textos, sons e música: feitos para este jogo, por código.
