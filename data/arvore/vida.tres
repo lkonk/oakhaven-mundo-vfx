@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="SkillBranchData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://data/SkillBranchData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="vida1"]
+script = ExtResource("2")
+id = &"vida1"
+nome = "Pão e sopa"
+frase = "Mais 15 de vida."
+icone = "sangue"
+soma = {
+"vida": 15.0
+}
+
+[sub_resource type="Resource" id="vida2"]
+script = ExtResource("2")
+id = &"vida2"
+nome = "Goles fundos"
+frase = "Mais 20 de vida, e o frasco cura mais 15 %."
+icone = "frasco"
+nivel = 3
+depois_de = &"vida1"
+soma = {
+"vida": 20.0,
+"cura": 0.15
+}
+
+[sub_resource type="Resource" id="vida3"]
+script = ExtResource("2")
+id = &"vida3"
+nome = "Sangue teimoso"
+frase = "Mais 25 de vida. Abaixo de um terço, bater devolve o dobro da vida perdida."
+icone = "sangue"
+nivel = 6
+depois_de = &"vida2"
+soma = {
+"vida": 25.0
+}
+
+[resource]
+script = ExtResource("1")
+id = &"vida"
+nome = "Vida"
+diz = "Para aguentar mais."
+icone = "sangue"
+nos = Array[ExtResource("2")]([SubResource("vida1"), SubResource("vida2"), SubResource("vida3")])

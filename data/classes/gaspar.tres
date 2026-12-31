@@ -1,12 +1,87 @@
-[gd_resource type="Resource" script_class="CharacterClassData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://data/CharacterClassData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="procissao"]
+script = ExtResource("2")
+nivel = 2
+custo = 0
+tecnica = &"procissao"
+animacao = &"magia_abre"
+ritmo = 1.5
+instante = 0.28
+dura = 0.85
+
+[sub_resource type="Resource" id="ultima_vela"]
+script = ExtResource("2")
+nivel = 7
+custo = 0
+tecnica = &"ultima_vela"
+animacao = &"chamar"
+ritmo = 1.5
+instante = 0.35
+dura = 0.95
+
+[sub_resource type="Resource" id="ga1"]
+script = ExtResource("2")
+id = &"ga1"
+nome = "Quarta vela"
+frase = "Cabe mais uma vela."
+icone = "luz"
+
+[sub_resource type="Resource" id="ga2"]
+script = ExtResource("2")
+id = &"ga2"
+nome = "Cera quente"
+frase = "A vela que se apaga queima quem bateu."
+icone = "brasa"
+nivel = 3
+depois_de = &"ga1"
+
+[sub_resource type="Resource" id="ga3"]
+script = ExtResource("2")
+id = &"ga3"
+nome = "Vésperas"
+frase = "Cada vela acesa cura meio ponto de vida por segundo."
+icone = "calice"
+nivel = 5
+depois_de = &"ga2"
+
+[sub_resource type="Resource" id="ga4"]
+script = ExtResource("2")
+id = &"ga4"
+nome = "Círio"
+frase = "Com todas as velas acesas, o círculo abre-se sem esperar."
+icone = "roda"
+nivel = 8
+depois_de = &"ga3"
 
 [resource]
 script = ExtResource("1")
 id = &"gaspar"
 nome = "Frei Gaspar"
+oficio = "Guardião do lume"
+identidade = "Conjura para acender velas, e as velas guardam-no."
 can_use_magic = true
+vigor = 8
+folego = 10
+resistencia = 9
+forca = 10
+fe = 13
+equipamento = {
+"arma": ["cajado", "Cajado do guardião"],
+"seg": ["foice", "Foice do mosteiro"],
+"elmo": ["capuz", "Capuz do mosteiro"]
+}
+unique_signature_skills = Array[ExtResource("2")]([SubResource("procissao"), SubResource("ultima_vela")])
+traco_nome = "Velas"
+traco_enche = "Cada feitiço que acerta acende uma vela à tua volta."
+traco_gasta = "Uma vela apaga-se no lugar de um golpe e corta-o para um terço. O círculo do Pesado gasta-as todas: cada uma voa a um inimigo."
+traco_icone = "luz"
+traco_cor = Color(1, 0.76, 0.34, 1)
+traco_max = 3
+melhorias = Array[ExtResource("2")]([SubResource("ga1"), SubResource("ga2"), SubResource("ga3"), SubResource("ga4")])
 mao_inicial = Array[StringName]([&"centelha", &"mao_que_ergue", &"coice_de_ar", &"veu"])
 basico_escola = &"luz"
 basico_dano = 12.0

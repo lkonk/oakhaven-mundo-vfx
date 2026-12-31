@@ -5,7 +5,7 @@ extends TracoCalcada
 ## tipos: "lado" (deixa ver a cena), "folha" (velino ao meio), "fala" (lavagem de tinta em baixo); "mapa" e
 ## "comandos" são desenhadas por quem herda. O conteúdo das páginas está em painel_calcada.gd.
 
-const ABAS: Array[String] = ["Herói", "Peças", "Talentos", "Poderes", "Diário", "Cidade", "Opções"]
+const ABAS: Array[String] = ["Herói", "Peças", "Árvore", "Poderes", "Diário", "Cidade", "Opções"]
 const DICAS: Array[String] = ["No instante certo, a defesa apara e deixa o outro aberto.", "Alternar arma e poder faz crescer o laço: cada elo bate mais 7%.", "O brilho em cruz na cara do inimigo avisa a pancada.",
 	"Um fogo aceso na calçada atrasa quem sobe do mar.", "Antes de abrir o portão, repara no pormenor.", "A rebolar atravessam-se os golpes.", "Uma fogueira de vigia guarda a partida e deixa viajar.",
 	"Guarda violeta parte-se com Controle, verde com Força, laranja com Dano.", "Quem voa contra uma parede sofre duas vezes.", "Um barril de breu ao pé deles vale um feitiço.", "Uma besta no ar não se defende: segue com a arma."]
@@ -42,7 +42,7 @@ func mostra_heroi() -> bool:
 
 ## A página cobre o ecrã todo: o HUD escusa de se desenhar.
 func tapa() -> bool:
-	return _pag.get("tipo", "") in ["folha", "mapa", "lado", "comandos"]
+	return _pag.get("tipo", "") in ["arvore", "folha", "mapa", "lado", "comandos"]
 
 
 func _abre(p: Dictionary, som := "vira") -> void:
@@ -76,6 +76,18 @@ func _desenha_mapa() -> void:
 
 func _desenha_ajuda() -> void:
 	pass
+
+
+func _desenha_arvore() -> void:
+	pass
+
+
+func _desenha_ficha(_c: CharacterClassData, _r: Rect2) -> void:
+	pass
+
+
+func altura_ficha(_c: CharacterClassData, _w: float) -> float:
+	return 0.0
 
 
 func _vizinho(_dir: Vector2) -> void:
@@ -210,7 +222,10 @@ func _toca(p: Vector2) -> void:
 		return
 	if _alvos[a][1] is int:
 		_escolha = _alvos[a][1]
-		_faz(_escolha)
+		if _pag.tipo == "arvore": # o dedo escolhe; quem acende é o botão
+			AudioBusManager.diz("toque")
+		else:
+			_faz(_escolha)
 	else:
 		AudioBusManager.diz("toque")
 		(_alvos[a][1] as Callable).call()
@@ -246,6 +261,8 @@ func _draw() -> void:
 			_desenha_fala()
 		"comandos":
 			_desenha_ajuda()
+		"arvore":
+			_desenha_arvore()
 		_:
 			_desenha_folha()
 
@@ -343,9 +360,10 @@ func _desenha_lado() -> void:
 		var t := cabe(TITULO, n, 92 if _pag.has("grande") else 66, w if pe or not _pag.has("grande") else w * 1.15)
 		tam = t if tam == 0 else mini(tam, t)
 	var cabeca := nomes.size() * tam * 0.92 + 62.0
-	var corpo := cabeca + alto_texto + (l.size() * (alto + 6) if not cartas else 3 * (alto + 6) + 12.0)
+	var alto_ficha := altura_ficha(_pag.classe, w - 20) + 10.0 if cartas and pe else 0.0
+	var corpo := cabeca + alto_texto + alto_ficha + (l.size() * (alto + 6) if not cartas else 3 * (alto + 6) + 12.0)
 	var y := margem.end.y - corpo if pe else margem.position.y + maxf(6.0, (margem.size.y - corpo) * 0.5)
-	_lavagem(y - 150.0 if pe else w * 1.5 + margem.position.x)
+	_lavagem(y - (260.0 if cartas else 150.0) if pe else w * 1.5 + margem.position.x)
 	for n in nomes:
 		y += tam * 0.92
 		escreve(TITULO, n, Vector2(x, y), tam, OSSO)
@@ -354,6 +372,11 @@ func _desenha_lado() -> void:
 	y += 62
 	if texto != "":
 		y += capitular(texto, Vector2(x, y), w - 20, 22, Color(OSSO, 0.94)) + 16
+	if cartas:
+		var fw := 330.0
+		var fh := altura_ficha(_pag.classe, fw)
+		_desenha_ficha(_pag.classe, Rect2(x, y, w - 20, alto_ficha) if pe else Rect2(margem.end.x - fw - 6, maxf(margem.end.y - fh - 10.0, margem.position.y + 62.0), fw, fh))
+		y += alto_ficha
 	for i in l.size():
 		var r := Rect2(x, y, w - 14, alto)
 		if cartas and i < 4: # duas a duas

@@ -37,6 +37,8 @@ var quem := "brites"
 @onready var caster: SpellCasterComponent = $SpellCaster
 @onready var assinatura: SignatureSkillComponent = $Assinatura
 @onready var forma: WeaponFormComponent = $FormaDaArma
+@onready var traco: ClassTraitComponent = $Traco
+@onready var progressao: CharacterProgression = $Progressao
 @onready var montado: MountedCombatComponent = $Montado
 @onready var desce: EstadoDesmonta = $StateMachine/Desmonta
 @export var dados: MeleeCombatData
@@ -57,8 +59,6 @@ var aprumo_max := 60.0
 ## Três gemas de 1. Enche ao lutar, gasta-se nos poderes.
 var fulgor := 0.0
 var frascos := 3
-## Brasas do martelo de Fernão, 0 a 5.
-var calor := 0
 var curar_em := 0.0 # descanso do círculo de Gaspar
 var alvo: InimigoCalcada:
 	get:
@@ -96,6 +96,7 @@ var _vy := 0.0
 var _tonto := 0.42
 var rasto: RastoLamina
 var _repouso := 0.0
+var _segundo := 0.0 # descanso do Segundo fôlego
 var _galga := 0.0 # quanto a figura ainda tem de subir para apanhar o corpo, depois de um degrau
 var _ladeira := 1.0
 var _parado := 0.0
@@ -119,6 +120,7 @@ func prepara(j: JogoCalcada) -> void:
 	fsm.liga(self)
 	forma.h = self
 	montado.liga(self)
+	progressao.liga(self)
 	rally.recuperou.connect(_no_rally)
 	rasto = RastoLamina.new()
 	add_child(rasto)
@@ -129,6 +131,7 @@ func veste(q: String) -> void:
 	ficha = DadosCalcada.HEROIS[q]
 	caster.liga(self, CharacterClassData.de(q))
 	assinatura.liga(self, CharacterClassData.de(q))
+	traco.liga(self, CharacterClassData.de(q))
 	oficio.encanto = {}
 	if figura:
 		figura.queue_free()
@@ -142,7 +145,6 @@ func veste(q: String) -> void:
 	ManchaContacto.junta(figura, 0.42)
 	if figura.capa:
 		figura.capa.arruma()
-	calor = 0
 	if estado != E.DEAD:
 		estado = E.IDLE
 	pega_arma()
@@ -162,7 +164,6 @@ func pega_arma() -> void:
 	rasto.para()
 	rasto.cor = ficha.rasto
 	fsm.laco_firme = jogo.partida.sabe("v2")
-	calor = 0
 
 
 ## Troca entre a arma do ofício e a segunda.
@@ -272,8 +273,13 @@ func _physics_process(delta: float) -> void:
 	_invencivel = maxf(_invencivel - delta, 0.0)
 	_repouso += delta
 	if estado in [E.IDLE, E.MOVE, E.PARRY, E.SWIM, E.DRINK, E.RIDE, E.DISMOUNT]:
-		folego = minf(folego + delta * (34.0 if estado != E.PARRY else 13.0) * (1.2 if jogo.partida.sabe("levada") else 1.0), folego_max)
-	aprumo = minf(aprumo + delta * (14.0 if estado != E.PARRY else 3.0), aprumo_max)
+		folego = minf(folego + delta * (34.0 if estado != E.PARRY else 13.0) * (1.2 if jogo.partida.sabe("levada") else 1.0) * (1.25 if jogo.partida.sabe("folego3") else 1.0), folego_max)
+	_segundo = maxf(_segundo - delta, 0.0)
+	if folego < 1.0 and _segundo <= 0.0 and jogo.partida.sabe("folego3"):
+		_segundo = 60.0
+		folego = folego_max * 0.5
+		jogo.hud.aviso("Segundo fôlego")
+	aprumo = minf(aprumo + delta * (14.0 if estado != E.PARRY else 3.0) * (1.5 if jogo.partida.sabe("resist2") else 1.0), aprumo_max)
 	curar_em = maxf(curar_em - delta, 0.0)
 	if vida < vida_max and not morto and (jogo.partida.tem("lia") or _repouso > 9.0):
 		vida = minf(vida + delta * (1.6 if _repouso < 9.0 else 3.0), vida_max)
@@ -485,7 +491,7 @@ func ouve(no_chao: bool) -> void:
 		"pesado":
 			if figura.velocidade > 5.0:
 				golpe.comeca(ficha.investe)
-			elif ficha.pesado.has("circulo") and curar_em > 0.0:
+			elif ficha.pesado.has("circulo") and curar_em > 0.0 and not traco.abre_ja():
 				fsm.ordem = ""
 				jogo.hud.aviso("O círculo volta em %d s" % ceili(curar_em))
 			else:
@@ -584,13 +590,15 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 	if morto:
 		return
 	if _invencivel > 0.0:
+		if estado in [E.DODGE, E.QUICKSTEP]:
+			traco.esquivou_de(quem_bate)
 		return
-	dano *= jogo.magia.passa_dano() * (1.0 - jogo.partida.soma("defesa"))
+	dano *= jogo.magia.passa_dano() * (1.0 - jogo.partida.defesa())
 	dano *= float(DadosCalcada.DIFICULDADES[jogo.partida.dificuldade].dano)
 	if jogo.partida.tem("sal") and quem_bate and quem_bate.ficha.quem in ["afogado", "rastejo", "lanceiro"]:
 		dano *= 0.8
 	var fora := ((global_position - de) * Vector3(1, 0, 1)).normalized()
-	var na_guarda := estado == E.PARRY and frente().dot(-fora) > 0.2
+	var na_guarda := estado == E.PARRY and (frente().dot(-fora) > 0.2 or traco.cobre_costas())
 	if na_guarda:
 		dano = aparo.recebe(dano, fora, forte, quem_bate)
 		if dano < 0.0:
@@ -603,6 +611,11 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 		aprumo = aprumo_max * 0.5
 		jogo.hud.aviso("Guarda aberta")
 		forte = true
+	var antes := dano
+	dano = traco.recebe(dano, quem_bate)
+	var vela := dano < antes * 0.5 # uma vela apagou-se no lugar dele: dói menos e não atira ao chão
+	if vela or forte and estado == E.ATTACK and jogo.partida.sabe("resist3"):
+		forte = false
 	_repouso = 0.0
 	figura.acende(0.8)
 	_empurra = fora * (8.0 if forte else 4.5)
@@ -622,11 +635,12 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 		return
 	if estado == E.ATTACK and golpe.atual.get("firme", false):
 		_invencivel = 0.25 # o martelo não para a meio
+		traco.aguentou()
 		return
-	if forte or estado not in [E.CAST, E.ATTACK]:
+	if forte or estado not in [E.CAST, E.ATTACK] and not vela:
 		estado = E.STAGGER
 		_t = 0.0
-		_tonto = 0.62 if forte else 0.42
+		_tonto = (0.62 if forte else 0.42) * (0.5 if jogo.partida.sabe("resist3") else 1.0)
 		figura.faz(["ferido", "ferido_b"].pick_random(), {"entra": 0.04, "ritmo": 0.9})
 	_invencivel = 0.35
 

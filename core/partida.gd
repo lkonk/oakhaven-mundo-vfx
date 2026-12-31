@@ -25,7 +25,8 @@ var ferro := 0
 var turfa := 5
 var xp := 0
 var pontos := 0
-var atributos := {"vigor": 0, "folego": 0, "forca": 0, "fe": 0}
+## Pontos gastos em cada atributo. A base é do ofício (CharacterClassData).
+var atributos := {"vigor": 0, "folego": 0, "resistencia": 0, "forca": 0, "fe": 0}
 var arma := 0
 var poderes: Array = [0, 12, 15, 19]
 ## Os quatro que se trocam em luta, sem abrir o menu.
@@ -80,6 +81,9 @@ var lia: Array = [] # mestres que já contaram o que sabem da Lia
 var seq := 0
 var venda := {} # o que a loja tem hoje
 
+## Lumes devolvidos ao abrir uma partida antiga; não se grava.
+var voltaram := 0
+
 var _soma := {}
 
 
@@ -108,24 +112,35 @@ func nivel() -> int:
 	return DadosCalcada.nivel(xp)
 
 
+## Um atributo passado a número pela conta dele.
+func _vale(id: String) -> float:
+	var c: Array = DadosCalcada.CONTA[id]
+	return float(c[0]) + float(c[1]) * SkillTree.atributo(self, id)
+
+
 func vida_max() -> float:
-	return DadosCalcada.HEROIS[heroi].vida + 9.0 * int(atributos.vigor) + soma("vida")
+	return _vale("vigor") + soma("vida")
 
 
 func folego_max() -> float:
-	return DadosCalcada.HEROIS[heroi].folego + 7.0 * int(atributos.folego) + soma("folego")
+	return _vale("folego") + soma("folego")
 
 
 func aprumo_max() -> float:
-	return 60.0 + 5.0 * int(atributos.folego)
+	return _vale("resistencia") + soma("aprumo")
+
+
+## Parte do dano que não passa, de 0 a 0,65.
+func defesa() -> float:
+	return clampf(soma("defesa") + 0.01 * (SkillTree.atributo(self, "resistencia") - 7), 0.0, 0.65)
 
 
 func forca() -> float:
-	return (1.0 + 0.05 * int(atributos.forca)) * (1.0 + 0.12 * arma) * maxf(1.0 + soma("dano"), 0.6)
+	return _vale("forca") * (1.0 + 0.12 * arma) * maxf(1.0 + soma("dano"), 0.6)
 
 
 func fe() -> float:
-	return (1.0 + 0.08 * int(atributos.fe)) * (1.0 + soma("magia"))
+	return _vale("fe") * (1.0 + soma("magia"))
 
 
 func frascos_max() -> int:
@@ -157,7 +172,9 @@ func soma(k: String) -> float:
 				continue
 			_junta(RegrasCalcada.valores(eq[c]))
 		for q: String in talentos:
-			_junta(RegrasCalcada.TALENTO_SOMA.get(q, {}))
+			var n := SkillTree.no(heroi, q)
+			if n:
+				_junta(n.soma)
 		for q: String in licoes:
 			_junta(RegrasCalcada.LICAO_SOMA.get(q, {}))
 		_soma.defesa = clampf(float(_soma.get("defesa", 0.0)), 0.0, 0.6)
@@ -177,7 +194,7 @@ func acerta_soma() -> void:
 
 ## Um talento ou uma lição que muda uma regra, e não só um número.
 func sabe(id: String) -> bool:
-	return id in talentos or id in licoes
+	return id in licoes or id in talentos and SkillTree.no(heroi, id) != null
 
 
 ## Guarda uma peça. Se a bolsa estiver cheia, a pior das comuns vende-se sozinha.
@@ -211,23 +228,18 @@ func veste(i: Dictionary) -> void:
 	acerta_soma()
 
 
-## A segunda arma com que cada herói sai de casa.
+## As duas armas com que cada herói sai de casa.
 func acerta_pecas() -> void:
-	if not eq.has("seg"):
-		var q: Array = RegrasCalcada.t("primeira")[heroi]
-		eq.seg = {"id": senha(), "t": q[0], "r": 0, "nv": 1, "x": [], "n": q[1]}
-	if not eq.has("arma"):
-		var q: Array = RegrasCalcada.t("iniciais")[heroi]
-		eq.arma = {"id": senha(), "t": q[0], "r": 0, "nv": 1, "x": [], "n": q[1]}
+	for c: String in ["seg", "arma"]:
+		if not eq.has(c):
+			_equipa(c)
 	_soma = {}
 
 
-func aprende_talento(id: String) -> void:
-	if lumes < 1 or not RegrasCalcada.abre_talento(talentos, id):
-		return
-	lumes -= 1
-	talentos.append(id)
-	acerta_soma()
+## Põe na casa `c` a peça inicial do ofício.
+func _equipa(c: String) -> void:
+	var q: Array = CharacterClassData.de(heroi).equipamento[c]
+	eq[c] = {"id": senha(), "t": q[0], "r": 0, "nv": 1, "x": [], "n": q[1]}
 
 
 ## Conta uma coisa feita: abater, colher, aparar, limpar. As encomendas leem daqui.
@@ -305,7 +317,7 @@ func aprende_de(via: String, qual: Variant) -> Array[int]:
 
 ## Põe um poder na mão, no lugar do que está em uso. Se já lá está, só passa a ser o de uso.
 func empunha(i: int) -> void:
-	if i not in poderes or PowersRegistry.tipo(i) != "feitico" or not conjura():
+	if i not in poderes or not cabe_na_mao(i) or not conjura():
 		return
 	if i not in mao:
 		if mao.size() < PowersRegistry.NA_MAO:
@@ -316,12 +328,17 @@ func empunha(i: int) -> void:
 	mudou.emit("poderes")
 
 
+## Nas quatro casas entram feitiços e, para quem conjura também, as habilidades do ofício.
+func cabe_na_mao(i: int) -> bool:
+	return PowersRegistry.tipo(i) in ["feitico", "tecnica"] and PowersRegistry.serve(i, heroi)
+
+
 ## Partidas de antes dos 43 poderes: dá o que já deviam ter e arruma a mão.
 func acerta_poderes() -> void:
+	for i in PowersRegistry.tecnicas(heroi, nivel()):
+		if i not in poderes:
+			poderes.append(i)
 	if not conjura(): # os feitiços que tivesse ficam escritos, mas não se usam
-		for i in PowersRegistry.tecnicas(heroi, nivel()):
-			if i not in poderes:
-				poderes.append(i)
 		mao = range(PowersRegistry.TOTAL).filter(func(i: int) -> bool: return i in poderes and PowersRegistry.tipo(i) == "tecnica" and PowersRegistry.serve(i, heroi))
 		poder = mao[0]
 		return
@@ -338,7 +355,7 @@ func acerta_poderes() -> void:
 				"senhor": tem_ja = v[1] in badalos
 		if tem_ja and i not in poderes:
 			poderes.append(i)
-	mao = mao.filter(func(i: int) -> bool: return i in poderes and PowersRegistry.tipo(i) == "feitico")
+	mao = mao.filter(func(i: int) -> bool: return i in poderes and cabe_na_mao(i))
 	for i: int in poderes:
 		if mao.size() < PowersRegistry.NA_MAO and i not in mao and PowersRegistry.tipo(i) == "feitico":
 			mao.append(i)
@@ -351,9 +368,13 @@ func conjura() -> bool:
 	return CharacterClassData.de(heroi).can_use_magic
 
 
-## Partida nova: a mão com que a classe começa.
+## Partida nova: a mão, os consumíveis e o equipamento com que a classe começa.
 func veste_classe() -> void:
 	var c := CharacterClassData.de(heroi)
+	for casa: String in c.equipamento:
+		if not eq.has(casa):
+			_equipa(casa)
+	_soma = {}
 	mao = c.mao_inicial.map(func(id: StringName) -> int: return PowersRegistry.indice(id))
 	itens = c.itens.duplicate()
 	poderes = poderes.filter(func(i: int) -> bool: return PowersRegistry.serve(i, heroi))
@@ -415,6 +436,9 @@ static func de_dicionario(d: Dictionary) -> Partida:
 	for c in CAMPOS:
 		if d.has(c):
 			p._poe(c, d[c])
+	if d.has("atributos") and not (d.atributos as Dictionary).has("resistencia"):
+		p.atributos.resistencia = int(p.atributos.get("folego", 0)) # antes, o fôlego dava também aprumo
+	p.voltaram = SkillTree.acerta(p)
 	p.acerta_poderes()
 	p.acerta_pecas()
 	return p

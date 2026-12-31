@@ -130,9 +130,12 @@ func pancada(aberta := -1.0) -> void:
 	if atual.has("circulo"):
 		h.curar_em = 14.0
 		j.abre_circulo(j.no_chao(h.global_position))
+		h.traco.pesado_bateu(h.global_position, dir, _peso)
 		return
 	if atual.has("tiro"):
 		h.dispara(_peso, mira)
+		if atual.get("pesado", false):
+			h.traco.pesado_bateu(h.global_position, dir, _peso)
 		h.oficio.remata(atual, h.global_position, dir, _peso)
 		return
 	_centro = h.global_position + dir * 0.4
@@ -152,8 +155,9 @@ func pancada(aberta := -1.0) -> void:
 		_centro -= dir * 1.2
 	var n := hitbox.abre(_centro, atual.raio, dir, leque, dados.hitbox_aberta if aberta < 0.0 else aberta)
 	h.oficio.remata(atual, _centro, dir, _peso)
-	if h.quem == "fernao" and h.oficio.familia == "":
-		n += _calor(n)
+	if atual.get("pesado", false) and (bateu > 1 or not atual.has("bate2")):
+		n += h.traco.pesado_bateu(_centro, dir, _peso)
+	h.traco.acertou(n, atual)
 	if p.tem("brasa") and atual.get("de", {}) == h.ficha.combo[2]:
 		j.efeitos.anel(_centro, Color(1.0, 0.4, 0.1), 4.0)
 		j.mestre.fere(_centro, 3.8, 16.0 * p.fe(), Vector3.ZERO, 360.0, 2.0)
@@ -161,21 +165,6 @@ func pancada(aberta := -1.0) -> void:
 		h.fsm.elo("arma")
 		h.acende_fulgor(0.10 * minf(n, 3) * (1.6 if atual.get("forte", false) else 1.0))
 		_sente()
-
-
-## O martelo de Fernão aquece a cada golpe certeiro; com cinco brasas, o Pesado rebenta.
-func _calor(n: int) -> int:
-	if atual.has("calor") and h.calor >= 5:
-		var j := h.jogo
-		h.calor = 0
-		j.efeitos.anel(_centro, Color(1.0, 0.42, 0.1), 6.0)
-		j.efeitos.fagulhas(_centro)
-		AudioBusManager.toca("estoura", _centro, 3.0)
-		j.camara.treme(0.7)
-		return j.mestre.fere(_centro, 5.5, 70.0 * j.partida.forca(), Vector3.ZERO, 360.0, 9.0)
-	if n > 0:
-		h.calor = mini(h.calor + 1, 5)
-	return 0
 
 
 ## A HitBox tocou num corpo: aqui, e só aqui, o golpe fere.

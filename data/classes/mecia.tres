@@ -1,12 +1,87 @@
-[gd_resource type="Resource" script_class="CharacterClassData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://data/CharacterClassData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="salto_da_garca"]
+script = ExtResource("2")
+nivel = 2
+custo = 0
+tecnica = &"salto_da_garca"
+animacao = &"investida"
+ritmo = 0.9
+instante = 0.08
+dura = 1.05
+
+[sub_resource type="Resource" id="rio_de_lancas"]
+script = ExtResource("2")
+nivel = 7
+custo = 0
+tecnica = &"rio_de_lancas"
+animacao = &"arremesso"
+ritmo = 1.35
+instante = 0.22
+dura = 0.95
+
+[sub_resource type="Resource" id="me1"]
+script = ExtResource("2")
+id = &"me1"
+nome = "Juncos altos"
+frase = "O sinal dura o dobro do tempo."
+icone = "raiz"
+
+[sub_resource type="Resource" id="me2"]
+script = ExtResource("2")
+id = &"me2"
+nome = "Água parada"
+frase = "Uma esquiva por um triz devolve o fôlego que custou."
+icone = "vento"
+nivel = 3
+depois_de = &"me1"
+
+[sub_resource type="Resource" id="me3"]
+script = ExtResource("2")
+id = &"me3"
+nome = "Contracorrente"
+frase = "Quebrar um sinal assinala quem estiver ao lado."
+icone = "vaga"
+nivel = 5
+depois_de = &"me2"
+
+[sub_resource type="Resource" id="me4"]
+script = ExtResource("2")
+id = &"me4"
+nome = "Passo da garça"
+frase = "Quebrar um sinal adianta os feitiços dois segundos."
+icone = "corvo"
+nivel = 8
+depois_de = &"me3"
 
 [resource]
 script = ExtResource("1")
 id = &"mecia"
 nome = "Mécia"
+oficio = "Batedora do paul"
+identidade = "Deixa o golpe passar por um triz e fere quem falhou."
 can_use_magic = true
+vigor = 8
+folego = 13
+resistencia = 7
+forca = 11
+fe = 11
+equipamento = {
+"arma": ["lanca", "Lança do paul"],
+"seg": ["arco", "Arco de caça"],
+"peito": ["gibao", "Gibão de juncos"]
+}
+unique_signature_skills = Array[ExtResource("2")]([SubResource("salto_da_garca"), SubResource("rio_de_lancas")])
+traco_nome = "Paul"
+traco_enche = "Esquivar no último instante assinala quem falhou e junta uma gota."
+traco_gasta = "O primeiro golpe em quem está assinalado conta como pelas costas. O Pesado atira mais uma lança por gota."
+traco_icone = "agua"
+traco_cor = Color(0.42, 0.92, 0.86, 1)
+traco_max = 3
+melhorias = Array[ExtResource("2")]([SubResource("me1"), SubResource("me2"), SubResource("me3"), SubResource("me4")])
 mao_inicial = Array[StringName]([&"centelha", &"mao_que_ergue", &"coice_de_ar", &"passo_de_nevoa"])
 basico_escola = &"agua"
 basico_dano = 9.0

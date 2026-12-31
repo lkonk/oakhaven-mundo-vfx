@@ -1,12 +1,13 @@
-[gd_resource type="Resource" script_class="CharacterClassData" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://data/CharacterClassData.gd" id="1"]
 [ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
 
 [sub_resource type="Resource" id="ceifa_do_portao"]
 script = ExtResource("2")
-tecnica = &"ceifa_do_portao"
 nivel = 1
+custo = 0
+tecnica = &"ceifa_do_portao"
 animacao = &"golpe_forte"
 ritmo = 1.35
 instante = 0.32
@@ -15,8 +16,9 @@ voltas = 1.0
 
 [sub_resource type="Resource" id="muro_de_hastes"]
 script = ExtResource("2")
-tecnica = &"muro_de_hastes"
 nivel = 3
+custo = 0
+tecnica = &"muro_de_hastes"
 animacao = &"empurrar"
 ritmo = 1.4
 instante = 0.22
@@ -24,8 +26,9 @@ dura = 0.75
 
 [sub_resource type="Resource" id="arranque_da_porta_norte"]
 script = ExtResource("2")
-tecnica = &"arranque_da_porta_norte"
 nivel = 6
+custo = 0
+tecnica = &"arranque_da_porta_norte"
 animacao = &"investida"
 ritmo = 0.8
 instante = 0.12
@@ -33,21 +36,75 @@ dura = 0.85
 
 [sub_resource type="Resource" id="ultimo_turno"]
 script = ExtResource("2")
-tecnica = &"ultimo_turno"
 nivel = 10
+custo = 0
+tecnica = &"ultimo_turno"
 animacao = &"chamar"
 ritmo = 1.5
 instante = 0.4
 dura = 0.95
 
+[sub_resource type="Resource" id="br1"]
+script = ExtResource("2")
+id = &"br1"
+nome = "Quarto de vigia"
+frase = "Cabe mais uma haste."
+icone = "lancas"
+
+[sub_resource type="Resource" id="br2"]
+script = ExtResource("2")
+id = &"br2"
+nome = "Contra a maré"
+frase = "Com hastes erguidas, só passa à guarda metade do que passava."
+icone = "muro"
+nivel = 3
+depois_de = &"br1"
+
+[sub_resource type="Resource" id="br3"]
+script = ExtResource("2")
+id = &"br3"
+nome = "Render da guarda"
+frase = "Cada haste atirada devolve fulgor e fôlego."
+icone = "poder"
+nivel = 5
+depois_de = &"br2"
+
+[sub_resource type="Resource" id="br4"]
+script = ExtResource("2")
+id = &"br4"
+nome = "Onze anos à porta"
+frase = "Um aparo perfeito ergue todas as hastes."
+icone = "portagem"
+nivel = 8
+depois_de = &"br3"
+
 [resource]
 script = ExtResource("1")
 id = &"brites"
 nome = "Brites"
+oficio = "Sentinela do portão"
+identidade = "Espera pelo golpe, guarda-o e devolve-o em hastes."
 can_use_magic = false
-unique_signature_skills = Array[ExtResource("2")]([SubResource("ceifa_do_portao"), SubResource("muro_de_hastes"), SubResource("arranque_da_porta_norte"), SubResource("ultimo_turno")])
+vigor = 10
+folego = 10
+resistencia = 12
+forca = 10
+fe = 8
+equipamento = {
+"arma": ["alabarda", "Alabarda da porta"],
+"seg": ["espada", "Espada da guarda"],
+"elmo": ["capuz", "Coifa da ronda"]
+}
 itens = {
 "punhado_de_sal": 2,
 "rede_de_chumbos": 2,
 "vaso_de_azeite": 3
 }
+unique_signature_skills = Array[ExtResource("2")]([SubResource("ceifa_do_portao"), SubResource("muro_de_hastes"), SubResource("arranque_da_porta_norte"), SubResource("ultimo_turno")])
+traco_nome = "Vigia"
+traco_enche = "Cada golpe guardado ergue uma haste atrás de ti. Um aparo perfeito ergue duas."
+traco_gasta = "Com hastes, a guarda cobre também as costas. O Pesado atira-as em fila."
+traco_icone = "lancas"
+traco_cor = Color(0.66, 0.78, 1, 1)
+traco_max = 3
+melhorias = Array[ExtResource("2")]([SubResource("br1"), SubResource("br2"), SubResource("br3"), SubResource("br4")])

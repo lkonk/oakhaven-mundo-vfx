@@ -174,8 +174,10 @@ func _acerta(i: InimigoCalcada, p: Dictionary, x: float, de: Vector3, a: Diction
 	if float(a.get("abala", 0.0)) > 0.0:
 		i.abala(float(a.abala))
 	jogo.heroi.fsm.elo("feitico" if tipo == "feitico" else "tecnica")
-	if tipo == "feitico":
-		jogo.heroi.oficio.feitico(i, de)
+	if a.has("assinala"):
+		jogo.heroi.traco.assinala(i)
+	if tipo != "item":
+		jogo.heroi.oficio.feitico(i, de, tipo)
 
 
 ## Uma pancada que acerta adianta os descansos.

@@ -1,12 +1,13 @@
-[gd_resource type="Resource" script_class="CharacterClassData" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://data/CharacterClassData.gd" id="1"]
 [ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
 
 [sub_resource type="Resource" id="bigorna"]
 script = ExtResource("2")
-tecnica = &"bigorna"
 nivel = 1
+custo = 0
+tecnica = &"bigorna"
 animacao = &"golpe_3"
 ritmo = 0.97
 instante = 0.08
@@ -14,8 +15,9 @@ dura = 1.25
 
 [sub_resource type="Resource" id="brasa_no_ferro"]
 script = ExtResource("2")
-tecnica = &"brasa_no_ferro"
 nivel = 3
+custo = 0
+tecnica = &"brasa_no_ferro"
 animacao = &"chamar"
 ritmo = 1.6
 instante = 0.35
@@ -23,8 +25,9 @@ dura = 0.8
 
 [sub_resource type="Resource" id="arremesso_do_malho"]
 script = ExtResource("2")
-tecnica = &"arremesso_do_malho"
 nivel = 6
+custo = 0
+tecnica = &"arremesso_do_malho"
 animacao = &"arremesso"
 ritmo = 1.0
 instante = 0.42
@@ -32,21 +35,75 @@ dura = 0.95
 
 [sub_resource type="Resource" id="couraca_quente"]
 script = ExtResource("2")
-tecnica = &"couraca_quente"
 nivel = 10
+custo = 0
+tecnica = &"couraca_quente"
 animacao = &"chamar"
 ritmo = 1.5
 instante = 0.4
 dura = 0.9
 
+[sub_resource type="Resource" id="fe1"]
+script = ExtResource("2")
+id = &"fe1"
+nome = "Fole"
+frase = "A investida e o Pesado acendem duas brasas."
+icone = "vento"
+
+[sub_resource type="Resource" id="fe2"]
+script = ExtResource("2")
+id = &"fe2"
+nome = "Escória"
+frase = "O chão que rebenta deixa a arder quem lá estava."
+icone = "fogo"
+nivel = 3
+depois_de = &"fe1"
+
+[sub_resource type="Resource" id="fe3"]
+script = ExtResource("2")
+id = &"fe3"
+nome = "Têmpera"
+frase = "Cada brasa acesa corta 4 % do dano que levas."
+icone = "couraca"
+nivel = 5
+depois_de = &"fe2"
+
+[sub_resource type="Resource" id="fe4"]
+script = ExtResource("2")
+id = &"fe4"
+nome = "Segunda fornada"
+frase = "Depois de rebentar, ficam duas brasas acesas."
+icone = "bigorna"
+nivel = 8
+depois_de = &"fe3"
+
 [resource]
 script = ExtResource("1")
 id = &"fernao"
 nome = "Fernão"
+oficio = "Ferreiro da grade"
+identidade = "Aquece o martelo golpe a golpe e não larga a pancada a meio."
 can_use_magic = false
-unique_signature_skills = Array[ExtResource("2")]([SubResource("bigorna"), SubResource("brasa_no_ferro"), SubResource("arremesso_do_malho"), SubResource("couraca_quente")])
+vigor = 13
+folego = 8
+resistencia = 9
+forca = 12
+fe = 8
+equipamento = {
+"arma": ["martelo", "Martelo da forja"],
+"seg": ["machado", "Machado de rachar"],
+"peito": ["gibao", "Avental de couro"]
+}
 itens = {
 "punhado_de_sal": 2,
 "rede_de_chumbos": 2,
 "vaso_de_azeite": 3
 }
+unique_signature_skills = Array[ExtResource("2")]([SubResource("bigorna"), SubResource("brasa_no_ferro"), SubResource("arremesso_do_malho"), SubResource("couraca_quente")])
+traco_nome = "Forja"
+traco_enche = "Cada pancada certeira acende uma brasa. Levar um golpe a meio da tua acende outra."
+traco_gasta = "Com cinco brasas, o Pesado rebenta o chão à volta."
+traco_icone = "brasa"
+traco_cor = Color(1, 0.5, 0.18, 1)
+traco_max = 5
+melhorias = Array[ExtResource("2")]([SubResource("fe1"), SubResource("fe2"), SubResource("fe3"), SubResource("fe4")])

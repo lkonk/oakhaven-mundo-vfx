@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="SkillBranchData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://data/SkillBranchData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="c1"]
+script = ExtResource("2")
+id = &"c1"
+nome = "Sangue quente"
+frase = "O frasco cura mais 50 %."
+icone = "frasco"
+soma = {
+"cura": 0.5
+}
+
+[sub_resource type="Resource" id="c2"]
+script = ExtResource("2")
+id = &"c2"
+nome = "Brasa na lâmina"
+frase = "Um golpe em cada seis pega fogo."
+icone = "espada"
+nivel = 2
+depois_de = &"c1"
+
+[sub_resource type="Resource" id="c3"]
+script = ExtResource("2")
+id = &"c3"
+nome = "Fôlego de fole"
+frase = "O fulgor enche 25 % mais depressa."
+icone = "brasa"
+nivel = 4
+depois_de = &"c2"
+
+[sub_resource type="Resource" id="c4"]
+script = ExtResource("2")
+id = &"c4"
+nome = "Onda de lume"
+frase = "O Pesado lança três línguas de fogo para a frente."
+icone = "sopro"
+nivel = 6
+depois_de = &"c3"
+
+[sub_resource type="Resource" id="c5"]
+script = ExtResource("2")
+id = &"c5"
+nome = "Santa Cinza"
+frase = "Feitiços e habilidades põem a arder quem atingem."
+icone = "fogo"
+nivel = 9
+depois_de = &"c4"
+
+[resource]
+script = ExtResource("1")
+id = &"chama"
+nome = "Chama"
+diz = "Para quem traz o fogo."
+icone = "fogo"
+nos = Array[ExtResource("2")]([SubResource("c1"), SubResource("c2"), SubResource("c3"), SubResource("c4"), SubResource("c5")])

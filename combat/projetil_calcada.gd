@@ -120,6 +120,8 @@ func _physics_process(delta: float) -> void:
 			if ((i.global_position + Vector3(0, i.ficha.altura * 0.5, 0) - global_position) * Vector3(1, 0.5, 1)).length() < i.ficha.raio + 0.4:
 				if _tipo in ["magia", "virote", "lume", "lume_fim"]:
 					i.leva(_dano, antes - _v, 1.0 if _tipo == "lume" else 2.5, "arma" if _tipo == "virote" else "feitico" if _tipo == "magia" else "lume", "dano" if _tipo == "magia" else "")
+					if _tipo == "magia":
+						jogo.heroi.traco.feitico_acertou()
 				else:
 					jogo.heroi.oficio.acerta(i, _dano, antes - _v, 2.5, fura, fura)
 				if not _efeito.is_empty():

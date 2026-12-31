@@ -750,6 +750,80 @@ static func couraca_quente(_r: VfxRig3D) -> Array:
 	]
 
 
+# ---------- Habilidades de assinatura de quem conjura: água do paul e lume da Sé ----------
+
+const HABITO: Array[Color] = [Color(0.07, 0.045, 0.06), Color(0.19, 0.125, 0.115), Color(0.52, 0.30, 0.17)]
+
+
+static func salto_da_garca(r: VfxRig3D) -> Array:
+	return [
+		aviso(0.6, {"runas": 0.0, "dentes": 3.0, "so_beira": 1.0}),
+		# duas asas de água que se fecham sobre o alvo quando ela cai
+		{"m": "energia", "f": "asa", "n": 2, "de": 0.06, "entra": 0.2, "ate": 0.58, "sai": 0.3, "claro": 0.45, "come": 0.4, "ponta": 0.25, "corre": Vector2(0.6, -1.4),
+			"em": func(k: int) -> Transform3D: return Transform3D(Basis(Vector3.UP, PI * k) * Basis.from_scale(Vector3(2.7, 2.7, 2.7)), Vector3(0.25 - 0.5 * k, 0, 0)),
+			"anda": func(t: float) -> Transform3D: return Transform3D(Basis.from_scale(Vector3(1.0, 1.0 - 0.45 * sobe(t, 0.35, 0.6), 1.0)), Vector3(0, 2.6 * (1.0 - sobe(t, 0.3, 0.6)) + 0.3, 0))},
+		{"m": "corpo", "f": "lanca", "n": 1, "de": 0.34, "entra": 0.1, "ate": 1.3, "sai": 0.4, "salto": 1.5, "miolo": 0.35, "rugoso": 0.12, "silhueta": 0.8, "em": func(_k: int) -> Transform3D: return em(Vector3.ZERO, Vector3(3.6, 3.2, 3.6)),
+			"anda": func(t: float) -> Transform3D: return Transform3D(Basis(Vector3.UP, t * 3.0), Vector3(0, 4.2 * (1.0 - sobe(t, 0.36, 0.6)), 0))},
+		{"m": "energia", "f": "petala", "n": 18, "de": 0.59, "entra": 0.08, "ate": 0.72, "sai": 0.4, "claro": 0.5, "ponta": 0.3, "salto": 1.8, "em": func(k: int) -> Transform3D: return roda(k, 18, 0.5 + 0.7 * (k % 2), V * dado(k, 1.2, 2.5), 0.0, -0.65)},
+		{"m": "corpo", "f": "gota", "n": 14, "de": 0.6, "entra": 0.1, "ate": 0.75, "sai": 0.35, "voa": Vector3(0, 3.0, 0), "cai": 9.0, "rugoso": 0.1, "miolo": 0.3, "em": func(k: int) -> Transform3D: return roda(k, 14, dado(k, 0.7, 2.4), V * dado(k, 0.25, 0.5), 0.4)},
+		{"m": "chao", "de": 0.58, "entra": 0.2, "ate": 1.4, "sai": 0.7, "raio": r.raio, "racha": 0.2, "tapa": 0.5, "lume": 0.25},
+		choque(0.6, r.raio * 1.25, 0.8), {"m": "faiscas", "de": 0.58, "raio": 1.2, "v": Vector2(4, 10), "pos": Vector3(0, 0.3, 0)}, luz(0.55, 0.8, 2.4),
+	]
+
+
+static func rio_de_lancas(_r: VfxRig3D) -> Array:
+	var l := []
+	for m in 3: # cada maré: uma crista e as lanças que ela traz
+		var de_t := 0.05 + 0.30 * m
+		var meia := 1.5 + 0.3 * m
+		var corre := func(t: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.6 - 12.4 * clampf((t - de_t) / 0.62, 0.0, 1.0)))
+		l.append({"m": "energia", "f": "onda", "n": 1, "de": de_t, "entra": 0.1, "ate": de_t + 0.56, "sai": 0.24, "claro": 0.35, "come": 0.42, "corre": Vector2(0.0, 1.8), "em": func(_k: int) -> Transform3D: return em(Vector3.ZERO, Vector3(meia, 1.45 + 0.3 * m, 1.6)), "anda": corre})
+		l.append({"m": "corpo", "f": "lanca", "n": 5 + m, "de": de_t, "atraso": 0.012, "entra": 0.08, "ate": de_t + 0.60, "sai": 0.2, "miolo": 0.4, "rugoso": 0.1, "silhueta": 0.8,
+			"em": func(k: int) -> Transform3D:
+				var x := (k - (4 + m) * 0.5) * (meia * 1.7 / (4 + m))
+				return Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - 0.10) * Basis.from_scale(Vector3(3.3, dado(k + m, 1.9, 2.5), 3.3)), Vector3(x, dado(k, 0.7, 1.7, 2.0), -1.7 + absf(x) * 0.45)), "anda": corre})
+		l.append({"m": "faiscas", "de": de_t + 0.5, "raio": meia, "pos": Vector3(0, 0.7, -12.6), "dir": Vector3(0, 0.6, -1), "espalha": 50.0, "v": Vector2(3, 9), "quanto": 0.6})
+	l.append({"m": "energia", "f": "petala", "n": 14, "de": 1.22, "entra": 0.08, "ate": 1.34, "sai": 0.4, "claro": 0.5, "ponta": 0.3, "em": func(k: int) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 0, -13.0)) * roda(k, 14, 0.8, V * dado(k, 1.3, 2.6), 0.0, -0.6)})
+	l.append(luz(0.05, 1.3, 1.8, {"pos": Vector3(0, 1.3, -5.0), "alcance": 9.0}))
+	return l
+
+
+static func procissao(_r: VfxRig3D) -> Array:
+	# frades de hábito, dois a dois, de vela na mão: o corpo é sombra quente, só o lume brilha
+	var anda := func(t: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(0, 0, -12.6 * clampf((t - 0.3) / 2.3, 0.0, 1.0)))
+	var lugar := func(k: int) -> Vector3: return Vector3((k % 2 * 2 - 1) * (0.62 + 0.18 * (k / 2)), 0.0, -1.3 + 1.15 * (k / 2))
+	var passo := func(k: int) -> float: return dado(k, -0.06, 0.06)
+	return [
+		{"m": "corpo", "f": "sino", "n": 8, "de": 0.12, "atraso": 0.05, "entra": 0.28, "ate": 2.5, "solta": 0.05, "sai": 0.45, "silhueta": 0.55, "rugoso": 0.9, "ondula": 0.03, "cor": HABITO,
+			"em": func(k: int) -> Transform3D: return em(lugar.call(k), Vector3(0.66, 1.28, 0.66), passo.call(k), 0.06), "anda": anda},
+		{"m": "corpo", "f": "gota", "n": 8, "de": 0.14, "atraso": 0.05, "entra": 0.28, "ate": 2.5, "solta": 0.05, "sai": 0.4, "silhueta": 0.6, "rugoso": 0.9, "cor": HABITO,
+			"em": func(k: int) -> Transform3D: return em((lugar.call(k) as Vector3) + Vector3(0, 1.52, -0.10), Vector3(0.62, 0.60, 0.70), 0.0, PI - 0.5), "anda": anda},
+		{"m": "energia", "f": "chama", "n": 8, "de": 0.2, "atraso": 0.05, "entra": 0.2, "ate": 2.55, "solta": 0.05, "sai": 0.35, "claro": 0.55, "corre": Vector2(0, -2.2), "salto": 1.6,
+			"em": func(k: int) -> Transform3D: return em((lugar.call(k) as Vector3) + Vector3(0, 1.02, -0.62), V * dado(k, 0.42, 0.56), k * 1.3), "anda": anda},
+		# o chão que eles pisam fica aceso
+		{"m": "energia", "f": "chama", "n": 20, "de": 0.4, "atraso": func(k: int) -> float: return (k / 2) * 0.2, "entra": 0.14, "ate": 0.9, "solta": 0.2, "sai": 0.5, "claro": 0.35, "come": 0.45, "corre": Vector2(0, -2.0),
+			"em": func(k: int) -> Transform3D: return em(Vector3((k % 2 * 2 - 1) * dado(k, 0.3, 1.3), 0.0, -1.6 - 1.15 * (k / 2)), V * dado(k, 0.35, 0.75, 2.0), k * 2.0)},
+		{"m": "faiscas", "de": 0.4, "ate": 2.5, "raio": 1.2, "peso": -0.9, "v": Vector2(0.4, 1.8), "quanto": 0.5, "pos": Vector3(0, 0.6, -5.0)}, luz(0.25, 2.5, 2.2, {"pos": Vector3(0, 1.6, -4.5), "alcance": 9.0}),
+	]
+
+
+static func ultima_vela(r: VfxRig3D) -> Array:
+	var quando := func(k: int) -> float: return 1.2 * k / 7.0
+	var onde := func(k: int) -> Vector3: return PowersRegistry.espalha(k, 7, 4.2)
+	return [
+		aviso(0.75, {"runas": 9.0, "ate": 4.2, "so_beira": 1.0}),
+		# cada círio: coluna que cai, coto de cera que fica e a chama em cima
+		{"m": "energia", "f": "coluna", "n": 7, "de": 0.66, "atraso": quando, "entra": 0.08, "ate": 0.80, "solta": quando, "sai": 0.32, "claro": 0.6, "come": 0.4, "corre": Vector2(0, 3.0), "em": func(k: int) -> Transform3D: return em(onde.call(k), Vector3(0.62, 6.0, 0.62))},
+		{"m": "corpo", "f": "coluna", "n": 7, "de": 0.74, "atraso": quando, "entra": 0.12, "ate": 4.1, "sai": 0.5, "salto": 1.7, "rugoso": 0.6, "silhueta": 0.2, "chao": true, "cor": [Color(0.42, 0.28, 0.22), Color(0.90, 0.78, 0.58), Color(1.0, 0.95, 0.80)],
+			"em": func(k: int) -> Transform3D: return em(onde.call(k), Vector3(0.24, dado(k, 0.8, 1.5), 0.24))},
+		{"m": "energia", "f": "chama", "n": 7, "de": 0.78, "atraso": quando, "entra": 0.12, "ate": 4.1, "sai": 0.4, "claro": 0.6, "corre": Vector2(0, -2.4), "salto": 1.8, "em": func(k: int) -> Transform3D: return em((onde.call(k) as Vector3) + Vector3(0, dado(k, 0.8, 1.5), 0), V * dado(k, 0.7, 1.05, 2.0), k * 1.1)},
+		{"m": "energia", "f": "petala", "n": 28, "de": 0.76, "atraso": func(k: int) -> float: return 1.2 * (k / 4) / 7.0, "entra": 0.08, "ate": 0.86, "solta": func(k: int) -> float: return 1.2 * (k / 4) / 7.0, "sai": 0.35, "claro": 0.45, "ponta": 0.3,
+			"em": func(k: int) -> Transform3D: return Transform3D(Basis.IDENTITY, onde.call(k / 4)) * roda(k % 4, 4, 0.45, V * dado(k, 0.8, 1.4), 0.0, -0.8)},
+		{"m": "chao", "de": 0.8, "entra": 1.2, "ate": 4.2, "sai": 0.8, "raio": r.raio, "racha": 0.45, "tapa": 0.35, "lume": 0.55},
+		{"m": "faiscas", "de": 0.9, "ate": 4.1, "raio": 3.6, "peso": -1.0, "v": Vector2(0.4, 1.8), "quanto": 0.6}, luz(0.7, 4.2, 2.6, {"alcance": 9.0}),
+	]
+
+
 # ---------- Consumíveis ----------
 
 static func punhado_de_sal(_r: VfxRig3D) -> Array:

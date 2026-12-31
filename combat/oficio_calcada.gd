@@ -161,10 +161,12 @@ func acerta(i: InimigoCalcada, dano: float, de: Vector3, empurra := 2.5, forte :
 	var d := (i.global_position - de) * Vector3(1, 0, 1)
 	var costas := (-i.global_basis.z).dot(d.normalized()) > 0.45
 	var certo := randf() < p.soma("critico")
+	if h.traco.quebra(i): # quem estava assinalado leva como se fosse pelas costas
+		costas = true
 	if costas:
 		if familia == "adagas":
 			certo = true
-		dano *= 2.0 if familia == "" and h.quem == "mecia" else 1.3
+		dano *= 2.0 if h.quem == "mecia" and familia in ["", "arco"] else 1.3
 	if certo:
 		dano *= 1.6
 		h.jogo.efeitos.aparo(i.global_position + Vector3(0, i.ficha.altura * 0.65, 0))
@@ -187,7 +189,7 @@ func acerta(i: InimigoCalcada, dano: float, de: Vector3, empurra := 2.5, forte :
 	if pesado and p.sabe("l4") and not i.ficha.chefe and i.vida < i.vida_cheia * 0.33:
 		dano = maxf(dano, i.vida / 0.9 + 1.0)
 	i.leva(dano, de, empurra * (1.0 + p.soma("recuo")))
-	h.recebe_vida(h.rally.acertou(dano))
+	h.recebe_vida(h.rally.acertou(dano) * (2.0 if p.sabe("vida3") and h.vida < h.vida_max * 0.34 else 1.0))
 	if familia in ["espada", "adagas", "vara"]:
 		carga = minf(carga + 1.0, carga_max)
 	h.jogo.magia.adianta((0.5 if p.sabe("v3") else 0.0) + (0.35 if familia == "vara" else 0.0))
@@ -304,9 +306,11 @@ func hemorragia(i: InimigoCalcada) -> void:
 		festim = 8.0
 
 
-## Um poder acertou: rebenta os ecos e, com a Santa Cinza, pega fogo.
-func feitico(i: InimigoCalcada, de: Vector3) -> void:
-	if i.ecos > 0:
+## Um poder acertou: os feitiços rebentam os ecos e contam para o traço; com a Santa Cinza, tudo pega fogo.
+func feitico(i: InimigoCalcada, de: Vector3, tipo := "feitico") -> void:
+	if tipo == "feitico":
+		h.traco.feitico_acertou()
+	if i.ecos > 0 and tipo == "feitico":
 		var n := i.ecos
 		i.ecos = 0
 		h.jogo.efeitos.anel(i.global_position, VIRA_LINHA.eco, 2.0 + n * 0.6)

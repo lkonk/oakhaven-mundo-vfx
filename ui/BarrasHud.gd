@@ -39,7 +39,7 @@ func avanca(delta: float) -> void:
 			_chefe_lento = lerpf(_chefe_lento, maxf(_chefe.vida, 0.0) / _chefe.vida_cheia, 1.0 - exp(-3.0 * delta))
 	var cheio := h.vida >= h.vida_max * 0.995 and h.folego >= h.folego_max * 0.98 and hud.calma > 0.9
 	_forca = move_toward(_forca, 0.66 if cheio else 1.0, delta * (0.8 if cheio else 5.0))
-	assina([h.fsm.laco, int(h.fsm.folga_do_laco() * 20.0), int(h.vida * 2.0), int(h.rally.guardado * 3.0), int(_vida_lenta * 400.0), h.vida_max, int(h.folego), int(h.aprumo), int(h.fulgor * 40.0), h.calor, h.oficio.familia, int(h.oficio.carga), int(h.curar_em * 4.0),
+	assina([h.fsm.laco, int(h.fsm.folga_do_laco() * 20.0), int(h.vida * 2.0), int(h.rally.guardado * 3.0), int(_vida_lenta * 400.0), h.vida_max, int(h.folego), int(h.aprumo), int(h.fulgor * 40.0), h.traco.n, h.traco.maximo(), p.lumes, h.oficio.familia, int(h.oficio.carga), int(h.curar_em * 4.0),
 		p.xp, p.pontos, p.gente, p.turfa, p.ferro, p.moedas, int(hud.calma * 20.0), int(_forca * 30.0),
 		_mostra_chefe(), int(_chefe_lento * 400.0) if _chefe else 0, int(_chefe.vida) if _chefe else 0, margem])
 
@@ -63,7 +63,7 @@ func _draw() -> void:
 	anel(o, 31, Color(OSSO, 0.40), true)
 	draw_arc(o, 26.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(float(p.xp - de) / maxf(DadosCalcada.xp_de(n + 1) - de, 1.0), 0.0, 1.0), 40, BRASA, 2.6, true)
 	escreve(TITULO, str(n), o + Vector2(0, 11), 32, OSSO, 1)
-	if p.pontos > 0:
+	if p.pontos > 0 or p.lumes > 0:
 		losango(o + Vector2(23, -23), 9.0, TINTA)
 		losango(o + Vector2(23, -23), 6.5, BRASA)
 	var b := o + Vector2(42, -27)
@@ -87,16 +87,18 @@ func _draw() -> void:
 		if q > 0.02:
 			losango(c, 7.0 * q, FULGOR if q >= 1.0 else Color(0.32, 0.48, 0.58))
 		losango(c, 8.6, Color(OSSO, 0.62), false)
-	if h.oficio.carga_max > 0: # a medida da segunda arma
-		for i in h.oficio.carga_max:
-			var c := g + Vector2(82 + i * 15, 0)
-			losango(c, 5.6, Color(TINTA, 0.8))
-			losango(c, 4.6, h.ficha.rasto if h.oficio.carga >= i + 0.99 else Color(OSSO, 0.28), h.oficio.carga >= i + 0.99)
-	elif p.heroi == "fernao":
-		for i in 5:
-			icone("brasa", g + Vector2(80 + i * 16, 0), 8, Color(BRASA, 1.0) if i < h.calor else Color(OSSO, 0.28))
-	elif p.heroi == "gaspar" and h.curar_em > 0.0:
-		draw_arc(g + Vector2(82, 0), 8, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - h.curar_em / 14.0), 20, BRASA, 2.4, true)
+	var classe := h.traco.classe # o traço do ofício: hastes, brasas, gotas ou velas
+	for i in h.traco.maximo():
+		var c := g + Vector2(80 + i * 17, 0)
+		if i < h.traco.n:
+			mancha(c, Vector2(15, 15), Color(classe.traco_cor, 0.45))
+		icone(classe.traco_icone, c, 8.5, classe.traco_cor.lerp(OSSO, 0.25) if i < h.traco.n else Color(OSSO, 0.26))
+	for i in h.oficio.carga_max: # a medida da segunda arma
+		var c := g + Vector2(94 + h.traco.maximo() * 17 + i * 15, 0)
+		losango(c, 5.6, Color(TINTA, 0.8))
+		losango(c, 4.6, h.ficha.rasto if h.oficio.carga >= i + 0.99 else Color(OSSO, 0.28), h.oficio.carga >= i + 0.99)
+	if p.heroi == "gaspar" and h.curar_em > 0.0:
+		draw_arc(g + Vector2(94 + h.traco.maximo() * 17 + h.oficio.carga_max * 15, 0), 8, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - h.curar_em / 14.0), 20, BRASA, 2.4, true)
 	if hud.calma > 0.02:
 		_saco(Vector2(margem.position.x + 14, o.y + 62), hud.calma)
 	if h.fsm.laco > 0 and hud.calma < 0.35:

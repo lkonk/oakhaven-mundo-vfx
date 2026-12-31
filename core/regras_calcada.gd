@@ -1,6 +1,6 @@
 class_name RegrasCalcada
 extends RefCounted
-## Peças, raridades, linhagens e talentos: as tabelas vêm da versão web (data/regras.json) e aqui estão as contas.
+## Peças, raridades, linhagens e lições: as tabelas vêm da versão web (data/regras.json) e aqui estão as contas.
 ## Não sabe nada de nós nem de imagem.
 
 const CASAS: Array[String] = ["arma", "seg", "elmo", "peito", "amuleto"]
@@ -20,28 +20,17 @@ const BOLSA := 24
 ## Quanto pesa no golpe cada unidade de dano da tabela da web.
 const PESO_DANO := 0.42
 
-## Talentos cuja frase muda por este jogo ter fulgor e poderes em vez da habilidade da web.
+## Lições e encomendas cuja frase muda por este jogo ter fulgor e poderes em vez da habilidade da web.
 const DIZ_AQUI := {
 	"flores": "Apanha turfa ou ferro 5 vezes no caminho.",
 	"caminho": "Decide 3 vezes quem entra pelo portão do mar.",
-	"l1": "O Pesado sai 15 % mais depressa.",
-	"l4": "O Pesado acaba com os inimigos comuns abaixo de um terço da vida.",
-	"m1": "Defender gasta menos 40 % de aprumo.",
-	"m5": "Um golpe mortal deixa-te de pé. Volta a servir dois minutos e meio depois.",
-	"c4": "O Pesado lança três línguas de fogo para a frente.",
 	"mare": "Nadas 50 % mais depressa.",
 	"gume": "Mais 8 % de dano para sempre.",
 	"claustro": "O frasco cura mais 35 %.",
 	"vao": "Saltas mais alto e mais longe.",
 	"prumo": "O Pesado sai 8 % mais depressa.",
 	"lanterna": "Os poderes voltam 12 % mais depressa.",
-	"c1": "O frasco cura mais 50 %.",
-	"c3": "O fulgor enche 25 % mais depressa.",
-	"c5": "Os poderes põem a arder quem atingem.",
-	"v1": "Os poderes de uma gema descansam 20 % menos.",
-	"v2": "O laço entre arma e poder dura o dobro do tempo.",
-	"v3": "Cada pancada que acerta adianta os poderes meio segundo.",
-	"v5": "Os poderes de duas e três gemas descansam 25 % menos."}
+}
 
 static var _t := {}
 
@@ -67,6 +56,11 @@ static func raridade(i: Dictionary) -> String:
 	return t("raridades")[int(i.r)].nome
 
 
+## O tipo da primeira arma: as peças achadas para essa casa são sempre dele.
+static func _arma_do_oficio(quem: String) -> String:
+	return CharacterClassData.de(quem).equipamento.arma[0]
+
+
 ## Uma peça à sorte. nv: dureza da terra, 1 a 6. opcoes: min (raridade), sorte, casa, tipo.
 static func gera(p: Partida, nv: int, opcoes := {}) -> Dictionary:
 	nv = clampi(nv, 1, 6)
@@ -79,7 +73,7 @@ static func gera(p: Partida, nv: int, opcoes := {}) -> Dictionary:
 	var onde: String = opcoes.get("casa", ["arma", "seg", "seg", "peito", "peito", "elmo", "elmo", "amuleto"].pick_random())
 	var tipo: String = opcoes.get("tipo", "")
 	if tipo == "":
-		tipo = t("iniciais")[p.heroi][0] if onde == "arma" else ArmasLivres.LISTA.filter(func(q: String) -> bool: return q != "vara" or p.conjura()).pick_random() if onde == "seg" else (POR_CASA[onde] as Array).pick_random()
+		tipo = _arma_do_oficio(p.heroi) if onde == "arma" else ArmasLivres.LISTA.filter(func(q: String) -> bool: return q != "vara" or p.conjura()).pick_random() if onde == "seg" else (POR_CASA[onde] as Array).pick_random()
 	var i := {"id": p.senha(), "t": tipo, "r": r, "nv": nv, "x": []}
 	var s: String = t("tipos")[tipo].s
 	if s == "arma":
@@ -103,7 +97,7 @@ static func tesouro(p: Partida, quem: String, nv := 5) -> Dictionary:
 	q.merge({"id": p.senha(), "nv": nv})
 	# uma arma de ofício que não é a deste herói é forjada para a mão dele
 	if t("tipos")[q.t].s == "arma" and q.t not in ArmasLivres.LISTA:
-		q.t = t("iniciais")[p.heroi][0]
+		q.t = _arma_do_oficio(p.heroi)
 	return q
 
 
@@ -175,18 +169,7 @@ static func nota(i: Dictionary) -> float:
 	return n + (8.0 if i.has("l") else 0.0) + (9.0 if i.has("e") else 0.0)
 
 
-# ---------- Talentos ----------
+# ---------- Lições ----------
 
-static func diz_talento(id: String) -> String:
-	return DIZ_AQUI.get(id, t("talentos")[id].diz)
-
-
-## Cada ramo sobe por ordem: o segundo só depois do primeiro.
-static func abre_talento(tenho: Array, id: String) -> bool:
-	var n := int(id.substr(1))
-	return id not in tenho and (n == 1 or id[0] + str(n - 1) in tenho)
-
-
-## O que os talentos e as lições somam aos números; o resto lê-se com Partida.sabe().
-const TALENTO_SOMA := {"l2": {"critico": 0.08}, "m3": {"defesa": 0.09, "vida": 15.0}, "c1": {"cura": 0.5}, "g1": {"mal": 0.35}}
+## O que as lições dos colégios somam aos números; o resto lê-se com Partida.sabe(). A árvore está em data/arvore e data/classes.
 const LICAO_SOMA := {"osso": {"vida": 25.0}, "palpebra": {"critico": 0.06}, "barro": {"defesa": 0.06}, "gume": {"dano": 0.08}, "claustro": {"cura": 0.35}, "folego": {"folego": 20.0}, "vento": {"vel": 0.06}}

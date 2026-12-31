@@ -68,6 +68,7 @@ func _heroi(ensaio: bool, qual := 0) -> void:
 	var ids := DadosCalcada.HEROIS.keys()
 	var id: String = ids[posmod(qual, ids.size())]
 	var d: Dictionary = DadosCalcada.HEROIS[id]
+	var c := CharacterClassData.de(id)
 	jogo.mundo.atmosfera.muda(0, 0.0)
 	jogo.partida.heroi = id
 	if jogo.heroi.quem != id or jogo.heroi.figura == null:
@@ -77,13 +78,13 @@ func _heroi(ensaio: bool, qual := 0) -> void:
 	if de_pe():
 		_filma(h + Vector3(-0.55, 1.05, -4.7), h + Vector3(0, 0.35, 0), 50.0)
 	else:
-		_filma(h + Vector3(-0.35, 1.45, -3.5), h + Vector3(0.95, 1.0, 0), 46.0)
+		_filma(h + Vector3(-0.35, 1.45, -3.5), h + Vector3(0.10, 1.0, 0), 46.0)
 	var l := []
 	for i in ids.size():
 		var q: Dictionary = DadosCalcada.HEROIS[ids[i]]
 		l.append(item(q.nome, q.arma, _heroi.bind(ensaio, i), i == posmod(qual, ids.size()), false, {"icone": ICONE_HEROI[ids[i]]}))
 	l.append(item("Escolher %s" % d.nome, "", (_ensaio.bind(id) if ensaio else _dificuldade.bind(id))))
-	_abre({"tipo": "lado", "titulo": d.nome, "sub": d.frase, "texto": "%s\nVida %d   Fôlego %d" % [d.manha, d.vida, d.folego], "capitular": false, "itens": l, "volta": inicio, "heroi": true})
+	_abre({"tipo": "lado", "titulo": d.nome, "sub": "%s. %s" % [c.oficio, d.frase], "texto": c.identidade, "capitular": false, "classe": c, "itens": l, "volta": inicio, "heroi": true})
 	_escolha = posmod(qual, ids.size())
 	jogo.heroi.figura.faz(POSES[id], {"entra": 0.2})
 
@@ -117,6 +118,8 @@ func _ensaio(id: String) -> void:
 	var p := Partida.new()
 	p.heroi = id
 	p.turfa = 99
+	p.pontos = 12
+	p.lumes = 14
 	p.poderes = range(PowersRegistry.TOTAL) # veste_classe deixa só os que a classe usa
 	p.veste_classe()
 	p.amuletos = DadosCalcada.AMULETOS.keys()
@@ -588,12 +591,14 @@ func _pausa_em(a: int) -> void:
 	match ABAS[_aba]:
 		"Herói":
 			var d: Dictionary = DadosCalcada.HEROIS[p.heroi]
-			sub = "%s, nível %d. %s +%d. Faltam %d de experiência." % [d.nome, p.nivel(), d.arma, p.arma, DadosCalcada.xp_de(p.nivel() + 1) - p.xp]
+			var c := CharacterClassData.de(p.heroi)
+			sub = "%s, %s, nível %d. %s +%d. Faltam %d de experiência." % [d.nome, c.oficio.to_lower(), p.nivel(), d.arma, p.arma, DadosCalcada.xp_de(p.nivel() + 1) - p.xp]
 			var h := jogo.heroi
 			t = "Vida %d, fôlego %d, aprumo %d. A arma bate %d%%." % [int(h.vida_max), int(h.folego_max), int(h.aprumo_max), int(round(100.0 * p.forca()))]
-			t += "\n" + d.manha + ("\nTens %d pontos para gastar." % p.pontos if p.pontos > 1 else "\nTens um ponto para gastar." if p.pontos == 1 else "")
+			t += "\n%s. %s %s" % [c.traco_nome, c.traco_enche, c.traco_gasta]
+			t += ("\nTens %d pontos para gastar." % p.pontos if p.pontos > 1 else "\nTens um ponto para gastar." if p.pontos == 1 else "")
 			for q in DadosCalcada.ATRIBUTOS:
-				l.append(item(q.nome, q.frase, _sobe_atributo.bind(q.id), false, p.pontos <= 0, {"icone": q.icone, "valor": str(int(p.atributos[q.id]))}))
+				l.append(item(q.nome, q.frase, _sobe_atributo.bind(q.id), false, p.pontos <= 0, {"icone": q.icone, "valor": str(SkillTree.atributo(p, q.id)), "marca": int(p.atributos[q.id]) > 0}))
 		"Poderes":
 			if not p.conjura():
 				var c := CharacterClassData.de(p.heroi)
@@ -607,8 +612,8 @@ func _pausa_em(a: int) -> void:
 					l.append(item(jogo.nome_poder(i), PowersRegistry.de(i).frase + " Repõe-se na fogueira.", _escolhe_item.bind(id), i == jogo.heroi.assinatura.item(), false, {"icone": PowersRegistry.de(i).icone, "valor": "%d de %d" % [int(p.itens.get(id, 0)), int(c.itens[id])]}))
 				_abre({"tipo": "folha", "titulo": "", "sub": sub, "texto": "", "itens": l, "volta": _retoma, "abas": true, "uma_coluna": true})
 				return
-			var feiticos: Array = range(PowersRegistry.TOTAL).filter(func(i: int) -> bool: return PowersRegistry.tipo(i) == "feitico")
-			sub = "Quatro casas, %d de %d feitiços aprendidos. Escolhe uma casa e depois o feitiço que lá queres." % [feiticos.filter(func(i: int) -> bool: return i in p.poderes).size(), feiticos.size()]
+			var feiticos: Array = range(PowersRegistry.TOTAL).filter(func(i: int) -> bool: return p.cabe_na_mao(i))
+			sub = "Quatro casas, %d de %d feitiços e habilidades. Escolhe uma casa e depois o que lá queres." % [feiticos.filter(func(i: int) -> bool: return i in p.poderes).size(), feiticos.size()]
 			for i: int in p.mao:
 				var q := PowersRegistry.de(i)
 				l.append(item(jogo.nome_poder(i), PowersRegistry.resumo(i) + ". " + q.frase, _usa_poder.bind(i), i == p.poder, false, {"icone": q.icone, "valor": "casa %d" % (p.mao.find(i) + 1)}))
@@ -618,9 +623,11 @@ func _pausa_em(a: int) -> void:
 			for i: int in feiticos:
 				if i not in p.poderes:
 					l.append(item("?", PowersRegistry.onde(i), Callable(), false, true, {"icone": "cadeado"}))
-		"Peças", "Talentos", "Diário":
-			var q: Dictionary = {"Peças": _aba_pecas, "Talentos": _aba_talentos, "Diário": _aba_diario}[ABAS[_aba]].call()
+		"Peças", "Árvore", "Diário":
+			var q: Dictionary = {"Peças": _aba_pecas, "Árvore": _aba_arvore, "Diário": _aba_diario}[ABAS[_aba]].call()
 			_abre({"tipo": "folha", "titulo": "", "texto": "", "volta": _retoma, "abas": true}.merged(q, true))
+			if ABAS[_aba] == "Árvore":
+				_escolha = _primeiro_livre()
 			return
 		"Cidade":
 			sub = "%d pessoas. São precisas %d na última manhã." % [p.gente, DadosCalcada.GENTE_VITORIA]
@@ -648,13 +655,14 @@ func _muda_aba(i: int) -> void:
 
 
 func _sobe_atributo(id: String) -> void:
-	jogo.partida.pontos -= 1
-	jogo.partida.atributos[id] = int(jogo.partida.atributos[id]) + 1
-	jogo.heroi.mede()
+	if not jogo.heroi.progressao.sobe(id):
+		return
 	SaveManager.grava()
-	var e := _escolha
-	aba("Herói").call()
-	_escolha = e
+	_fica("Herói")
+
+
+func _reabre_arvore() -> void:
+	_fica("Árvore")
 
 
 ## Um feitiço da mão acende a casa dele; outro entra na casa acesa.

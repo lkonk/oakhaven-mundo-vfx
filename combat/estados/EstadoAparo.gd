@@ -35,7 +35,10 @@ func sai() -> void:
 func recebe(dano: float, fora: Vector3, forte: bool, quem_bate: InimigoCalcada) -> float:
 	var peito := h.global_position + h.frente() * 0.6 + Vector3(0, 1.25, 0)
 	var j := h.jogo
-	match tempo.julga(h.oficio.janela()):
+	var o_que := tempo.julga(h.oficio.janela())
+	var passa := 0.2 * h.traco.passa_guarda()
+	h.traco.guardou(o_que)
+	match o_que:
 		ParryComponent.Aparo.PERFEITO:
 			j.efeitos.aparo_perfeito(peito, h.rotation.y)
 			AudioBusManager.toca("aparo_perfeito", peito, 3.0)
@@ -69,12 +72,12 @@ func recebe(dano: float, fora: Vector3, forte: bool, quem_bate: InimigoCalcada) 
 				h.acende_fulgor(0.15)
 				h.descansa(0.2)
 				return -1.0
-			dano *= 0.2
+			dano *= passa
 		_:
 			j.efeitos.aparo(peito)
 			AudioBusManager.toca("metal", peito)
 			h.aprumo -= dano * (1.5 if forte else 1.1) * h.oficio.custo_guarda()
-			dano *= 0.2
+			dano *= passa
 			h.empurra(fora * 4.0)
 	return dano
 
