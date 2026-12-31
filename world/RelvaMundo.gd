@@ -29,9 +29,10 @@ func prepara(m: MapaMundo, mat: ShaderMaterial, densidade: float, alcance: float
 	tapetes.clear()
 	var perto := clampf(14.0 + 16.0 * densidade, 14.0, 30.0)
 	var meio := clampf(alcance * 0.42, 26.0, 74.0)
-	_tapete(_tufo(6, 0.62, 0.030, 3), int(620 * densidade), CASA, 0.0, perto, 1.0, false)
-	_tapete(_tufo(5, 0.66, 0.05, 2), int(190 * (0.4 + 0.6 * densidade)), CASA, perto - 4.0, meio, 1.15, false)
-	_tapete(_tufo(5, 0.8, 0.11, 1), int(260 * (0.4 + 0.6 * densidade)), CASA * 2.0, meio - 6.0, alcance, 1.5, false)
+	var fino := 1 if densidade > 0.9 else 0 # nos perfis altos cada lâmina dobra-se em mais um sítio
+	_tapete(_tufo(6, 0.62, 0.031, 2 + fino), int(620 * densidade), CASA, 0.0, perto, 1.0, false)
+	_tapete(_tufo(5, 0.66, 0.053, 1 + fino), int(190 * (0.4 + 0.6 * densidade)), CASA, perto - 4.0, meio, 1.15, false)
+	_tapete(_tufo(5, 0.8, 0.13, 0), int(260 * (0.4 + 0.6 * densidade)), CASA * 2.0, meio - 6.0, alcance, 1.5, false)
 	_tapete(_flor(), int(150 * densidade), CASA, 0.0, meio * 0.8, 1.0, true)
 
 
