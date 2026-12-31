@@ -39,7 +39,7 @@ class Boneco:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(me)
         bm.free()
-        uv = me.uv_layers.new(name=s.corpo.data.uv_layers[0].name).data
+        uv = me.uv_layers.new(name=s.corpo.data.uv_layers[0].name if s.corpo else 'UVMap').data
         for p in me.polygons:
             a = max(range(3), key=lambda i: abs(p.normal[i]))
             for l in p.loop_indices:
@@ -49,7 +49,8 @@ class Boneco:
         me.materials.append(mat(m))
         o = bpy.data.objects.new('p', me)
         bpy.context.collection.objects.link(o)
-        o.vertex_groups.new(name=osso).add(range(len(me.vertices)), 1, 'REPLACE')
+        if osso:
+            o.vertex_groups.new(name=osso).add(range(len(me.vertices)), 1, 'REPLACE')
         s.pecas.append(o)
         return o
 
@@ -554,5 +555,6 @@ def rei():
     b.grava('rei')
 
 
-for f in (afogado, casco, vulto, sineiro, lanceiro, rastejo, abade, mae, cantora, rei):
-    f()
+if __name__ == '__main__':
+    for f in (afogado, casco, vulto, sineiro, lanceiro, rastejo, abade, mae, cantora, rei):
+        f()

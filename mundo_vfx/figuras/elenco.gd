@@ -131,6 +131,26 @@ static func materia(quem: String, parte: String) -> ShaderMaterial:
 			v = {"normal_tex": "aco_n.png", "tinta": Color(0.68, 0.64, 0.50), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
 		"arcano":
 			v = {"tinta": Color(0.08, 0.03, 0.14), "cor_brilho": Color(0.55, 0.35, 1.0), "brilho": 1.8, "relevo": 0.0, "lama": 0.0}
+		"luz_ciano":
+			v = {"tinta": Color.BLACK, "cor_brilho": Color(0.25, 0.95, 0.90), "brilho": 1.7, "relevo": 0.0, "lama": 0.0}
+		"luz_roxa":
+			v = {"tinta": Color.BLACK, "cor_brilho": Color(0.55, 0.18, 1.0), "brilho": 1.8, "relevo": 0.0, "lama": 0.0}
+		"luz_vermelha":
+			v = {"tinta": Color.BLACK, "cor_brilho": Color(1.0, 0.08, 0.05), "brilho": 1.9, "relevo": 0.0, "lama": 0.0}
+		"luz_amarela":
+			v = {"tinta": Color.BLACK, "cor_brilho": Color(1.0, 0.75, 0.15), "brilho": 1.8, "relevo": 0.0, "lama": 0.0}
+		"luz_branca":
+			v = {"tinta": Color.BLACK, "cor_brilho": Color(1.0, 0.95, 0.80), "brilho": 1.8, "relevo": 0.0, "lama": 0.0}
+		"luz_verde":
+			v = {"tinta": Color.BLACK, "cor_brilho": Color(0.45, 1.0, 0.30), "brilho": 1.6, "relevo": 0.0, "lama": 0.0}
+		"brasa_viva":
+			v = {"tinta": Color.BLACK, "cor_brilho": Color(1.0, 0.38, 0.05), "brilho": 2.2, "relevo": 0.0, "lama": 0.0}
+		"gelo_vivo":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.10, 0.48, 0.68), "rugoso": 0.45, "relevo": 0.4, "lama": 0.0}
+		"espuma":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.75, 0.90, 0.95), "rugoso": 0.45, "relevo": 0.4, "lama": 0.0}
+		"purpura_viva":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.26, 0.05, 0.40), "rugoso": 0.45, "relevo": 0.4, "lama": 0.0}
 		_:
 			v = {"tinta": Color(0.2, 0.2, 0.2)}
 	if d.has("tom") and parte in ["ranger", "campones", "trapo"]:
