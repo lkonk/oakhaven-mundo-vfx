@@ -35,7 +35,7 @@ static func peca(pai: Node3D, malha: Mesh, material: Material, pos := Vector3.ZE
 
 
 static func luz(pai: Node3D, cor: Color, alcance: float, altura := 1.5) -> OmniLight3D:
-	var l := OmniLight3D.new()
+	var l := LuzMagia.new()
 	l.light_color = cor
 	l.omni_range = alcance
 	l.light_energy = 0.0
@@ -192,27 +192,20 @@ static func disco(raio: float, chao: Callable, centro: Vector3, sobe := 0.06, n 
 
 # ---------- Partículas ----------
 
-## Faíscas esticadas pela velocidade.
+## Faíscas em losango, esticadas pela velocidade.
 static func faiscas(pai: Node3D, quantas: int, vida: float, cor: Color, v := Vector2(4, 10), extra := {}) -> GPUParticles3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.vertex_color_use_as_albedo = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.disable_fog = true
-	m.albedo_texture = _risco()
-	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA # perto da câmara não tapa a vista
-	m.distance_fade_min_distance = 2.0
-	m.distance_fade_max_distance = 6.0
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/poder_faisca.gdshader")
+	m.set_shader_parameter("cor_clara", cor.lerp(Color.WHITE, 0.72))
 	var q := QuadMesh.new()
-	q.size = Vector2(float(extra.get("largo", 0.045)) * 1.7, float(extra.get("longo", 0.5)) * 1.25)
+	q.size = Vector2(float(extra.get("largo", 0.045)) * 2.2, float(extra.get("longo", 0.5)) * 1.25)
 	q.material = m
 	var g := particulas(pai, q, quantas, vida, extra)
 	g.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
 	var p: ParticleProcessMaterial = g.process_material
 	p.initial_velocity_min = v.x
 	p.initial_velocity_max = v.y
-	p.color_ramp = rampa([Color(1, 1, 1), cor, Color(cor.r * 0.5, cor.g * 0.2, cor.b * 0.3), Color.BLACK], [0.0, 0.18, 0.6, 1.0])
+	p.color_ramp = rampa([Color(1, 1, 1), cor, Color(cor.r * 0.75, cor.g * 0.5, cor.b * 0.6), Color(cor.r * 0.5, cor.g * 0.3, cor.b * 0.45, 0.0)], [0.0, 0.18, 0.7, 1.0])
 	return g
 
 
@@ -235,10 +228,17 @@ static func _risco() -> GradientTexture2D:
 	return _textura_risco
 
 
-## Fumo, poeira ou bruma que se desfaz onde toca no chão.
+## Fumo e poeira em rolos pintados. Com `sempre` é bruma: véus macios que se desfazem onde tocam no chão.
 static func fumo(pai: Node3D, quantos: int, vida: float, cor: Color, tamanho := Vector2(1.5, 3.0), extra := {}) -> GPUParticles3D:
 	var q := QuadMesh.new()
-	q.material = mat("nevoa", {"usa_cor_mundo": false, "cor": cor, "densidade": extra.get("densidade", 0.6), "suave": 0.8})
+	if extra.get("sempre", false):
+		q.material = mat("nevoa", {"usa_cor_mundo": false, "cor": cor, "densidade": extra.get("densidade", 0.6), "suave": 0.8})
+	else:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/poder_fumo.gdshader")
+		m.set_shader_parameter("ruido", RUIDO)
+		m.set_shader_parameter("cor", cor)
+		q.material = m
 	var g := particulas(pai, q, quantos, vida, extra)
 	var p: ParticleProcessMaterial = g.process_material
 	p.anim_offset_max = 1.0

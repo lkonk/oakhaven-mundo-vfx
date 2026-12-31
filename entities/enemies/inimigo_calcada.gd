@@ -61,6 +61,15 @@ var _conta := 0.0 # dano guardado enquanto as engrenagens o prendem
 var _arde := 0.0
 var _puxao := Vector3.ZERO
 var _alto := 0.0
+## Guarda mágica: "" ou a categoria que a parte ("controle", "forca", "dano"), e o que ainda aguenta (1 a 0).
+var guarda := ""
+var guarda_q := 0.0
+var _casca: MeshInstance3D
+## Atirado pelo ar: velocidade e segundos que faltam até se dar por caído.
+var _voo := Vector3.ZERO
+var _voa := 0.0
+var _bateu_em: Array[InimigoCalcada] = []
+var _no_ar_golpes := 0 # pancadas de arma que já levou suspenso
 var _tamanho := 1.0
 var _escala := 1.0 # da figura, sem o tamanho de cada um
 
@@ -140,6 +149,9 @@ func nasce(onde: Vector3, olha := 0.0, extra := {}) -> void:
 	_conta = 0.0
 	_puxao = Vector3.ZERO
 	_alto = 0.0
+	_voa = 0.0
+	_no_ar_golpes = 0
+	_poe_guarda(extra.get("guarda", _sorteia_guarda()))
 	figura.tinge(Color(0, 0, 0, 0))
 	velocity = Vector3.ZERO
 	visible = true
@@ -166,6 +178,8 @@ func chama_se() -> String:
 
 func recolhe() -> void:
 	ativo = false
+	_voa = 0.0
+	_poe_guarda("")
 	morto = false
 	visible = false
 	exposto = 0.0
@@ -198,11 +212,187 @@ func _ate_heroi() -> Vector3:
 	return (q - global_position) * Vector3(1, 0, 1)
 
 
+# ---------- Guarda mágica ----------
+
+const COR_GUARDA := {"controle": Color(0.62, 0.36, 1.0), "forca": Color(0.22, 0.92, 0.68), "dano": Color(1.0, 0.38, 0.14)}
+## Quanto de cada golpe passa enquanto a guarda está de pé.
+const PASSA_GUARDA := 0.3
+
+
+## Do segundo dia em diante, alguns trazem a guarda; mais, quanto mais longe e mais tarde.
+func _sorteia_guarda() -> String:
+	var dia: int = mestre.jogo.partida.dia
+	if ficha.chefe or dia < 2 or GameState.is_training_area or randf() > minf(0.08 + 0.02 * dia + 0.02 * nivel, 0.3):
+		return ""
+	return COR_GUARDA.keys().pick_random()
+
+
+func _poe_guarda(qual: String) -> void:
+	guarda = qual
+	guarda_q = 1.0 if qual != "" else 0.0
+	if qual == "":
+		if _casca:
+			_casca.visible = false
+		return
+	if _casca == null:
+		var b := SphereMesh.new()
+		b.radial_segments = 20
+		b.rings = 10
+		_casca = VfxForja.peca(self, b, VfxForja.mat("guarda_magica", {}))
+		_casca.scale = Vector3(ficha.raio * 2.0 + 0.95, ficha.altura + 0.5, ficha.raio * 2.0 + 0.95)
+	_casca.position.y = ficha.altura * 0.5
+	_casca.visible = true
+	var m: ShaderMaterial = _casca.material_override
+	m.set_shader_parameter("cor", COR_GUARDA[qual])
+	m.set_shader_parameter("modo", ["controle", "forca", "dano"].find(qual))
+	m.set_shader_parameter("resta", 1.0)
+	m.set_shader_parameter("clarao", 0.0)
+
+
+## Um golpe bate na guarda. `q` é quanto lhe tira; verdadeiro se já não há guarda e o golpe passa inteiro.
+func embate(q: float) -> bool:
+	if guarda == "":
+		return true
+	guarda_q -= q
+	if guarda_q > 0.001:
+		var m: ShaderMaterial = _casca.material_override
+		m.set_shader_parameter("resta", guarda_q)
+		m.set_shader_parameter("clarao", 1.0)
+		create_tween().tween_property(m, "shader_parameter/clarao", 0.0, 0.25)
+		AudioBusManager.toca("aparo", global_position, -9.0)
+		return false
+	quebra_guarda()
+	return true
+
+
+## A guarda estala: ele perde o pé e fica aberto um instante.
+func quebra_guarda() -> void:
+	if guarda == "":
+		return
+	var cor: Color = COR_GUARDA[guarda]
+	var peito := global_position + Vector3(0, ficha.altura * 0.55, 0)
+	_poe_guarda("")
+	mestre.jogo.efeitos.anel(global_position, cor, 3.2)
+	mestre.jogo.efeitos.brilho(peito, 2.4, cor)
+	mestre.jogo.efeitos.aparo(peito)
+	mestre.jogo.impacto.para(0.07)
+	AudioBusManager.toca("estoura", peito, 1.0)
+	mestre.quebrou.emit(self)
+	if estado not in [E.CAIDO, E.MORTO, E.EXPOSTO]:
+		_atordoa(0.9)
+		aberto = maxf(aberto, 1.4)
+
+
+## Quanto um golpe tira à guarda. A categoria certa e as habilidades de assinatura partem-na de uma vez.
+func _peso_na_guarda(tipo: String, categoria: String, forca: float) -> float:
+	if tipo == "tecnica" or categoria == guarda:
+		return 1.0
+	if tipo == "arma":
+		return 0.5 if forca >= 5.0 else 0.22
+	if tipo == "lume":
+		return 0.15
+	return 0.34
+
+
+# ---------- Pelo ar ----------
+
+## Atirado por um feitiço ou por uma habilidade. Os chefes não saem do chão e os pesados voam pouco.
+func arremessa(v: Vector3) -> void:
+	if morto or not ativo or guarda != "":
+		return
+	if ficha.chefe:
+		_empurra = v * Vector3(0.35, 0, 0.35)
+		return
+	if ficha.raio > 0.45:
+		v *= Vector3(0.6, 0.45, 0.6)
+	if males.has("ergue"): # já sem peso: vai mais longe
+		males.erase("ergue")
+		v *= 1.3
+	global_position.y += _alto + 0.05
+	_alto = 0.0
+	_voo = v
+	_voa = 1.6
+	_puxao = Vector3.ZERO
+	_empurra = Vector3.ZERO
+	_bateu_em.clear()
+	if estado != E.EXPOSTO:
+		hitbox.fecha()
+		_olho.visible = false
+		estado = E.FERIDO
+		figura.faz("derrubado" if ficha.fera == "" and not ficha.flutua else "ferido", {"entra": 0.08, "ritmo": 0.8, "fixa": true})
+
+
+## Um quadro no ar: paredes, outros inimigos e a queda magoam conforme a pressa.
+func _quadro_voo(delta: float) -> void:
+	_t = 0.0
+	_voa -= delta
+	_voo.y -= 21.0 * delta
+	velocity = _voo
+	move_and_slide()
+	var plana := Vector3(_voo.x, 0, _voo.z)
+	var chao := mestre.jogo.mundo.altura(global_position.x, global_position.z)
+	var caiu := is_on_floor() and _voo.y < 0.0
+	if global_position.y < chao - 0.05:
+		global_position.y = chao
+		caiu = true
+	for k in get_slide_collision_count():
+		var c := get_slide_collision(k)
+		if c.get_collider() is InimigoCalcada or absf(c.get_normal().y) > 0.5:
+			continue
+		if plana.length() > 5.0 and plana.normalized().dot(-c.get_normal()) > 0.45:
+			_embate_em(c.get_position(), plana.length() * 3.0)
+			_voo = c.get_normal() * 2.0 + Vector3(0, minf(_voo.y, 0.0), 0)
+			plana = Vector3.ZERO
+			break
+	if plana.length() > 4.0:
+		for i in mestre.vivos():
+			if i == self or i in _bateu_em or i.global_position.distance_to(global_position) > ficha.raio + i.ficha.raio + 0.45:
+				continue
+			_bateu_em.append(i)
+			i._bateu_em.append(self)
+			_embate_em((global_position + i.global_position) * 0.5 + Vector3(0, 0.8, 0), plana.length() * 1.6)
+			i.leva(plana.length() * 2.4, global_position, 2.0, "queda")
+			if i.ativo and not i.morto and i._voa <= 0.0:
+				i.arremessa(plana * 0.55 + Vector3(0, 2.5, 0))
+			_voo *= Vector3(0.45, 1.0, 0.45)
+			break
+	if morto or not ativo:
+		_voa = 0.0
+		return
+	if caiu or _voa <= 0.0:
+		_voa = 0.0
+		var q := -_voo.y
+		_empurra = plana * 0.5
+		mestre.jogo.efeitos.poeira(global_position, 1.0)
+		AudioBusManager.toca("pousa", global_position, 0.0)
+		if q > 8.0:
+			leva((q - 8.0) * 4.0, global_position + global_basis.z, 0.0, "queda")
+		if morto or estado == E.EXPOSTO:
+			return
+		if ficha.fera == "" and not ficha.flutua:
+			estado = E.CAIDO
+			_t = 0.4
+		else:
+			estado = E.FERIDO
+			_espera = 0.7
+			figura.solta_acao(0.2)
+
+
+func _embate_em(onde: Vector3, dano: float) -> void:
+	mestre.jogo.efeitos.pancada(onde, 0.8)
+	mestre.jogo.impacto.para(0.05)
+	mestre.jogo.impacto.abana(0.3)
+	AudioBusManager.toca("pancada", onde, -2.0)
+	leva(dano, onde, 0.0, "queda")
+
+
 # ---------- Males ----------
 
 func sofre(que: String, segundos: float, q: float, de := Vector3.ZERO) -> void:
-	if morto or not ativo:
+	if morto or not ativo or guarda != "":
 		return
+	if que == "ergue" and not males.has("ergue"):
+		_no_ar_golpes = 0
 	if ficha.chefe:
 		segundos *= 0.4
 		if que in ["gela", "ergue", "prende"]:
@@ -230,7 +420,7 @@ func tem_mal(que: String) -> bool:
 
 ## Tira aprumo sem tirar vida.
 func abala(q: float) -> void:
-	if morto or not ativo:
+	if morto or not ativo or guarda != "":
 		return
 	_abalo += q
 	if _abalo >= ficha.firmeza and estado not in [E.CAIDO, E.MORTO, E.EXPOSTO]:
@@ -240,6 +430,8 @@ func abala(q: float) -> void:
 
 
 func puxa_para(onde: Vector3, v: float) -> void:
+	if guarda != "" or _voa > 0.0:
+		return
 	var d := (onde - global_position) * Vector3(1, 0, 1)
 	if d.length() > 0.5:
 		_puxao = d.normalized() * v * (0.25 if ficha.chefe else 0.7 if ficha.raio > 0.45 else 1.0) * minf(d.length(), 1.0)
@@ -418,9 +610,17 @@ func _ritmo_de(g: Dictionary) -> float:
 	return minf(float(g.ritmo) * (1.18 if furia else 1.0), float(g.bate[0]) / MestreCalcada.LEITURA)
 
 
-func leva(dano: float, de: Vector3, forca := 3.0, _tipo := "arma") -> void:
+## `tipo`: arma, feitico, tecnica, item ou queda. `categoria` é a do feitiço, para a guarda mágica.
+func leva(dano: float, de: Vector3, forca := 3.0, tipo := "arma", categoria := "") -> void:
 	if morto or not ativo:
 		return
+	if guarda != "" and tipo != "resto" and not embate(_peso_na_guarda(tipo, categoria, forca)):
+		dano *= PASSA_GUARDA
+	if males.has("ergue") and tipo == "arma": # suspenso, a arma malha à vontade: até quatro pancadas o seguram no ar
+		dano *= 1.25
+		_no_ar_golpes += 1
+		if _no_ar_golpes <= 4:
+			males.ergue[0] = maxf(float(males.ergue[0]), 0.55)
 	if males.has("marca"):
 		dano *= float(males.marca[1])
 	if males.has("gela"):
@@ -458,7 +658,7 @@ func leva(dano: float, de: Vector3, forca := 3.0, _tipo := "arma") -> void:
 		mestre.jogo.camara.treme(0.7)
 		AudioBusManager.toca("rosna_" + ficha.quem, global_position, 4.0)
 		return
-	if estado == E.EXPOSTO: # de joelhos já não vacila mais
+	if estado == E.EXPOSTO or _voa > 0.0 or guarda != "": # de joelhos, no ar ou com guarda já não vacila mais
 		return
 	_abalo += dano
 	if _abalo >= ficha.firmeza:
@@ -479,6 +679,8 @@ func _morre() -> void:
 	morto = true
 	estado = E.MORTO
 	_t = 0.0
+	_voa = 0.0
+	_poe_guarda("")
 	_olho.visible = false
 	exposto = 0.0
 	hitbox.fecha()
@@ -583,6 +785,13 @@ func _physics_process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, alvo, 1.0 - exp(-(4.0 if estado == E.GOLPE else 8.0) * delta))
 	var solto := _passa_males(real) if not morto else 1.0
 	if morto and estado != E.MORTO:
+		return
+	if _voa > 0.0 and not morto:
+		_quadro_voo(real)
+		if ativo:
+			figura.position.y = 0.0
+			figura.pes.peso = 0.0
+			_anima(delta, longe)
 		return
 	_empurra = _empurra.lerp(Vector3.ZERO, 1.0 - exp(-6.0 * real))
 	_puxao = _puxao.lerp(Vector3.ZERO, 1.0 - exp(-9.0 * real))
@@ -712,6 +921,7 @@ func longe_de(n: Node3D) -> float:
 func parte_guarda(segundos: float) -> void:
 	if morto or not ativo:
 		return
+	quebra_guarda()
 	hitbox.fecha()
 	_olho.visible = false
 	estado = E.EXPOSTO
@@ -734,6 +944,7 @@ func desviado(q: float) -> void:
 
 ## O herói já o tem na ponta do ferro: não se mexe até ao golpe.
 func fica_a_merce(segundos: float) -> void:
+	quebra_guarda()
 	exposto = maxf(exposto, segundos)
 	aberto = maxf(aberto, segundos)
 	velocity = Vector3.ZERO

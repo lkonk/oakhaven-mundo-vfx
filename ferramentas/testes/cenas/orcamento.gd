@@ -3,7 +3,7 @@ extends RefCounted
 var r; var j
 func corre():
 	OpcoesCalcada.auto = false
-	var p = Partida.new(); p.heroi = "brites"; p.poderes = range(43); p.dia = 5
+	var p = Partida.new(); p.heroi = "gaspar"; p.poderes = range(PowersRegistry.TOTAL); p.dia = 5
 	j.painel._deixa_a_cena(); j.ensaia(p)
 	while not j.a_correr: await r.process_frame
 	var PM = j.get_node("/root/PoolManager"); var AB = j.get_node("/root/AudioBusManager")

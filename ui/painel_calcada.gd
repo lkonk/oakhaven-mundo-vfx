@@ -117,7 +117,8 @@ func _ensaio(id: String) -> void:
 	var p := Partida.new()
 	p.heroi = id
 	p.turfa = 99
-	p.poderes = range(PowersRegistry.TOTAL)
+	p.poderes = range(PowersRegistry.TOTAL) # veste_classe deixa só os que a classe usa
+	p.veste_classe()
 	p.amuletos = DadosCalcada.AMULETOS.keys()
 	p.fogueiras = LugaresCalcada.LISTA.filter(func(l: Dictionary) -> bool: return l.has("fogueira")).map(func(l: Dictionary) -> String: return l.id)
 	_deixa_a_cena()
@@ -594,14 +595,27 @@ func _pausa_em(a: int) -> void:
 			for q in DadosCalcada.ATRIBUTOS:
 				l.append(item(q.nome, q.frase, _sobe_atributo.bind(q.id), false, p.pontos <= 0, {"icone": q.icone, "valor": str(int(p.atributos[q.id]))}))
 		"Poderes":
-			sub = "Levas quatro na mão: %d de %d aprendidos. Escolher outro troca-o pelo que está aceso." % [p.poderes.size(), PowersRegistry.TOTAL]
+			if not p.conjura():
+				var c := CharacterClassData.de(p.heroi)
+				sub = "%s não conjura. Tem quatro habilidades só do seu ofício e o que leva na bolsa." % c.nome
+				for s in c.unique_signature_skills:
+					var i := PowersRegistry.indice(s.tecnica)
+					var sabe: bool = i in p.poderes
+					l.append(item(jogo.nome_poder(i), PowersRegistry.resumo(i) + ". " + PowersRegistry.de(i).frase, Callable(), sabe, not sabe, {"icone": PowersRegistry.de(i).icone if sabe else "cadeado", "valor": "" if sabe else "nível %d" % s.nivel}))
+				for id: String in c.itens:
+					var i := PowersRegistry.indice(id)
+					l.append(item(jogo.nome_poder(i), PowersRegistry.de(i).frase + " Repõe-se na fogueira.", _escolhe_item.bind(id), i == jogo.heroi.assinatura.item(), false, {"icone": PowersRegistry.de(i).icone, "valor": "%d de %d" % [int(p.itens.get(id, 0)), int(c.itens[id])]}))
+				_abre({"tipo": "folha", "titulo": "", "sub": sub, "texto": "", "itens": l, "volta": _retoma, "abas": true, "uma_coluna": true})
+				return
+			var feiticos: Array = range(PowersRegistry.TOTAL).filter(func(i: int) -> bool: return PowersRegistry.tipo(i) == "feitico")
+			sub = "Quatro casas, %d de %d feitiços aprendidos. Escolhe uma casa e depois o feitiço que lá queres." % [feiticos.filter(func(i: int) -> bool: return i in p.poderes).size(), feiticos.size()]
 			for i: int in p.mao:
 				var q := PowersRegistry.de(i)
-				l.append(item(jogo.nome_poder(i), PowersRegistry.gemas(i) + ". " + q.frase, _usa_poder.bind(i), i == p.poder, false, {"icone": q.icone, "valor": "na mão"}))
-			for i in PowersRegistry.TOTAL:
+				l.append(item(jogo.nome_poder(i), PowersRegistry.resumo(i) + ". " + q.frase, _usa_poder.bind(i), i == p.poder, false, {"icone": q.icone, "valor": "casa %d" % (p.mao.find(i) + 1)}))
+			for i: int in feiticos:
 				if i in p.poderes and i not in p.mao:
-					l.append(item(jogo.nome_poder(i), PowersRegistry.gemas(i) + ". " + PowersRegistry.de(i).frase, _usa_poder.bind(i), false, false, {"icone": PowersRegistry.de(i).icone}))
-			for i in PowersRegistry.TOTAL:
+					l.append(item(jogo.nome_poder(i), PowersRegistry.resumo(i) + ". " + PowersRegistry.de(i).frase, _usa_poder.bind(i), false, false, {"icone": PowersRegistry.de(i).icone}))
+			for i: int in feiticos:
 				if i not in p.poderes:
 					l.append(item("?", PowersRegistry.onde(i), Callable(), false, true, {"icone": "cadeado"}))
 		"Peças", "Talentos", "Diário":
@@ -643,7 +657,7 @@ func _sobe_atributo(id: String) -> void:
 	_escolha = e
 
 
-## O que já está na mão acende-se e volta ao jogo; outro entra no lugar do aceso e a folha fica aberta.
+## Um feitiço da mão acende a casa dele; outro entra na casa acesa.
 func _usa_poder(i: int) -> void:
 	var p := jogo.partida
 	if i not in p.mao:
@@ -652,9 +666,16 @@ func _usa_poder(i: int) -> void:
 		aba("Poderes").call()
 		_escolha = p.mao.find(i)
 		return
-	p.poder = i
+	p.poder = i # a casa que se vai trocar
+	AudioBusManager.diz("toque")
+	aba("Poderes").call()
+	_escolha = p.mao.find(i)
+
+
+func _escolhe_item(id: String) -> void:
+	jogo.partida.item = jogo.heroi.assinatura.itens().find(id)
 	_retoma()
-	jogo.hud.aviso(jogo.nome_poder(i))
+	jogo.hud.aviso(jogo.nome_poder(PowersRegistry.indice(id)))
 
 
 func _chama_inimigos() -> void:
@@ -759,7 +780,7 @@ func _recado_opcoes(t: String) -> void:
 	AudioBusManager.diz("folha")
 
 
-const AJUDA: Array[Array] = [["golpe", "Golpe. Três seguidos fazem a série"], ["pesado", "Pesado. A correr, investida"], ["esquiva", "Rolar. Com mira, passo rápido"], ["salto", "Salto"], ["defesa", "Defesa. No instante certo, apara"], ["forma", "Mudar a forma da arma"], ["poder", "Lançar o poder"], ["troca", "Trocar de poder"], ["frasco", "Beber o frasco"], ["usar", "Falar, abrir, acender"], ["mira", "Prender a mira"], ["correr", "Correr a sério"], ["mapa", "Mapa"]]
+const AJUDA: Array[Array] = [["golpe", "Golpe. Três seguidos fazem a série"], ["pesado", "Pesado. A correr, investida"], ["esquiva", "Rolar. Com mira, passo rápido"], ["salto", "Salto"], ["defesa", "Defesa. No instante certo, apara"], ["forma", "Mudar a forma da arma"], ["poder", "Lume básico, ou o consumível à mão"], ["casa1", "Quatro casas: feitiços ou habilidades"], ["troca", "Trocar de consumível"], ["frasco", "Beber o frasco"], ["usar", "Falar, abrir, acender"], ["mira", "Prender a mira"], ["correr", "Correr a sério"], ["mapa", "Mapa"]]
 
 
 ## Página dos comandos: o desenho dos botões troca ali mesmo, sem sair.

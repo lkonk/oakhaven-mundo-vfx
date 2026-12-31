@@ -35,9 +35,10 @@ func prepara(j: JogoCalcada) -> void:
 	set_physics_process(false)
 
 
-## tipo: "chama", "lanca", "virote", "seta", "setaforte", "machado", "luz", "magia" (do nosso lado) ou "alma" (contra o herói).
+## tipo: "chama", "lanca", "virote", "seta", "setaforte", "machado", "luz", "magia", "lume", "lume_fim" (do nosso lado) ou "alma" (contra o herói).
+## tinta: as três cores do lume, se não forem as do tipo.
 ## efeito: [nome, segundos, força] que deixa em quem acerta.
-func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3, efeito: Array = []) -> void:
+func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3, efeito: Array = [], tinta: Array = []) -> void:
 	_tipo = tipo
 	_efeito = efeito
 	var amigo := tipo != "alma"
@@ -59,17 +60,21 @@ func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3, efe
 	visible = true
 	set_physics_process(true)
 	var claro := tipo == "luz"
+	var lume := tipo.begins_with("lume") # ataque mágico básico
 	var cores: Array = [Color(0.08, 0.2, 0.55), Color(0.45, 0.75, 1.0), Color(0.92, 0.98, 1.0)] if claro else [Color(0.5, 0.05, 0.0), Color(1.0, 0.35, 0.06), Color(1.0, 0.85, 0.5)] if amigo else [Color(0.0, 0.25, 0.25), Color(0.15, 0.85, 0.7), Color(0.8, 1.0, 0.95)]
+	if not tinta.is_empty():
+		cores = tinta
+	_bola.scale = Vector3.ONE * (1.7 if tipo == "lume_fim" else 0.9 if lume else 1.0)
 	var m: ShaderMaterial = _bola.material_override
 	m.set_shader_parameter("cor_borda", cores[0])
 	m.set_shader_parameter("cor_meio", cores[1])
 	m.set_shader_parameter("cor_centro", cores[2])
-	(_cauda.process_material as ParticleProcessMaterial).color_ramp = VfxForja.rampa([Color.WHITE, cores[1], cores[0], Color.BLACK], [0.0, 0.2, 0.6, 1.0])
+	(_cauda.process_material as ParticleProcessMaterial).color_ramp = VfxForja.rampa([Color.WHITE, cores[1], cores[1].lerp(cores[0], 0.5), Color(cores[0], 0.0)], [0.0, 0.2, 0.7, 1.0])
 	_luz.light_color = cores[1]
 	_luz.light_energy = 0.8
 	_cauda.restart()
 	var d := (_mira() - de).normalized() if alvo and tipo not in ["magia", "machado"] else dir # a magia sai aberta e curva depois
-	_v = d * (20.0 if tipo == "machado" else 46.0 if tipo.begins_with("seta") else 34.0 if haste else 24.0 if claro else 17.0 if amigo else 9.5)
+	_v = d * (20.0 if tipo == "machado" else 46.0 if tipo.begins_with("seta") else 34.0 if haste else 30.0 if lume else 24.0 if claro else 17.0 if amigo else 9.5)
 	if haste:
 		look_at(global_position + d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT)
 
@@ -106,21 +111,23 @@ func _physics_process(delta: float) -> void:
 	var fura := _tipo in ["setaforte", "machado"]
 	if _tipo != "machado" and not bateu and get_world_3d().direct_space_state.intersect_ray(q):
 		bateu = true
+	if _amigo and _tipo != "machado" and not bateu and jogo.objetos.tiro(global_position, _tipo in ["chama", "magia"]):
+		bateu = true
 	if _amigo:
 		for i in jogo.mestre.vivos():
 			if i in _feridos:
 				continue
 			if ((i.global_position + Vector3(0, i.ficha.altura * 0.5, 0) - global_position) * Vector3(1, 0.5, 1)).length() < i.ficha.raio + 0.4:
-				if _tipo in ["magia", "virote"]:
-					i.leva(_dano, antes - _v, 2.5, "feitico" if _tipo == "magia" else "arma")
+				if _tipo in ["magia", "virote", "lume", "lume_fim"]:
+					i.leva(_dano, antes - _v, 1.0 if _tipo == "lume" else 2.5, "arma" if _tipo == "virote" else "feitico" if _tipo == "magia" else "lume", "dano" if _tipo == "magia" else "")
 				else:
 					jogo.heroi.oficio.acerta(i, _dano, antes - _v, 2.5, fura, fura)
 				if not _efeito.is_empty():
 					i.sofre(_efeito[0], _efeito[1], _efeito[2], antes)
 				if _tipo != "virote":
-					jogo.heroi.fsm.elo("feitico" if _tipo == "magia" else "arma")
+					jogo.heroi.fsm.elo("feitico" if _tipo in ["magia", "lume", "lume_fim"] else "arma")
 				if _tipo not in ["magia", "virote"]:
-					jogo.heroi.acende_fulgor(0.09)
+					jogo.heroi.acende_fulgor(0.09 if not _tipo.begins_with("lume") else 0.04)
 				if fura:
 					_feridos.append(i)
 					continue

@@ -15,7 +15,9 @@ De **dia**, explore: acenda fogueiras (turfa), abra arcas, colha turfa e ferro, 
 | Rolar (quickstep com a mira presa) / salto | seta curva / setas para cima | Shift / espaço | B / A |
 | Defender e aparar | escudo | L | LB |
 | Mudar a forma da arma | roda dentada | C | LT |
-| Poder / trocar | desenho do poder / seta ao lado | F / E, Q | RB / direcional → |
+| Quatro casas (feitiços ou habilidades) | os quatro discos em arco | 1, 2, 3, 4 | RB preso + X, Y, B, A |
+| Ataque mágico básico, ou consumível | disco grande | F | toque em RB |
+| Trocar o consumível (só quem não faz magia) | seta ao lado | E, Q | direcional → |
 | Chamar o cavalo, montar, desmontar | ferradura (cabeça de cavalo) | G | direcional ↑ |
 | Trocar de arma | arma pequena | X | direcional ← |
 | Frasco / usar | frasco / botão que aparece | H / R | direcional ↓ / ↑ |
@@ -27,7 +29,7 @@ As letras mudam em **Opções**: Automático, Switch (GameSir Nova Lite), Xbox o
 
 **No mundo:** seis cidades, 80 lugares, 12 histórias com escolhas, 13 colégios com prova, 10 masmorras, peças de seis raridades com runas, sete segundas armas, talentos e encomendas.
 
-Levam-se **quatro poderes** de cada vez, de 43. Aprendem-se com o nível, nas fogueiras, nas arcas, com as folhas do Livro Afogado e com os três senhores. Escolhem-se em **Menu, Poderes**. Alternar arma e feitiço faz o **laço**: mais 7% por elo.
+**Gaspar e Mécia fazem magia:** quatro feitiços nas casas, de 46, cada um com a sua recarga, e um ataque básico sem custo. **Brites e Fernão não fazem:** têm quatro habilidades só deles (níveis 1, 3, 6 e 10) e consumíveis contados, que voltam na fogueira. Os feitiços aprendem-se com o nível, nas fogueiras, nas arcas, com as folhas do Livro Afogado e com os três senhores. Escolhem-se em **Menu, Poderes**. Alternar arma e feitiço faz o **laço**: mais 7% por elo.
 
 **Ensaio**, na tela inicial, tem todos os poderes e chefes e nunca grava na partida.
 
@@ -39,7 +41,7 @@ Segue a Especificação Técnica 1.0.
 | `autoload/` | `GameState` (fase, ensaio), `SaveManager` (partida, cópia rotativa, código para levar a partida), `InputRouter` (toque, teclado, controles e letras), `AudioBusManager`, `PoolManager` |
 | `core/` | `jogo_calcada.gd` liga tudo; `partida.gd` guarda os números; `dados_calcada.gd` tem heróis, obras, noites e falas; `QualityProfiles.gd` os 5 perfis; `ProxyContract.gd` a troca por `.glb`; `SceneValidator.gd` as provas do mundo |
 | `world/` | `MapaMundo.gd` (perguntas ao mundo: altura, estrada, água), `RelevoMundo.gd`, `ObrasMundo.gd`, `FloraMundo.gd` e `RelvaMundo.gd` (o que se vê, por pedaços), `BiomeAtmosphere.gd` (luz de cada terra); os dados estão em `dados/` |
-| `combat/` | `CombatFSM.gd`, `HitstopController.gd`, `PowersRegistry.gd` (os 43 poderes), `magia_calcada.gd` (o que fazem), `VfxRig3D.gd` e `coreografias.gd` (como se veem) |
+| `combat/` | `CombatFSM.gd`, `HitstopController.gd`, `PowersRegistry.gd` (46 feitiços, 8 habilidades e 3 consumíveis), `SpellCasterComponent.gd`, `SignatureSkillComponent.gd`, `magia_calcada.gd` (o que fazem), `VfxRig3D.gd` e `coreografias.gd` (como se veem) |
 | `entities/` | heróis, inimigos, soldados, gente e `bichos/` (cavalo, loba e feras) |
 | `quest/` | histórias, colégios, masmorras, gente das cidades e a loba |
 | `shaders/`, `data/`, `assets/` | shaders, luz de cada hora, inimigos (`.tres`), texturas, sons e desenhos |
@@ -124,6 +126,37 @@ A figura, com a `AnimationTree`, nasce por código em `mundo_vfx/figuras/figura.
 
 Todos os números estão em `data/combate_corpo.tres`, que se abre no inspetor. Prova: `prova.gd -- combate HEROI`.
 
+## Etapa 3: magia, habilidades e objetos com física
+Nós novos em `entities/heroes/heroi_calcada.tscn`, já ligados:
+
+```
+Heroi
+├ SpellCaster (SpellCasterComponent)     casas, recargas e ataque básico; calado se can_use_magic == false
+├ Assinatura (SignatureSkillComponent)   habilidades e consumíveis de quem não faz magia
+└ StateMachine
+   └ Conjura (EstadoConjura)             preparo, saída e recuperação dos dois
+```
+
+| O quê | Regra | Onde se afina |
+|---|---|---|
+| Quem faz magia | `can_use_magic` da classe. Sem ele, feitiço nenhum entra nas casas, nem os de partidas antigas | `data/classes/*.tres` |
+| Ataque básico | três centelhas e uma maior no fim, sem custo | `basico_*` da classe |
+| Recarga | por feitiço. Só as artes maiores (3 gemas) e as habilidades gastam Fulgor | `descanso` em `PowersRegistry.LISTA`, `RECARGA` |
+| Controle | levita, puxa ou prende. Quem está no ar pode ser batido com a arma e fica lá | `CATEGORIAS`, `atos` |
+| Força | empurra e arremessa. Quem bate numa parede ou noutro inimigo fere-se | idem |
+| Dano | explode e parte defesas | idem |
+| Guarda mágica | bolha roxa (controle), verde (força) ou laranja (dano): parte-se com a categoria dessa cor, ou com muita pancada. O desenho na bolha diz o mesmo, sem depender da cor | `guarda` do inimigo |
+| Habilidades | nível, animação e momento da pancada | `unique_signature_skills` da classe (`SkillNodeData`) |
+| Consumíveis | sal 2, rede 2, azeite 3; repõem-se na fogueira | `itens` da classe |
+| Barris e caixotes | levitam, voam, ferem e partem-se; os de breu rebentam com fogo | constantes de `systems/ObjetosFisicos.gd` |
+| Chefes | sentem 55% do dano de feitiços e habilidades | `NO_CHEFE` |
+
+**Imagem dos poderes:** todos refeitos em faixas de cor com contorno escuro, para casar com o cenário; só o miolo brilha. O desenho está em `combat/coreografias.gd` e as cores por escola em `PowersRegistry.CORES`.
+
+**Peso:** lugares contados por perfil em `PoolManager`; barris vivos por perfil em `ObjetosFisicos.QUANTOS` (6 a 16) e adormecidos longe do herói.
+
+Prova: `prova.gd -- magia HEROI`.
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
@@ -138,6 +171,11 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Erguer o escudo mesmo no impacto: faísca, pausa curta e o botão de golpe acende para a execução. O tempo do parry está justo com o dedo?
 - [ ] Levar um golpe e responder logo: a parte laranja da vida volta.
 - [ ] Roda dentada parado e a meio dos golpes: a arma muda e bate.
+- [ ] Gaspar ou Mécia: lançar as quatro casas seguidas. A recarga lê-se bem no disco? O polegar chega às quatro?
+- [ ] Levitar um inimigo e bater-lhe no ar com a arma; arremessá-lo contra um barril de breu.
+- [ ] Guarda mágica: percebe-se à primeira que cor de feitiço a parte?
+- [ ] Brites ou Fernão: nenhum feitiço aparece nos menus; a habilidade e o consumível saem no botão certo.
+- [ ] Quatro poderes ao mesmo tempo numa noite cheia, nos perfis Baixa e Média (iPhone e Android): quantos quadros por segundo, no pior momento?
 - [ ] Noite com muitos inimigos: ligar e desligar o contorno (perfil Mínima e Média) e comparar os quadros por segundo.
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
 - [ ] Dez minutos a galope por terras diferentes: sem paragens, sem buracos no chão, sem árvores a aparecer em cima.

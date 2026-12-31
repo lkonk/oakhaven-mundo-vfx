@@ -21,6 +21,7 @@ var camara: CamaraCalcada
 var vfx: VfxLancador
 var impacto: HitstopController
 var magia: MagiaCalcada
+var objetos: ObjetosFisicos
 var vigilia: VigiliaCalcada
 var cronicas: CronicasCalcada
 var colegios: ColegiosCalcada
@@ -104,6 +105,9 @@ func _ready() -> void:
 	for d in DadosCalcada.GENTE:
 		moradores.append(_gente(d))
 		await _quadros(1)
+	objetos = ObjetosFisicos.new()
+	add_child(objetos)
+	objetos.prepara(self)
 	cronicas = CronicasCalcada.new()
 	add_child(cronicas)
 	cronicas.prepara(self)
@@ -207,12 +211,17 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 	painel.fecha()
 	mestre.recolhe_tudo()
 	magia.limpa()
+	objetos.recolhe_tudo()
 	_lugares_vivos.clear()
 	_tira_viajantes()
 	fundos.larga()
 	troca.call()
 	var p := partida
 	p.acerta_pecas()
+	if p.vistos.is_empty() and p.xp == 0 and p.dia == 1:
+		p.veste_classe()
+	else:
+		p.acerta_poderes()
 	heroi.morto = false
 	heroi.veste(p.heroi)
 	heroi.cura_tudo()
@@ -221,7 +230,7 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 		if o in ["xp", "amuletos", "poderes"]:
 			heroi.mede())
 	p.aprendeu.connect(func(i: int) -> void:
-		hud.titulo(nome_poder(i), PowersRegistry.de(i).frase + ("" if i in p.mao else " Põe-no na mão em Menu, Poderes.")))
+		hud.titulo(nome_poder(i), PowersRegistry.de(i).frase + ("" if i in p.mao or not p.conjura() else " Põe-no na mão em Menu, Poderes.")))
 	p.subiu_nivel.connect(func(n: int) -> void:
 		AudioBusManager.diz("nivel")
 		hud.titulo("Nível %d" % n, "Um ponto para gastar no Menu, em Herói."))
@@ -373,6 +382,10 @@ func _acao(nome: String, desce: bool) -> void:
 
 
 func _troca(d: int) -> void:
+	if heroi.assinatura.ativo():
+		heroi.assinatura.troca_item(d)
+		AudioBusManager.diz("toque")
+		return
 	var l: Array = partida.mao
 	partida.poder = l[posmod(l.find(partida.poder) + d, l.size())]
 	hud.aviso(nome_poder(partida.poder))
@@ -589,7 +602,7 @@ func _morreu(i: InimigoCalcada) -> void:
 func _caiu_senhor(i: InimigoCalcada) -> void:
 	AudioBusManager.musica("noite" if partida.fase == "noite" else "dia")
 	if i.ficha.quem == "cantora":
-		partida.aprende_de("senhor", "cantora")
+		_ensina("senhor", "cantora")
 		hud.titulo("Ausenda calou-se", "O mar ficou à escuta.")
 		return
 	AudioBusManager.diz("badalada", 3.0)
@@ -606,7 +619,7 @@ func _caiu_senhor(i: InimigoCalcada) -> void:
 		hud.titulo(i.nome, "Não volta a levantar-se.")
 	elif i.ficha.quem in ["abade", "alcaide", "mae"]:
 		partida.badalos.append(i.ficha.quem)
-		partida.aprende_de("senhor", i.ficha.quem)
+		_ensina("senhor", i.ficha.quem)
 		partida.ganha("moedas", 60)
 		partida.ganha("ferro", 5)
 		hud.titulo("Badalo recuperado", "%d de 3. A Sé vai lembrar-se." % partida.badalos.size())
@@ -743,7 +756,7 @@ func _fogueira(id: String) -> void:
 		partida.conta("acesos")
 		partida.ganha("xp", 30)
 		hud.titulo("Fogueira de vigia", "Podes voltar aqui pelo mapa.")
-		partida.aprende_de("fogueira", id)
+		_ensina("fogueira", id)
 	partida.onde = id
 	heroi.cura_tudo()
 	SaveManager.grava()
@@ -799,6 +812,21 @@ func _premio(p: Dictionary) -> void:
 		hud.nota(", ".join(disse), "ferro" if p.has("ferro") else "arca")
 
 
+## Aprende o que esta via ensina. A quem não conjura, o feitiço escrito vale experiência e ferro.
+func _ensina(via: String, qual: Variant) -> void:
+	if partida.conjura():
+		partida.aprende_de(via, qual)
+		return
+	var l := PowersRegistry.aprende_de(via, qual)
+	if via == "folha": # só a página de agora
+		l = l.filter(func(i: int) -> bool: return int(PowersRegistry.de(i).vem[1]) == int(qual))
+	if l.is_empty():
+		return
+	partida.ganha("xp", 45)
+	partida.ganha("ferro", 3)
+	hud.nota("Magia que não é para ti: +45 de experiência, +3 ferro", "ferro")
+
+
 func _premio_raro(qual: String) -> void:
 	match qual:
 		"poder":
@@ -820,7 +848,7 @@ func _le_folha(i: int) -> void:
 	AudioBusManager.diz("folha")
 	if not GameState.is_training_area:
 		partida.folhas.append(i)
-		partida.aprende_de("folha", partida.folhas.size())
+		_ensina("folha", partida.folhas.size())
 		partida.ganha("xp", 25)
 		partida.anda_recado("folha")
 	painel.folha(i)
@@ -960,10 +988,10 @@ func _ao_impacto(pos: Vector3, raio: float, p: VfxPoder) -> void:
 	AudioBusManager.impacto_de(PowersRegistry.de(p.indice), pos, 80.0 if raio > 3.0 else 30.0)
 
 
-func atira(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir := Vector3.FORWARD, efeito: Array = []) -> void:
+func atira(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir := Vector3.FORWARD, efeito: Array = [], tinta: Array = []) -> void:
 	for p in _tiros:
 		if not p.ativo:
-			p.voa(de, alvo, dano, tipo, dir, efeito)
+			p.voa(de, alvo, dano, tipo, dir, efeito, tinta)
 			return
 
 

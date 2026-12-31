@@ -13,7 +13,7 @@ static func da(nome: String) -> Mesh:
 
 
 static func todas() -> Array[String]:
-	return ["petala", "chama", "crescente", "cristal", "cristal_b", "espinho", "costela", "bola", "anel", "coluna", "onda", "asa", "helice", "engrenagem", "olho", "iris", "espada", "mao", "serpe", "lanca", "cogumelo", "sino", "guerreiro", "cortina", "parapeito", "gota", "laje", "calice"]
+	return ["petala", "chama", "crescente", "cristal", "cristal_b", "espinho", "costela", "bola", "anel", "coluna", "onda", "asa", "helice", "engrenagem", "olho", "iris", "espada", "mao", "serpe", "lanca", "cogumelo", "sino", "guerreiro", "cortina", "parapeito", "gota", "laje", "calice", "malho", "vaso", "rede"]
 
 
 static func solta() -> void:
@@ -84,6 +84,12 @@ static func _faz(n: String) -> Mesh:
 			return _serpe()
 		"lanca": # ponta em baixo
 			return _junta([_torno([Vector2(0.0, 0.0), Vector2(0.030, 0.10), Vector2(0.045, 0.17), Vector2(0.012, 0.24)], 4), _torno([Vector2(0.013, 0.22), Vector2(0.015, 0.6), Vector2(0.011, 1.0), Vector2(0.0, 1.01)], 6)])
+		"malho":
+			return _malho()
+		"vaso":
+			return _torno([Vector2(0.0, 0.0), Vector2(0.16, 0.0), Vector2(0.30, 0.22), Vector2(0.32, 0.42), Vector2(0.20, 0.62), Vector2(0.10, 0.72), Vector2(0.10, 0.84), Vector2(0.16, 0.90), Vector2(0.0, 0.90)], 11)
+		"rede":
+			return _rede()
 		"cogumelo":
 			return _junta([_torno([Vector2(0.10, -0.05), Vector2(0.065, 0.25), Vector2(0.055, 0.62), Vector2(0.09, 0.70)], 9), _torno([Vector2(0.05, 0.66), Vector2(0.30, 0.60), Vector2(0.38, 0.66), Vector2(0.33, 0.80), Vector2(0.18, 0.95), Vector2(0.0, 1.0)], 14)])
 		"sino":
@@ -281,6 +287,50 @@ static func _parapeito() -> ArrayMesh:
 		var f := rng.randf_range(0.42, 0.55)
 		var j := func(q: float) -> float: return rng.randf_range(-q, q)
 		_bloco(tri, [Vector3(x0, -0.2, -f), Vector3(x1, -0.2, -f), Vector3(x1, -0.2, f), Vector3(x0, -0.2, f), Vector3(x0 + 0.02 + j.call(0.02), topo + j.call(0.07), -f * 0.62), Vector3(x1 - 0.03 + j.call(0.02), topo + j.call(0.07), -f * 0.62), Vector3(x1 - 0.03, topo + j.call(0.07), f * 0.55), Vector3(x0 + 0.02, topo + j.call(0.07), f * 0.55)])
+	return _facetas(tri)
+
+
+## Malho de forja, com o cabo a subir (Y) e a cabeça deitada em Z. Pivô a meio do peso, para girar no ar.
+static func _malho() -> ArrayMesh:
+	var tri := PackedVector3Array()
+	var caixa := func(c: Vector3, m: Vector3, quina := 1.0) -> void:
+		var p := []
+		for y: float in [-1.0, 1.0]:
+			for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				p.append(c + Vector3(s.x * m.x * (quina if y > 0.0 else 1.0), y * m.y, s.y * m.z))
+		_bloco(tri, p)
+	caixa.call(Vector3(0, -0.62, 0), Vector3(0.035, 0.62, 0.035))
+	caixa.call(Vector3(0, 0.08, 0), Vector3(0.15, 0.17, 0.24), 0.9)
+	caixa.call(Vector3(0, 0.08, -0.30), Vector3(0.18, 0.20, 0.07))
+	caixa.call(Vector3(0, 0.08, 0.30), Vector3(0.18, 0.20, 0.07))
+	caixa.call(Vector3(0, -1.20, 0), Vector3(0.055, 0.06, 0.055))
+	return _facetas(tri)
+
+
+## Rede de corda em cúpula, de raio 1, com chumbos na borda.
+static func _rede() -> ArrayMesh:
+	var tri := PackedVector3Array()
+	var alto := func(p: Vector2) -> Vector3:
+		return Vector3(p.x, (0.40 + 0.05 * sin(p.x * 9.0) * cos(p.y * 7.0)) * (1.0 - minf(p.length_squared(), 1.0)) + 0.03, p.y)
+	var corda := func(a: Vector3, b: Vector3, g: float) -> void:
+		var d := (b - a).normalized()
+		var x := d.cross(Vector3.UP).normalized() * g
+		var y := x.cross(d).normalized() * g
+		_bloco(tri, [a - x - y, a + x - y, a + x + y, a - x + y, b - x - y, b + x - y, b + x + y, b - x + y])
+	var n := 13
+	for i in range(1, n):
+		var u := i * 2.0 / n - 1.0
+		var l := sqrt(1.0 - u * u)
+		for s in 6:
+			var a := lerpf(-l, l, s / 6.0)
+			var b := lerpf(-l, l, (s + 1) / 6.0)
+			corda.call(alto.call(Vector2(u, a)), alto.call(Vector2(u, b)), 0.008)
+			corda.call(alto.call(Vector2(a, u)), alto.call(Vector2(b, u)), 0.008)
+	for i in 16:
+		var a := Vector2.from_angle(TAU * i / 16.0)
+		var b := Vector2.from_angle(TAU * (i + 1) / 16.0)
+		corda.call(alto.call(a), alto.call(b), 0.014)
+		corda.call(alto.call(a) + Vector3(0, -0.05, 0), alto.call(a) + Vector3(a.x, 0, a.y) * 0.07 + Vector3(0, -0.05, 0), 0.032)
 	return _facetas(tri)
 
 

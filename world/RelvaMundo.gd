@@ -18,6 +18,7 @@ var abre := 1.25
 var mapa: MapaMundo
 var tapetes: Array[Tapete] = []
 var _base: ShaderMaterial
+var _tingia: Array[bool] = [false, false]
 
 
 func prepara(m: MapaMundo, mat: ShaderMaterial, densidade: float, alcance: float) -> void:
@@ -154,3 +155,41 @@ static func _flor() -> ArrayMesh:
 			s.add_vertex(o + Vector3(cos(e - 0.52) * q, h + 0.045, sin(e - 0.52) * q))
 			s.add_vertex(o + Vector3(cos(e + 0.52) * q, h + 0.045, sin(e + 0.52) * q))
 	return s.commit()
+
+
+# ---------- Clareiras da magia ----------
+
+static var _clareiras: Array[Dictionary] = []
+
+
+## Um poder deita a relva à volta de `onde` e tinge-a, para se ver o que ele faz no chão. Só as duas mais novas contam.
+## Com `rumo` e `longe` é um corredor.
+static func clareira(onde: Vector3, raio: float, cor: Color, de: float, dura: float, rumo := Vector3.ZERO, longe := 0.0) -> void:
+	_clareiras.push_front({"onde": onde, "raio": raio, "cor": cor, "t": -de, "dura": dura, "corre": Vector4(rumo.x, rumo.z, longe, 0.0)})
+	if _clareiras.size() > 2:
+		_clareiras.resize(2)
+
+
+static func fecha_clareiras() -> void:
+	_clareiras.clear()
+
+
+func _process(delta: float) -> void:
+	for c in _clareiras:
+		c.t += delta
+	_clareiras = _clareiras.filter(func(c: Dictionary) -> bool: return c.t < c.dura + 2.5)
+	for k in 2:
+		var ha := k < _clareiras.size()
+		var letra: String = ["a", "b"][k]
+		var tinta := Vector4.ZERO
+		if ha:
+			var c := _clareiras[k]
+			var q := smoothstep(0.0, 0.25, float(c.t)) * smoothstep(float(c.dura) + 2.5, float(c.dura), float(c.t))
+			tinta = Vector4(c.cor.r, c.cor.g, c.cor.b, q)
+			for t in tapetes:
+				t.mat.set_shader_parameter("poder_" + letra, Vector4(c.onde.x, c.onde.y, c.onde.z, c.raio))
+				t.mat.set_shader_parameter("corre_" + letra, c.corre)
+		if ha or _tingia[k]:
+			for t in tapetes:
+				t.mat.set_shader_parameter("tinta_" + letra, tinta)
+		_tingia[k] = ha

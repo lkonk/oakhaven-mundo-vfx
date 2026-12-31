@@ -47,7 +47,7 @@ func corre():
 	print("LOG parado ", h.figura.velocidade, " vara ", j.hud.comandos.vara)
 	var g0 = j.camara.giro
 	dedo(3, Vector2(800, 200), true); await r.q(1); arrasta(3, Vector2(700, 200), Vector2(-100, 0)); await r.q(2); dedo(3, Vector2(700,200), false); print("LOG girou ", j.camara.giro - g0)
-	for n in ["salto", "esquiva", "pesado", "defesa", "poder", "frasco", "troca", "mira"]:
+	for n in ["salto", "esquiva", "pesado", "defesa", "poder", "casa1", "casa2", "casa3", "casa4", "frasco", "troca", "mira"]:
 		h.cura_tudo(); h.fulgor = 3; h.vida = 50; await r.seg(1.2)
 		var c = j.hud.comandos.centro(n); dedo(4, c, true); await r.q(4); print("LOG ", n, " estado ", h.estado, " aviso ", j.hud.avisos.agora.get("texto","")); dedo(4, c, false); await r.q(3)
 	await r.seg(1.0)
@@ -61,6 +61,8 @@ func corre():
 	eixo(JOY_AXIS_LEFT_Y, -1.0); await r.seg(0.6); print("LOG controle v ", h.figura.velocidade, " com_controle ", InputRouter.com_controle); eixo(JOY_AXIS_LEFT_Y, 0.1); await r.seg(0.7); print("LOG zona morta v ", h.figura.velocidade)
 	for b in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
 		h.cura_tudo(); await r.seg(0.9); joy(b, true); await r.q(4); print("LOG botao ", b, " estado ", h.estado); joy(b, false); await r.q(2)
+	for b in [JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_A]: # com RB apertado, as casas
+		h.cura_tudo(); h.fulgor = 3; j.magia._descansos.clear(); await r.seg(1.2); joy(JOY_BUTTON_RIGHT_SHOULDER, true); await r.q(2); joy(b, true); await r.q(4); print("LOG RB + ", b, " estado ", h.estado, " (5 conjura) poder ", j.partida.poder); joy(b, false); joy(JOY_BUTTON_RIGHT_SHOULDER, false); await r.q(2)
 	await r.seg(1.0); joy(JOY_BUTTON_START, true); await r.q(3); joy(JOY_BUTTON_START, false); await r.q(3); print("LOG start abre ", j.painel.aberto())
 	joy(JOY_BUTTON_RIGHT_SHOULDER, true); await r.q(2); joy(JOY_BUTTON_RIGHT_SHOULDER, false); await r.q(2); print("LOG aba ", j.painel._aba)
 	joy(JOY_BUTTON_DPAD_DOWN, true); await r.q(2); joy(JOY_BUTTON_DPAD_DOWN, false); await r.q(2); print("LOG escolha ", j.painel._escolha)

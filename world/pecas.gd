@@ -297,6 +297,38 @@ static func _pipas() -> ArrayMesh:
 	return _fecha([s, madeira_clara(), f, ferro()])
 
 
+## Peças que os feitiços agarram e atiram: a origem fica no centro de massa.
+static func _barril_solto() -> ArrayMesh:
+	return _barril(madeira_clara())
+
+
+static func _barril_breu() -> ArrayMesh:
+	return _barril(queimada())
+
+
+static func _barril(m: AlvenariaCalcada.Materia) -> ArrayMesh:
+	var s := _st()
+	var f := _st()
+	var c := Vector3(0, -0.46, 0)
+	roda_em(s, c, [[0.0, 0.0], [0.30, 0.0], [0.37, 0.28], [0.38, 0.5], [0.36, 0.68], [0.30, 0.92], [0.27, 0.92], [0.26, 0.87], [0.0, 0.87]], 10)
+	for y: float in [0.08, 0.25, 0.64, 0.80]:
+		var r := 0.385 - 0.32 * pow(y - 0.46, 2.0)
+		roda_em(f, c, [[r - 0.01, y], [r + 0.012, y + 0.01], [r + 0.012, y + 0.05], [r - 0.01, y + 0.06]], 10)
+	return _fecha([s, m, f, ferro()])
+
+
+static func _caixote() -> ArrayMesh:
+	var s := _st()
+	var f := _st()
+	cx(s, Vector3.ZERO, Vector3(0.66, 0.66, 0.66))
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			cx(f, Vector3(x * 0.32, 0, z * 0.32), Vector3(0.09, 0.72, 0.09))
+			cx(f, Vector3(0, x * 0.32, z * 0.33), Vector3(0.72, 0.09, 0.07))
+			cx(f, Vector3(x * 0.33, z * 0.32, 0), Vector3(0.07, 0.09, 0.72))
+	return _fecha([s, madeira_clara(), f, madeira()])
+
+
 static func _carroca() -> ArrayMesh:
 	var s := _st()
 	cx(s, Vector3(0, 0.75, 0), Vector3(1.6, 0.1, 3.0), Vector3(0.10, 0, 0.12))

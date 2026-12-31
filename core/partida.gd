@@ -9,7 +9,7 @@ signal subiu_nivel(n: int)
 
 const VERSAO := 1
 ## Campos guardados. Um campo novo com valor por omissão não estraga partidas antigas.
-const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos", "caidos", "salvos", "pao", "ervas", "livre", "mont", "bolsa", "eq", "outra", "lumes", "talentos", "licoes", "runas", "cron", "contas", "encomendas", "fundos", "bocas", "lia", "seq", "venda"]
+const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "itens", "item", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos", "caidos", "salvos", "pao", "ervas", "livre", "mont", "bolsa", "eq", "outra", "lumes", "talentos", "licoes", "runas", "cron", "contas", "encomendas", "fundos", "bocas", "lia", "seq", "venda"]
 
 var heroi := "brites"
 var dificuldade := 1
@@ -31,6 +31,9 @@ var poderes: Array = [0, 12, 15, 19]
 ## Os quatro que se trocam em luta, sem abrir o menu.
 var mao: Array = [0, 12, 15, 19]
 var poder := 0
+## Consumíveis de quem não conjura: id -> quantos, e qual está à mão.
+var itens := {}
+var item := 0
 var amuletos: Array = []
 var postos: Array = []
 var obras := {}
@@ -274,11 +277,14 @@ func ganha(o_que: String, n: int) -> void:
 				lumes += agora - antes
 				subiu_nivel.emit(agora)
 				aprende_de("nivel", agora)
+				for i in PowersRegistry.tecnicas(heroi, agora):
+					aprende(i)
 	mudou.emit(o_que)
 
 
+## Quem não conjura não aprende feitiços: as habilidades do ofício vêm-lhe com o nível.
 func aprende(i: int) -> bool:
-	if i in poderes:
+	if i in poderes or not PowersRegistry.serve(i, heroi):
 		return false
 	poderes.append(i)
 	if mao.size() < PowersRegistry.NA_MAO:
@@ -299,7 +305,7 @@ func aprende_de(via: String, qual: Variant) -> Array[int]:
 
 ## Põe um poder na mão, no lugar do que está em uso. Se já lá está, só passa a ser o de uso.
 func empunha(i: int) -> void:
-	if i not in poderes:
+	if i not in poderes or PowersRegistry.tipo(i) != "feitico" or not conjura():
 		return
 	if i not in mao:
 		if mao.size() < PowersRegistry.NA_MAO:
@@ -312,6 +318,13 @@ func empunha(i: int) -> void:
 
 ## Partidas de antes dos 43 poderes: dá o que já deviam ter e arruma a mão.
 func acerta_poderes() -> void:
+	if not conjura(): # os feitiços que tivesse ficam escritos, mas não se usam
+		for i in PowersRegistry.tecnicas(heroi, nivel()):
+			if i not in poderes:
+				poderes.append(i)
+		mao = range(PowersRegistry.TOTAL).filter(func(i: int) -> bool: return i in poderes and PowersRegistry.tipo(i) == "tecnica" and PowersRegistry.serve(i, heroi))
+		poder = mao[0]
+		return
 	for i in PowersRegistry.LISTA.size():
 		var v: Variant = PowersRegistry.LISTA[i].vem
 		var tem_ja := false
@@ -325,16 +338,32 @@ func acerta_poderes() -> void:
 				"senhor": tem_ja = v[1] in badalos
 		if tem_ja and i not in poderes:
 			poderes.append(i)
-	mao = mao.filter(func(i: int) -> bool: return i in poderes)
+	mao = mao.filter(func(i: int) -> bool: return i in poderes and PowersRegistry.tipo(i) == "feitico")
 	for i: int in poderes:
-		if mao.size() < PowersRegistry.NA_MAO and i not in mao:
+		if mao.size() < PowersRegistry.NA_MAO and i not in mao and PowersRegistry.tipo(i) == "feitico":
 			mao.append(i)
 	if poder not in mao:
 		poder = mao[0]
 
 
+## Verdadeiro se o herói pode lançar feitiços.
+func conjura() -> bool:
+	return CharacterClassData.de(heroi).can_use_magic
+
+
+## Partida nova: a mão com que a classe começa.
+func veste_classe() -> void:
+	var c := CharacterClassData.de(heroi)
+	mao = c.mao_inicial.map(func(id: StringName) -> int: return PowersRegistry.indice(id))
+	itens = c.itens.duplicate()
+	poderes = poderes.filter(func(i: int) -> bool: return PowersRegistry.serve(i, heroi))
+	acerta_poderes()
+
+
 ## Um poder que ainda não se tem, dos que só vêm das arcas.
 func poder_novo() -> int:
+	if not conjura():
+		return -1
 	for i in PowersRegistry.aprende_de("arca", null):
 		if i not in poderes:
 			return i

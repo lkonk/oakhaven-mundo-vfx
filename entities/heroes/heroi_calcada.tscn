@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://entities/heroes/heroi_calcada.gd" id="1"]
 [ext_resource type="Resource" path="res://data/combate_corpo.tres" id="2"]
@@ -14,6 +14,9 @@
 [ext_resource type="Script" path="res://combat/ParryComponent.gd" id="12"]
 [ext_resource type="Script" path="res://combat/RallyComponent.gd" id="13"]
 [ext_resource type="Script" path="res://combat/WeaponFormComponent.gd" id="14"]
+[ext_resource type="Script" path="res://combat/SpellCasterComponent.gd" id="15"]
+[ext_resource type="Script" path="res://combat/SignatureSkillComponent.gd" id="16"]
+[ext_resource type="Script" path="res://combat/estados/EstadoConjura.gd" id="17"]
 
 [sub_resource type="CapsuleShape3D" id="corpo"]
 radius = 0.33
@@ -47,6 +50,14 @@ dados = ExtResource("2")
 
 [node name="FormaDaArma" type="Node" parent="."]
 script = ExtResource("14")
+
+[node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("conjura_estado")]
+script = ExtResource("15")
+conjura_estado = NodePath("../StateMachine/Conjura")
+
+[node name="Assinatura" type="Node" parent="." node_paths=PackedStringArray("conjura_estado")]
+script = ExtResource("16")
+conjura_estado = NodePath("../StateMachine/Conjura")
 
 [node name="StateMachine" type="Node" parent="."]
 script = ExtResource("5")
@@ -82,4 +93,9 @@ dados = ExtResource("2")
 [node name="Transformacao" type="Node" parent="StateMachine"]
 script = ExtResource("11")
 estado = 15
+dados = ExtResource("2")
+
+[node name="Conjura" type="Node" parent="StateMachine"]
+script = ExtResource("17")
+estado = 5
 dados = ExtResource("2")

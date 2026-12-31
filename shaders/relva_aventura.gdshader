@@ -9,6 +9,12 @@ uniform sampler2D relva : source_color, filter_linear, repeat_disable;
 uniform sampler2D flor : source_color, filter_linear, repeat_disable;
 uniform vec3 olho;
 uniform vec4 pisa; // onde se pisa, e até onde a relva se abre
+uniform vec4 poder_a = vec4(0.0); // onde um poder abriu clareira: sítio e raio
+uniform vec4 poder_b = vec4(0.0);
+uniform vec4 corre_a = vec4(0.0); // clareira comprida: rumo x e z, e quanto anda
+uniform vec4 corre_b = vec4(0.0);
+uniform vec4 tinta_a = vec4(0.0); // a cor que lá deixa e quanto a relva se deita
+uniform vec4 tinta_b = vec4(0.0);
 uniform float de = 0.0;
 uniform float ate = 30.0;
 uniform float grosso = 1.0;
@@ -45,6 +51,15 @@ void vertex() {
 		vec3 q = mix(R.rgb * vec3(0.50, 0.78, 0.70), R.rgb * vec3(1.24, 1.12, 0.74), smoothstep(0.24, 0.74, mancha));
 		cor = mix(q * 0.42, q * 1.10, COLOR.r);
 		cor = mix(cor, Y.rgb * 0.95, step(0.93 - 0.05 * Y.a, s) * COLOR.r * 0.7 * step(0.05, Y.a));
+	}
+	for (int k = 0; k < 2; k++) { // a magia deita a relva e deixa-lhe a cor
+		vec4 pd = k == 0 ? poder_a : poder_b, tp = k == 0 ? tinta_a : tinta_b, cp = k == 0 ? corre_a : corre_b;
+		if (tp.a > 0.001 && abs(pd.y - h) < 5.0) {
+			pd.xz += cp.xy * clamp(dot(pe.xz - pd.xz, cp.xy), 0.0, cp.z);
+			float dentro = smoothstep(pd.w * 1.08, pd.w * 0.90, distance(pe.xz, pd.xz) + s * 0.5) * tp.a;
+			e *= 1.0 - 0.80 * dentro;
+			cor = mix(cor, tp.rgb, 0.75 * dentro);
+		}
 	}
 	alto = max(VERTEX.y, 0.0) * e;
 	vec3 w = mat3(MODEL_MATRIX) * (VERTEX * vec3(e * grosso, e, e * grosso));

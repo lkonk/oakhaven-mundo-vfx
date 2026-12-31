@@ -1,7 +1,8 @@
 shader_type spatial;
-// Pedra, gelo, ferro, ouro, osso e água dos poderes: matéria com luz, que se parte em brasas ao sair.
-render_mode cull_disabled;
+// Pedra, gelo, ferro, ouro, osso e água dos poderes: matéria pintada em três tons, com veios acesos, que se parte em brasas ao sair.
+render_mode cull_disabled, specular_disabled;
 #include "res://shaders/poder_corpo_base.gdshaderinc"
+#include "res://shaders/tinta_magia.gdshaderinc"
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform vec3 cor_funda : source_color = vec3(0.05);
 uniform vec3 cor_meia : source_color = vec3(0.4);
@@ -19,43 +20,40 @@ varying vec3 onde;
 void vertex() {
 	NASCE
 	onde = local + semente * 7.0;
-	mundo_n = abs(NORMAL);
-}
-
-float pinta(vec2 p, out float fenda) {
-	vec4 q = texture(ruido, p);
-	fenda = q.b;
-	return q.r;
+	mundo_n = NORMAL;
 }
 
 void fragment() {
-	vec3 w = mundo_n / (mundo_n.x + mundo_n.y + mundo_n.z + 0.001);
+	vec3 w = abs(mundo_n) / (abs(mundo_n.x) + abs(mundo_n.y) + abs(mundo_n.z) + 0.001);
 	vec3 p = onde * escala;
-	float fx;
-	float fy;
-	float fz;
-	float n = pinta(p.zy + corre * t, fx) * w.x + pinta(p.xz + corre * t, fy) * w.y + pinta(p.xy + corre * t, fz) * w.z;
-	float fenda = fx * w.x + fy * w.y + fz * w.z;
-	float corta = fim * 1.2 + (1.0 - vida) * 0.0;
-	if (n * 0.9 + 0.05 < corta) {
-		discard;
-	}
-	if (fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) > smoothstep(1.4, 4.0, -VERTEX.z)) {
+	vec4 a = textureLod(ruido, p.zy + corre * t, 2.0) * w.x + textureLod(ruido, p.xz + corre * t, 2.0) * w.y + textureLod(ruido, p.xy + corre * t, 2.0) * w.z;
+	float n = a.r;
+	float corta = fim * 1.2;
+	float resta = n * 0.9 + 0.05 - corta;
+	if (resta < 0.0 || smoothstep(3.2, 1.4, -VERTEX.z) > n * 0.8 + 0.15) {
 		discard;
 	}
 	vec3 nn = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = nn;
-	float f = pow(1.0 - clamp(dot(nn, VIEW), 0.0, 1.0), 2.5);
-	ALBEDO = mix(cor_funda * 1.6, cor_meia * 0.75, smoothstep(0.25, 0.75, n)) * (0.85 + 0.3 * tom);
-	METALLIC = metal;
-	ROUGHNESS = clamp(rugoso + (n - 0.5) * 0.35, 0.08, 1.0);
-	SPECULAR = 0.5;
-	float beira = smoothstep(corta + 0.14, corta, n * 0.9 + 0.05) * step(0.001, fim);
-	float v = smoothstep(0.62, 0.86, fenda) * veios * (0.6 + 0.4 * sin(t * 5.0 + n * 9.0));
-	// o brilho de dentro segue a forma: mais em cima, escuro nas faces de baixo, senão a peça fica chapada
+	float f = 1.0 - clamp(dot(nn, VIEW), 0.0, 1.0);
+	// duas manchas de tinta, como pincel largo; a de baixo da peça é sempre a mais funda
+	float mancha = fatia(0.5, n + (local.y - 0.25) * 0.22);
+	ALBEDO = mix(mix(cor_funda, cor_meia, 0.42), cor_meia, mancha) * (0.88 + 0.24 * tom) * mix(0.78, 0.56, metal);
+	ROUGHNESS = 1.0;
+	float veio = fatia(0.735, a.b) * veios * (0.75 + 0.25 * sin(t * 5.0 + semente * 6.283));
 	float cima = (INV_VIEW_MATRIX * vec4(nn, 0.0)).y * 0.5 + 0.5;
-	float volume = mix(0.12, 1.0, cima * cima) * (0.45 + 0.75 * n);
-	EMISSION = cor_meia * (v * 1.1 + miolo * (0.05 + 0.42 * volume * volume)) + cor_clara * (v * v * 0.4 + beira * 1.2) + cor_meia * f * silhueta * 0.5 * volume;
-	// ao nascer vem em brasa
-	EMISSION += cor_clara * pow(1.0 - vida, 3.0) * 0.6;
+	float quina = fatia(0.70, f) * silhueta; // recorte de luz na silhueta
+	float topo = fatia(0.80, cima) * 0.16;
+	vec3 e = cor_meia * miolo * (0.18 + 0.34 * mancha) + cor_clara * (quina * 0.42 + topo * miolo);
+	e = mix(e, mix(cor_meia, cor_clara, 0.7) * 1.4, min(veio, 1.0) * mix(1.0, 0.45, metal));
+	// o brilho do metal é uma faixa larga e dura que corre com a vista
+	e += mix(cor_meia, cor_clara, 0.7) * metal * 0.42 * fatia(0.88, 1.0 - abs(nn.x * 0.8 + nn.y * 0.6 - 0.28));
+	e += cor_clara * 1.5 * step(resta, 0.10) * step(0.001, fim) + cor_clara * pow(1.0 - vida, 3.0) * 1.2;
+	EMISSION = e;
+}
+
+void light() {
+	float l = dot(NORMAL, LIGHT) * 0.5 + 0.5;
+	float k = 0.30 + 0.35 * smoothstep(0.42, 0.46, l) + 0.35 * smoothstep(0.72, 0.76, l);
+	DIFFUSE_LIGHT += LIGHT_COLOR * k * mix(0.55, 1.0, ATTENUATION) * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) / PI;
 }

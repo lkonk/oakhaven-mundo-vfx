@@ -1,8 +1,8 @@
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque, shadows_disabled;
-// Parede de água: vê-se através, com luz por dentro, veios de cáustica e crista de espuma (uv.y = 1).
+render_mode unshaded, cull_disabled, depth_draw_opaque, shadows_disabled, fog_disabled;
+#include "res://shaders/tinta_magia.gdshaderinc"
+// Parede de água pintada: três azuis chapados que correm, fios de luz e a crista de espuma recortada (uv.y = 1).
 uniform sampler2D ruido : repeat_enable, filter_linear_mipmap;
-uniform sampler2D ecra : hint_screen_texture, repeat_disable, filter_linear;
 uniform vec3 cor_funda : source_color = vec3(0.01, 0.10, 0.13);
 uniform vec3 cor_clara : source_color = vec3(0.16, 0.75, 0.68);
 uniform float some : hint_range(0.0, 1.0) = 0.0;
@@ -13,18 +13,19 @@ void vertex() {
 	VERTEX.y += n * 0.9 * UV.y;
 }
 void fragment() {
-	vec2 u = UV * vec2(9.0, 1.1);
-	vec4 a = texture(ruido, u + vec2(TIME * 0.05, -TIME * 0.55));
-	vec4 b = texture(ruido, u * 1.9 + vec2(-TIME * 0.08, -TIME * 0.8) + a.r * 0.1);
-	float corta = a.r * 0.55 + b.r * 0.45;
-	if (corta < some * 1.1 || UV.y > 0.78 + a.r * 0.2 + b.b * 0.1) discard;
-	float f = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0);
-	vec3 atras = texture(ecra, SCREEN_UV + (a.rb - 0.5) * 0.05).rgb;
-	float veio = smoothstep(0.7, 0.98, a.b * 0.5 + b.b * 0.5);
-	float espuma = smoothstep(0.7, 1.02, UV.y + (b.a - 0.5) * 0.5) * (0.35 + 0.65 * b.r) + smoothstep(0.12, 0.0, UV.y + (b.r - 0.5) * 0.12) * 0.35;
-	vec3 c = mix(atras * 0.6, cor_funda, 0.55) + cor_clara * (f * 0.4 + veio * 0.55 + UV.y * 0.12) * brilho;
-	EMISSION = mix(c, vec3(0.5, 0.78, 0.76) * (0.4 + 0.35 * brilho), clamp(espuma, 0.0, 1.0) * 0.8);
-	ALBEDO = vec3(0.12) * espuma;
-	ROUGHNESS = 0.15;
-	ALPHA = clamp(0.62 + espuma, 0.0, 0.95) * (1.0 - smoothstep(0.8, 1.0, some));
+	vec2 u = UV * vec2(5.0, 0.8);
+	vec4 a = textureLod(ruido, u + vec2(TIME * 0.05, -TIME * 0.45), 2.2);
+	vec4 b = textureLod(ruido, u * 1.7 + vec2(-TIME * 0.08, -TIME * 0.7) + a.r * 0.1, 2.2);
+	float n = a.r * 0.6 + b.r * 0.4;
+	float crista = 0.80 + (n - 0.5) * 0.55 - UV.y;
+	float d = min(crista * 2.2, n + 0.35 - some * 1.5) - smoothstep(3.4, 1.4, -VERTEX.z) * 2.0;
+	if (d < 0.0) discard;
+	float f = 1.0 - abs(dot(NORMAL, VIEW));
+	float tom = n + (f - 0.4) * 0.5 + UV.y * 0.18;
+	vec3 c = mix(cor_funda * 1.5, mix(cor_funda, cor_clara, 0.45), fatia(0.46, tom));
+	c = mix(c, cor_clara, fatia(0.68, tom));
+	c = mix(c, mix(cor_clara, vec3(1.0), 0.6) * 1.25, fatia(0.71, a.b * 0.55 + b.b * 0.45) * 0.9 * min(brilho, 1.0)); // fios de luz
+	float espuma = max(fatia(-0.30, -crista * 1.6 + (b.b - 0.5) * 0.25), fatia(-0.07, -UV.y - (n - 0.5) * 0.12));
+	c = mix(c, vec3(0.90, 1.0, 0.98) * mix(0.72, 1.12, fatia(0.5, b.r)), espuma);
+	ALBEDO = mix(c, cor_funda * 0.45, 1.0 - fatia(0.045, d));
 }

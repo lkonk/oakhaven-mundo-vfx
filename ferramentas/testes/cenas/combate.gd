@@ -91,11 +91,11 @@ func formas():
 	var curta: float = h.figura.lamina().y; var antes: Dictionary = h.ficha.combo[0]
 	h.pede("forma"); await r.seg(0.7)
 	ve("muda a forma parado", h.forma.pesada() and h.ficha.combo[0] != antes and absf(h.figura.lamina().y - curta) > 0.03, "%s, ponta %.2f para %.2f m" % [h.forma.nome(), curta, h.figura.lamina().y])
-	poe(1.9); await r.q(2); await livre(); h.pede("golpe"); await r.q(3); ve("bate na forma pesada", h.estado == E.ATTACK and h.golpe.atual.get("firme", false) == h.forma.dados.firme)
+	var alvo = poe(1.9); await r.q(2); await livre(); h.pede("golpe"); await r.q(3); ve("bate na forma pesada", h.estado == E.ATTACK and h.golpe.atual.get("firme", false) == h.forma.dados.firme)
 	for i in 60:
 		if h.golpe.bateu > 0: break
 		await r.physics_frame
-	var alvo = j.mestre.vivos()[0]; var vv: float = alvo.vida
+	var vv: float = alvo.vida
 	h.pede("forma"); await r.q(12)
 	ve("transforma a meio da série", h.estado == E.ATTACK and h.golpe.atual.get("troca", false) and not h.forma.pesada())
 	h.fsm.gasta(); await r.seg(0.55); ve("e esse golpe fere", alvo.vida < vv)

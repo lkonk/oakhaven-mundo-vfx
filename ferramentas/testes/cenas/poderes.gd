@@ -17,7 +17,7 @@ func corre():
 	var perfil := int(a[3]) if a.size() > 3 else 3
 	var hora: String = a[4] if a.size() > 4 else "tarde"
 	OpcoesCalcada.auto = false; OpcoesCalcada.perfil = perfil
-	var p = Partida.new(); p.heroi = a[5] if a.size() > 5 else "brites"; p.poderes = range(43); p.dia = 3
+	var p = Partida.new(); p.heroi = a[5] if a.size() > 5 else "gaspar"; p.poderes = range(PowersRegistry.TOTAL); p.dia = 3
 	j.painel._deixa_a_cena()
 	j.ensaia(p)
 	while not j.a_correr: await r.process_frame
@@ -30,7 +30,7 @@ func corre():
 	await r.seg(0.5)
 	var PM = j.get_node("/root/PoolManager")
 	if a[2] == "todos":
-		for i in range(int(OS.get_environment("INI")), 43):
+		for i in range(int(OS.get_environment("INI")), mini(int(OS.get_environment("INI")) + 15, PowersRegistry.TOTAL)):
 			j.poe_heroi(onde, 0.0); j.heroi.vida = 60.0; j.heroi._repouso = 0.0; j.heroi._corre_t = 0.0
 			await r.seg(0.1)
 			var l = monta(); await r.seg(0.1)

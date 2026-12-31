@@ -1,6 +1,7 @@
 shader_type spatial;
 // O que um poder deixa no chão enquanto dura: brasas, gelo, água negra, lama de sombra, relva de luz.
 render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://shaders/tinta_magia.gdshaderinc"
 #include "res://shaders/projeta.gdshaderinc"
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform vec3 cor_funda : source_color = vec3(0.05);
@@ -37,20 +38,23 @@ void fragment() {
 		float g = roda * (t * 1.4 + 2.6 / (r + 0.35));
 		u = mat2(vec2(cos(g), sin(g)), vec2(-sin(g), cos(g))) * u;
 	}
-	vec4 n = texture(ruido, u + 0.13);
-	vec4 m = texture(ruido, u * 2.7 - onda * t * 0.03);
+	vec4 n = textureLod(ruido, u + 0.13, 1.6);
+	vec4 m = textureLod(ruido, u * 1.7 - onda * t * 0.03, 1.8);
 	float beira = s * (1.0 - f * 0.55) - (n.r - 0.5) * 0.42;
-	float dentro = smoothstep(beira, beira - 0.07, r);
-	if (dentro <= 0.01) {
+	float d = beira - r; // para dentro da mancha
+	if (d <= 0.0) {
 		discard;
 	}
-	float fenda = smoothstep(0.60, 0.80, max(n.b, m.b * 0.92)) * racha;
-	float anel = onda * smoothstep(0.90, 1.0, sin(r * raio * 4.2 - t * 5.5 + n.r * 5.0) * 0.5 + 0.5);
-	float risco = roda != 0.0 ? smoothstep(0.62, 0.72, m.r) : 0.0;
-	float orla = smoothstep(beira - 0.16, beira - 0.03, r);
-	float quente = (fenda + anel * 0.7 + risco * 0.6) * (1.0 - f) + orla * 0.35 * (1.0 - f);
-	vec3 c = mix(cor_funda * 0.7, cor_meia, clamp(quente, 0.0, 1.0));
-	c = mix(c, cor_clara, smoothstep(0.9, 1.6, quente) * 0.75) * (0.55 + 0.7 * n.r);
-	ALBEDO = c * lume;
-	ALPHA = dentro * clamp(tapa + quente * 0.6, 0.0, 0.96) * (1.0 - f * f);
+	float fenda = fatia(0.775 + 0.07 * (1.0 - min(racha, 1.0)), max(n.b, m.b * 0.95)) * step(0.01, racha);
+	float anel = onda * fatia(0.72, sin(r * raio * 3.4 - t * 5.0 + n.r * 4.0) * 0.5 + 0.5);
+	float risco = roda != 0.0 ? fatia(0.58, m.r) : 0.0;
+	float vivo = 1.0 - f;
+	float orla = 1.0 - fatia(0.085, d);
+	vec3 c = mix(cor_funda * 0.80, mix(cor_funda, cor_meia, 0.30), fatia(0.52, n.r)) * mix(0.75, 1.15, smoothstep(0.0, 0.9, r));
+	c = mix(c, cor_meia, clamp(risco * 0.7 + anel * 0.75, 0.0, 1.0) * vivo);
+	c = mix(c, mix(cor_meia, cor_clara, 0.55) * 1.2, clamp(fenda, 0.0, 1.0) * vivo);
+	c = mix(c, cor_clara * 1.25, fatia(0.825 + 0.07 * (1.0 - min(racha, 1.0)), max(n.b, m.b * 0.95)) * step(0.01, racha) * vivo);
+	c = mix(c, mix(cor_meia, cor_clara, 0.35), orla * vivo);
+	ALBEDO = c * mix(1.0, lume, 0.35);
+	ALPHA = smoothstep(0.0, 0.02, d) * clamp(tapa + 0.12 + max(fenda, orla) * 0.4, 0.0, 0.97) * (1.0 - f * f);
 }

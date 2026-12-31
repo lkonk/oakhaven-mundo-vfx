@@ -38,7 +38,7 @@ func livre(i: int) -> bool:
 
 ## 0 = pronto, 1 = acabado de lançar.
 func descanso(i: int) -> float:
-	var d := float(PowersRegistry.de(i).descanso)
+	var d := maxf(PowersRegistry.recarga(i), 0.1)
 	return clampf(maxf(float(_descansos.get(i, 0.0)) / d, _folego / d if _folego > 0.0 else 0.0), 0.0, 1.0)
 
 
@@ -49,7 +49,7 @@ func segundos(i: int) -> float:
 func pode(i: int) -> bool:
 	if not livre(i):
 		return false
-	if jogo.heroi.fulgor < float(PowersRegistry.de(i).gemas) - 0.001 and not GameState.is_training_area:
+	if jogo.heroi.fulgor < float(PowersRegistry.custo(i)) - 0.001 and not GameState.is_training_area:
 		jogo.hud.aviso("Falta fulgor")
 		return false
 	return true
@@ -71,9 +71,9 @@ func lanca(i: int) -> void:
 	var p := PowersRegistry.de(i)
 	var h := jogo.heroi
 	_folego = PowersRegistry.FOLEGO
-	_descansos[i] = float(p.descanso) * (0.35 if GameState.is_training_area else 1.0) * h.oficio.descanso(int(p.gemas))
+	_descansos[i] = PowersRegistry.recarga(i) * (0.35 if GameState.is_training_area else 1.0) * h.oficio.descanso(int(p.gemas))
 	if not GameState.is_training_area:
-		h.fulgor -= float(p.gemas)
+		h.fulgor -= float(PowersRegistry.custo(i))
 	var a := h.alvo if h.preso else jogo.mestre.mais_perto(h.global_position, h.frente(), 18.0)
 	var dir := h.frente()
 	if a:
@@ -98,8 +98,25 @@ func lanca(i: int) -> void:
 	# as cenas 0 a 11 dizem elas próprias quando batem (sinal impacto)
 	var de := h.global_position
 	v.imagem = jogo.vfx.lanca(i, de, pos if p.mira != "eu" and p.mira != "segue" else de + dir * 0.01, h)
+	_abre_clareira(i, p, pos, dir)
 	AudioBusManager.poder(p, h.global_position, pos)
 	lancou.emit(i)
+
+
+## A relva deita-se onde o poder vai bater, para se ver o desenho no chão.
+func _abre_clareira(i: int, p: Dictionary, pos: Vector3, dir: Vector3) -> void:
+	var c := PowersRegistry.cores(i)
+	var cor := (c[0] as Color).lerp(c[1], 0.25)
+	var bate := PowersRegistry.aviso(i)
+	var de := bate * 0.35
+	var dura := PowersRegistry.duracao(i) - de
+	if float(p.raio) > 2.5 and p.mira != "segue":
+		RelvaMundo.clareira(pos, float(p.raio) * 1.05, cor, de, dura)
+		return
+	for a: Dictionary in p.get("atos", []):
+		if a.has("meia"): # o que anda em linha: vaga, legião, costelas
+			RelvaMundo.clareira(pos + dir * float(a.meia) * 0.6, float(a.meia), cor, de, dura, dir, float(a.v) * float(a.dur))
+			return
 
 
 ## Uma cena própria (0 a 11) bateu.
@@ -109,12 +126,14 @@ func bateu(i: int, pos: Vector3, raio: float) -> void:
 
 
 func _dano(p: Dictionary) -> float:
-	return float(p.dano) * jogo.partida.fe() * jogo.heroi.fsm.bonus()
+	# os feitiços crescem com a Fé; o que se faz com o corpo, com a Força
+	return float(p.dano) * (jogo.partida.fe() if String(p.get("tipo", "feitico")) == "feitico" else jogo.partida.forca()) * jogo.heroi.fsm.bonus()
 
 
 ## Um golpe redondo. Devolve quantos apanhou.
 func _fere(p: Dictionary, pos: Vector3, raio: float, x: float, a: Dictionary) -> int:
 	var n := 0
+	jogo.objetos.feitico(PowersRegistry.CATEGORIAS[p.id], pos, raio, Vector3.ZERO, a)
 	for i in jogo.mestre.vivos():
 		var d := (i.global_position - pos) * Vector3(1, 0, 1)
 		if d.length() > raio + i.ficha.raio or absf(i.global_position.y - pos.y) > 4.5:
@@ -128,6 +147,13 @@ func _fere(p: Dictionary, pos: Vector3, raio: float, x: float, a: Dictionary) ->
 
 func _acerta(i: InimigoCalcada, p: Dictionary, x: float, de: Vector3, a: Dictionary) -> void:
 	var e: Array = a.get("efeito", [])
+	var tipo: String = p.get("tipo", "feitico")
+	var qual: String = PowersRegistry.CATEGORIAS[p.id]
+	if i.guarda != "" and not i.embate(i._peso_na_guarda(tipo, qual, 0.0) * (1.0 if x >= 0.5 or qual == i.guarda else 0.35)):
+		# a guarda mágica engole o efeito; só um resto do dano passa
+		if x * float(p.dano) > 0.0:
+			i.leva(x * _dano(p) * InimigoCalcada.PASSA_GUARDA, de, 0.0, "resto")
+		return
 	if not e.is_empty():
 		i.sofre(e[0], float(e[1]), float(e[2]) * (jogo.partida.fe() if e[0] in ["queima", "veneno"] else 1.0), de)
 	if float(a.get("puxa", 0.0)) > 0.0:
@@ -136,11 +162,20 @@ func _acerta(i: InimigoCalcada, p: Dictionary, x: float, de: Vector3, a: Diction
 		return
 	if i.guarda_conta(x * _dano(p)): # preso nas engrenagens: paga no fim
 		return
-	i.leva(x * _dano(p), de, float(a.get("empurra", 1.0)), "feitico")
+	var empurra := float(a.get("empurra", 1.0))
+	i.leva(x * _dano(p) * (PowersRegistry.NO_CHEFE if i.ficha.chefe else 1.0), de, empurra, tipo, qual)
+	if i.ativo and not i.morto:
+		if qual == "forca" and empurra >= 7.0: # Força: voa para longe, e o que encontrar magoa-o
+			var fora := ((i.global_position - de) * Vector3(1, 0, 1)).normalized()
+			i.arremessa(fora * empurra * 0.85 + Vector3(0, 3.4 + empurra * 0.12, 0))
+		elif a.has("traz"): # Controle: vem pelo ar até à ponta da arma
+			var ate := (jogo.heroi.global_position - i.global_position) * Vector3(1, 0, 1)
+			i.arremessa(ate.normalized() * clampf((ate.length() - 1.7) * 1.7, 0.0, float(a.traz)) + Vector3(0, 4.6, 0))
 	if float(a.get("abala", 0.0)) > 0.0:
 		i.abala(float(a.abala))
-	jogo.heroi.fsm.elo("feitico")
-	jogo.heroi.oficio.feitico(i, de)
+	jogo.heroi.fsm.elo("feitico" if tipo == "feitico" else "tecnica")
+	if tipo == "feitico":
+		jogo.heroi.oficio.feitico(i, de)
 
 
 ## Uma pancada que acerta adianta os descansos.
@@ -206,13 +241,24 @@ func _physics_process(delta: float) -> void:
 
 func _fecha(v: Dictionary) -> void:
 	for a: Dictionary in v.atos:
-		match a.faz:
-			"muro":
-				_baixa_muro(a)
-			"isco":
-				isco = null
-			"tempo":
-				jogo.mestre.lentos.erase(a)
+		_larga(a)
+
+
+## O que um ato deixou de pé e tem de se desfazer.
+func _larga(a: Dictionary) -> void:
+	match a.faz:
+		"muro":
+			_baixa_muro(a)
+		"isco":
+			isco = null
+		"tempo":
+			jogo.mestre.lentos.erase(a)
+		"encanta":
+			if a.feito:
+				jogo.heroi.oficio.encanto = {}
+		"malho":
+			if a.feito:
+				jogo.heroi.apanha_arma()
 
 
 ## Batidas a intervalos: quantas couberam neste quadro.
@@ -232,13 +278,7 @@ func _ato(v: Dictionary, p: Dictionary, a: Dictionary, delta: float) -> void:
 			return
 		if t > float(a.ate):
 			a.fim = true
-			match a.faz:
-				"muro":
-					_baixa_muro(a)
-				"isco":
-					isco = null
-				"tempo":
-					jogo.mestre.lentos.erase(a)
+			_larga(a)
 			return
 	elif t < float(a.t):
 		return
@@ -264,6 +304,7 @@ func _ato(v: Dictionary, p: Dictionary, a: Dictionary, delta: float) -> void:
 				if a.has("folego"):
 					h.folego = minf(h.folego + float(a.folego) * delta, h.folego_max)
 			if _cadencia(a, delta):
+				jogo.objetos.feitico(PowersRegistry.CATEGORIAS[p.id], v.pos, a.raio, Vector3.ZERO, a)
 				var c := a.duplicate()
 				c.erase("puxa")
 				for i in jogo.mestre.vivos():
@@ -275,6 +316,9 @@ func _ato(v: Dictionary, p: Dictionary, a: Dictionary, delta: float) -> void:
 			var r := (t - float(a.t)) * float(a.v)
 			if r > float(a.longe):
 				return
+			if not a.feito:
+				a.feito = true
+				jogo.objetos.feitico(PowersRegistry.CATEGORIAS[p.id], v.pos + v.dir * float(a.longe) * 0.5, float(a.longe) * 0.5, v.dir, a)
 			for i in jogo.mestre.vivos():
 				var d: Vector3 = (i.global_position - v.pos) * Vector3(1, 0, 1)
 				if not (a.foi as Dictionary).has(i) and d.length() < r + i.ficha.raio + 0.4 and rad_to_deg(d.angle_to(v.dir)) < float(a.arco) * 0.5 + 6.0:
@@ -315,6 +359,16 @@ func _ato(v: Dictionary, p: Dictionary, a: Dictionary, delta: float) -> void:
 						_acerta(i, p, a.x, h.global_position - v.dir, a)
 		"isco":
 			isco = v.pos
+		"alento":
+			h.folego = minf(h.folego + float(a.folego) * delta, h.folego_max)
+		"encanta":
+			if not a.feito:
+				a.feito = true
+				h.oficio.encanto = a
+		"malho":
+			if not a.feito:
+				a.feito = true
+				h.figura.arma.visible = false
 		"tempo":
 			if not a.feito:
 				a.feito = true
@@ -343,6 +397,7 @@ func _vaga(v: Dictionary, p: Dictionary, a: Dictionary, t: float, delta: float) 
 	var dir: Vector3 = a.dir
 	a.onde = (a.onde as Vector3) + dir * float(a.v) * delta
 	var onde: Vector3 = a.onde
+	jogo.objetos.feitico(PowersRegistry.CATEGORIAS[p.id], onde, float(a.meia), dir, a)
 	for i in jogo.mestre.vivos():
 		var d := (i.global_position - onde) * Vector3(1, 0, 1)
 		var u := d.dot(dir)
