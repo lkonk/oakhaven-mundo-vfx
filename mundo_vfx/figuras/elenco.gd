@@ -23,12 +23,12 @@ const LISTA := {
 	"mecia": {"modelo": "cinzeira", "ranger": "guarda", "pele": "f_escura", "cabelo": Color(0.035, 0.03, 0.03), "arma": "lanca", "capa": Color(0.10, 0.17, 0.12), "escala": 0.97},
 	"gaspar": {"modelo": "anciao", "campones": "b", "pele": "m", "cabelo": Color(0.42, 0.39, 0.35), "arma": "cajado", "capa": Color(0.16, 0.125, 0.09)},
 	"soldado": {"modelo": "guarda", "ranger": "vigia", "pele": "m", "cabelo": Color(0.12, 0.08, 0.05), "arma": "lanca"},
-	"afogado": {"modelo": "carnical", "campones": "a", "pele": "morta", "olhos": Color(0.35, 0.95, 0.85)},
+	"afogado": {"modelo": "afogado", "campones": "a", "pele": "morta", "olhos": Color(0.35, 0.95, 0.85)},
 	"rastejo": {"modelo": "carnical", "campones": "b", "pele": "bruto", "olhos": Color(1.0, 0.75, 0.2), "escala": 0.82},
 	"lanceiro": {"modelo": "guarda", "ranger": "morto", "pele": "morta", "olhos": Color(0.35, 0.95, 0.85), "arma": "lanca", "escala": 1.02},
-	"casco": {"modelo": "bruto", "ranger": "morto", "campones": "a", "pele": "bruto", "brasa": Color(0.3, 0.9, 0.8), "arma": "martelo", "escala": 1.36},
-	"vulto": {"modelo": "espectro", "ranger": "morto", "pele": "morta", "olhos": Color(0.55, 0.85, 1.0), "fantasma": true, "escala": 1.06},
-	"sineiro": {"modelo": "anciao", "campones": "a", "pele": "morta", "cabelo": Color(0.16, 0.17, 0.15), "olhos": Color(0.95, 0.85, 0.4), "arma": "malho", "escala": 1.12},
+	"casco": {"modelo": "casco", "campones": "a", "pele": "bruto", "brasa": Color(0.3, 0.9, 0.8), "arma": "martelo", "escala": 1.36},
+	"vulto": {"modelo": "vulto", "ranger": "morto", "pele": "morta", "olhos": Color(0.55, 0.85, 1.0), "brasa": Color(0.3, 0.45, 1.0), "fantasma": true, "escala": 1.06},
+	"sineiro": {"modelo": "sineiro", "campones": "a", "pele": "morta", "cabelo": Color(0.16, 0.17, 0.15), "olhos": Color(0.95, 0.85, 0.4), "brasa": Color(1.0, 0.72, 0.25), "arma": "malho", "escala": 1.12},
 	"alcaide": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(0.35, 0.85, 1.0), "arma": "montante", "capa": Color(0.05, 0.075, 0.085), "escala": 1.28},
 	"abade": {"modelo": "espectro", "ranger": "morto", "pele": "morta", "olhos": Color(1.0, 0.72, 0.35), "fantasma": true, "arma": "cajado", "capa": Color(0.20, 0.18, 0.15), "escala": 1.4},
 	"mae": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "morta", "brasa": Color(0.55, 1.0, 0.25), "capa": Color(0.06, 0.09, 0.04), "escala": 1.55},
@@ -95,6 +95,14 @@ static func materia(quem: String, parte: String) -> ShaderMaterial:
 			v = {"tinta": Color.BLACK, "cor_brilho": d.get("brasa", Color(1.0, 0.42, 0.1)), "brilho": 3.0, "relevo": 0.0, "lama": 0.0}
 		"vazio":
 			v = {"tinta": Color(0.004, 0.008, 0.01), "relevo": 0.0, "lama": 0.0, "borda": 0.0}
+		"pedra":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.34, 0.33, 0.29), "rugoso": 0.9, "relevo": 1.0}
+		"laje_clara":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.50, 0.49, 0.43), "rugoso": 0.85, "relevo": 0.8}
+		"alga":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.045, 0.14, 0.085), "rugoso": 0.4, "relevo": 0.6, "lama": 0.0}
+		"ferro_negro":
+			v = {"cor_tex": "aco.jpg", "normal_tex": "aco_n.png", "aco": true, "metal": 0.6, "tinta": Color(0.13, 0.15, 0.22), "relevo": 0.5}
 		_:
 			v = {"tinta": Color(0.2, 0.2, 0.2)}
 	if d.has("tom") and parte in ["ranger", "campones", "trapo"]:
