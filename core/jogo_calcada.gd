@@ -720,7 +720,26 @@ func _procura_usavel() -> Dictionary:
 	for i in mundo.folhas.size():
 		if mundo.folhas[i].visible:
 			prova.call(mundo.folhas[i].global_position, "Ler a folha", _le_folha.bind(i), 2.2)
+	var legua := mundo.cenario.beira.legua_perto(h, 2.6)
+	if legua != Vector3.INF:
+		prova.call(legua, "Ler o marco", _le_legua.bind(legua), 2.6)
 	return g.m
+
+
+## Um marco de légua diz o lugar com fogueira mais perto que ainda não é onde se está.
+func _le_legua(onde: Vector3) -> void:
+	var aqui := Vector2(onde.x, onde.z)
+	var perto := {}
+	for l in LugaresCalcada.LISTA:
+		var a := aqui.distance_to(l.em)
+		if l.has("fogueira") and a > float(l.raio) and (perto.is_empty() or a < aqui.distance_to(perto.em)):
+			perto = l
+	if perto.is_empty():
+		return
+	var v: Vector2 = perto.em - aqui
+	var rumos: Array[String] = ["nascente", "sudeste", "sul", "sudoeste", "poente", "noroeste", "norte", "nordeste"]
+	hud.titulo(str(perto.nome), "%d passos para %s" % [roundi(v.length() / 0.75 / 50.0) * 50, rumos[posmod(roundi(v.angle() / (PI / 4.0)), 8)]])
+	AudioBusManager.diz("folha")
 
 
 ## Quem estava preso num lugar que se limpou segue para a Portagem.

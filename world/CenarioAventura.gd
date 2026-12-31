@@ -12,10 +12,13 @@ var relevo: RelevoMundo
 var obras: ObrasMundo
 var zona: ZonaInicial
 var blocos: ChunkStreamer
+var beira: BeiraMundo
 var flora: FloraMundo
 var relva: RelvaMundo
 var ar: BiomeAtmosphere
 var solto: ArMundo
+var contacto: ContactoMundo
+var miudo: MiudoMundo
 var mats := {}
 
 var _mar: MeshInstance3D
@@ -47,9 +50,18 @@ func ergue() -> void:
 	blocos = ChunkStreamer.new()
 	add_child(blocos)
 	blocos.prepara(mapa, relevo, mats.obra)
+	beira = BeiraMundo.new()
+	add_child(beira)
+	beira.prepara(mapa, mats.obra, blocos)
 	flora = FloraMundo.new()
 	add_child(flora)
 	flora.prepara(mapa, mats.folha, mats.rocha, mats.cartao)
+	contacto = ContactoMundo.new()
+	add_child(contacto)
+	contacto.prepara(mapa, flora)
+	miudo = MiudoMundo.new()
+	add_child(miudo)
+	miudo.prepara(mapa, flora, mats.miudo)
 	var rei := CarvalhoRei.new()
 	add_child(rei)
 	rei.ergue(mapa, flora)
@@ -70,7 +82,9 @@ func ajusta() -> void:
 	var r: float = p.relva
 	relva.prepara(mapa, mats.relva, float(p.densidade), clampf(r, 40.0, 170.0))
 	flora.ajusta(clampf(20.0 + r * 0.24, 26.0, 62.0), clampf(70.0 + r * 0.8, 95.0, 220.0), clampf(500.0 + r * 5.0, 600.0, 1500.0))
+	miudo.ajusta(float(p.densidade), clampf(0.42 + r / 270.0, 0.5, 1.15))
 	solto.ajusta()
+	contacto.repete()
 	obras.alcance = clampf(0.55 + r / 260.0, 0.65, 1.3)
 
 
@@ -81,9 +95,9 @@ func _materiais() -> void:
 		t[n] = ZonaInicial.pinta(n, load(DADOS + n + ".res"), mapa.d)
 	var chao: Texture2D = load(PINTURA + "chao.png")
 	var obra: Texture2D = load(PINTURA + "obra.png")
-	for q: Array in [["terreno", "terreno", chao], ["obra", "obra", obra], ["folha", "folha", null], ["rocha", "rocha", chao], ["cartao", "cartao", null], ["relva", "relva", null], ["mar", "agua", null], ["rio", "agua", null], ["lava", "lava", null], ["lume", "lume", null], ["bruma", "banco_nevoa", null], ["facho", "facho_luz", null]]:
+	for q: Array in [["terreno", "triplanar_terrain", chao], ["obra", "dark_fantasy_masonry", obra], ["folha", "folha", null], ["rocha", "rocha", chao], ["cartao", "cartao", null], ["relva", "relva", null], ["mar", "agua", null], ["rio", "agua", null], ["lava", "lava", null], ["miudo", "res://shaders/miudo.gdshader", null], ["lume", "lume", null], ["bruma", "banco_nevoa", null], ["facho", "facho_luz", null], ["fumo", "fumo_fogueira", null]]:
 		var m := ShaderMaterial.new()
-		m.shader = load("res://shaders/%s.gdshader" % (q[1] if "_" in q[1] else q[1] + "_aventura"))
+		m.shader = load(q[1] if "/" in q[1] else "res://shaders/%s.gdshader" % (q[1] if "_" in q[1] else q[1] + "_aventura"))
 		for n: String in t:
 			m.set_shader_parameter(n, t[n])
 		if q[2]:
@@ -113,6 +127,9 @@ func todos(nome: StringName, valor: Variant) -> void:
 	if flora:
 		for m: ShaderMaterial in flora.materiais():
 			m.set_shader_parameter(nome, valor)
+	if miudo:
+		for m in miudo.materiais():
+			m.set_shader_parameter(nome, valor)
 	if relva:
 		for t in relva.tapetes:
 			t.mat.set_shader_parameter(nome, valor)
@@ -134,6 +151,7 @@ func _acende() -> void:
 		_lumes.append({"p": Vector3(l.x, l.y, l.z), "c": Color(1.0, 0.68, 0.36), "f": float(l.forca) * 4.2, "r": 13.0})
 	for l: Dictionary in mapa.d.mundo.luzes.brasas + mapa.d.mundo.get("cidades", {}).get("luzes", []):
 		_lumes.append({"p": Vector3(l.x, l.y, l.z), "c": Color.hex((int(l.c) << 8) | 0xff), "f": minf(float(l.f) * 0.24, 5.0), "r": float(l.r) * 1.1})
+	_lumes.append_array(beira.luzes())
 	var m := MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
 	m.use_colors = true
@@ -176,6 +194,10 @@ func segue(p: Vector3, olho: Vector3, delta: float, tudo := false) -> void:
 	obras.segue(olho, tudo)
 	flora.segue(olho, tudo)
 	relva.segue(olho, p)
+	miudo.segue(olho, tudo)
+	if contacto.segue(p):
+		todos(&"pes", contacto.quadro())
+		todos(&"pes_em", contacto.em())
 	_mar.position.x = snappedf(olho.x, 16.0)
 	_mar.position.z = snappedf(olho.z, 16.0)
 	ar.relogio(_relogio)
@@ -207,7 +229,7 @@ func _escolhe_luzes(p: Vector3) -> void:
 
 
 func pronto(p: Vector3) -> bool:
-	return relevo.firme(p) and obras.falta(p) == 0 and flora.falta() == 0
+	return relevo.firme(p) and obras.falta(p) == 0 and flora.falta() == 0 and miudo.falta() == 0 and contacto.pronto()
 
 
 func hora(i: int) -> void:

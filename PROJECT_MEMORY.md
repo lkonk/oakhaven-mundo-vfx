@@ -13,6 +13,7 @@ Ler antes de mexer. Se este ficheiro e o código disserem coisas diferentes, man
 | `world_size_m` | `6000.0` |
 | manifesto | `res://world/manifest.tres` (blocos de 256 m, `chunk_0_0` = Ilha do Desembarque) |
 | construções | assentes em `world/dados/alicerces.res`; mudou uma, corre `ferramentas/mundo/alicerces.gd` e a prova `integridade` |
+| beira da estrada | `world/dados/beira.res`; mudaram estradas, construções ou `data/densidade.json` (`corredor`), corre `ferramentas/mundo/beira.gd` e as provas `densidade` e `integridade` |
 | golpes dos inimigos | `data/movesets/<inimigo>.tres` (contratos em `ai/`); nunca por nome no código do corpo |
 | `spawn_transform` | (-338, 0.6, -288), virado a sul |
 
@@ -53,4 +54,6 @@ Ficam, por não serem prazo de campanha: o tempo das provas dos colégios (desaf
 2. `WorldManifest`, cena de entrada e zona inicial (`chunk_0_0`) (feito).
 3. Alicerces, encaixe das muralhas, colisão do terreno e `WorldIntegrityValidator` (feito).
 4. `res://ai/`: padrões, arquétipos e um jogo de golpes próprio para cada inimigo (feito).
-5. Densidade do mundo e shaders de terreno e de pedra.
+5. Densidade do mundo e shaders de terreno e de pedra (feito).
+
+Por fazer, quando ele escolher: Cripta da Sé (`NOVO:`).

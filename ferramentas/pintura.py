@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """pintura.py: transforma as fotografias livres em pinceladas e desenha as folhas. Só tons: a cor vem da terra ou da peça.
-Saída: assets/pintura/chao.png (R erva, G terra, B rocha, A calçada), obra.png (R pedra, G tábua, B telha, A reboco), folhas.png"""
+Saída: assets/pintura/chao.png (R erva, G terra, B rocha, A calçada), obra.png (R pedra, G tábua, B telha, A reboco), folhas.png.
+A fotografia do chão já não vem no jogo: correr antes `texturas_cc0.py chao`."""
 import os, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import gaussian_filter, uniform_filter

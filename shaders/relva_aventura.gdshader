@@ -38,11 +38,13 @@ void vertex() {
 	float dd = distance(pe.xz, olho.xz);
 	float e = (1.0 - smoothstep(0.62, 0.95, pino)) * smoothstep(-0.3, 0.5, h) * (1.0 - smoothstep(0.10, 0.36, M));
 	e *= (de < 0.5 ? 1.0 : smoothstep(de - 3.0, de + 5.0, dd + s * 4.0)) * (1.0 - smoothstep(ate * 0.82, ate, dd + s * ate * 0.1));
+	e *= 1.0 - smoothstep(0.30, 0.75, contacto(pe.xz)); // encostada aos muros não cresce
 	e *= smoothstep(0.8, 2.4, distance(vec3(pe.x, h + 0.4, pe.z), olho)); // nenhuma folha encostada à lente
 	if (flores) {
 		e *= step(0.80 - Y.a * 0.55, cl * 0.72 + s * 0.34);
 		cor = Y.rgb * (COLOR.r > 0.8 ? 1.15 : 0.5);
 		cor = mix(cor, mix(vec3(1.0, 0.72, 0.22), vec3(0.95, 0.92, 0.84), step(0.5, rdl(pe.xz * 0.05 + 3.0))), step(0.62, rdl(pe.xz * 0.16 + s * 5.0)) * (1.0 - Y.a));
+		cor *= min(1.0, 0.38 / max(dot(cor, vec3(0.299, 0.587, 0.114)), 0.01)); // flor clara ao sol não estoura em branco
 		if (COLOR.g < 0.3) cor = R.rgb * 0.45;
 	} else {
 		e *= (0.42 + 0.95 * cl) * smoothstep(0.08, 0.34, R.a) * R.a * 1.16;

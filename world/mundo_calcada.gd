@@ -151,6 +151,11 @@ func _objetos() -> void:
 		folhas.append(n)
 	for n in _soltos:
 		n.visible = false
+	var lumes: Array[FogoCalcada] = fogos.duplicate()
+	lumes.append_array(fogueiras.values())
+	var fumos := FumosMundo.new()
+	add_child(fumos)
+	fumos.ergue(lumes, cenario.mats.fumo)
 
 
 func _arca(id: String, a: Array, meio: Vector2) -> void:

@@ -275,6 +275,22 @@ Prova: `prova.gd -- classes HEROI`.
 - Ligação: nada a ligar à mão. `main_scene` e `spawn_transform`: iguais ao PR 2.
 - Prova: `prova.gd -- inimigos` (ou só partes: `tabelas escolha relogio lugares corpo todos`). `todos` corre os 165 golpes um a um.
 
+## Mundo aberto, PR 5: um mundo sem vazios
+Medido antes e depois: dos 49,5 km de estrada, 12 não tinham nada a menos de 28 m e o maior troço nu tinha 672 m. Agora são 2,7 km, e o maior troço tem 37 m.
+
+- `NOVO:` `world/BeiraMundo.gd`, `world/BeiraPecas.gd` e `world/dados/beira.res`: 332 peças de 15 espécies, feitas com o `KitRuina`. **Corredor:** marcos de légua, carroças, acampamentos, alminhas, muros, cercas, colunas, arcos, gaiolas, campas, lampiões nas cabeças das 37 pontes e poldras em 10 vaus. **Ao longe:** 11 torres com vigia acesa, 8 aquedutos e 5 naves de catedral, postos onde a estrada não via marco nenhum.
+- `NOVO:` marco de légua: diz o lugar com fogueira mais perto, a distância e o rumo.
+- `NOVO:` `world/FumosMundo.gd` e `shaders/fumo_fogueira.gdshader`: coluna de fumo por cima de cada fogueira, até 1500 m. Acesa é cheia e tem brasa no pé; apagada é um fio.
+- `NOVO:` `world/MiudoMundo.gd`, `world/MiudoFormas.gd` e `shaders/miudo.gdshader`: 15 espécies de miudezas (seixos, cacos, folhas, cogumelos, fetos, conchas, ossos, ferros, cristais, gelo, troncos…) em `MultiMeshInstance3D`, com `visibility_range_begin`/`end`, a encolher na distância e sem corpo sólido. O recorte das folhas está na malha e não em alpha-scissor: no celular pinta menos pixels. As copas das árvores continuam com recorte por alfa.
+- `NOVO:` `world/ContactoMundo.gd`: carta de 128 m com o pé das paredes, dos troncos e do chão pisado. O terreno escurece ali e a relva não nasce.
+- `NOVO:` `shaders/cel_mundo.gdshaderinc`: a luz de tudo o que não é figura. Degraus, sombra índigo, brilho em mancha e recorte contra a luz.
+- `MELHORAR:` `triplanar_terrain.gdshader` (o chão do mundo) e `dark_fantasy_masonry.gdshader` (as construções), em espaço de mundo: manchas de centenas de metros, rugosidade desigual, contacto no chão, humidade e escorrências, janelas com sala por dentro. `alvenaria_solta.gdshader` é a pedra dos objetos e das masmorras, agora com a mesma luz.
+- `MELHORAR:` relva: lâmina dobrada só até 11 m, casas vazias não se desenham, flores simples ao longe. No perfil Média são 259 mil triângulos em vez de 395 mil, no mesmo sítio.
+- `SUPERSEDED:` saíram os materiais e fotografias do mapa antigo de arena (`terreno_calcada`, `erva`, `folha`, `feto`, `arvore_*`), que nada usava.
+- **Números:** todos em `data/densidade.json` (`miudo` e `corredor`). Depois de mudar `corredor`, as estradas ou as construções: `godot --headless --path . -s ferramentas/mundo/beira.gd`.
+- Ligação: nada a ligar à mão. `CenarioAventura` cria `Beira`, `Contacto` e o miúdo; `mundo_calcada.gd` cria `Fumos`. `main_scene` e `spawn_transform`: iguais ao PR 2.
+- Prova: `prova.gd -- densidade` (vazios, marcos à vista, pontes, vaus, miudezas) e `integridade mundo PARTE PARTES`, que agora também vê a beira da estrada.
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
@@ -302,6 +318,13 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Semeador, Fundidor ou Abade: as marcas no chão veem-se na relva, na pedra e na neve, no perfil Baixa?
 - [ ] Beber o frasco à frente do Cavaleiro sem Senhor: ele vem para cima, mas dá para fugir?
 - [ ] Quatro inimigos à volta (perfis Baixa e Média, iPhone e Android): quantos quadros por segundo, no pior momento?
+- [ ] Da Portagem ao Castanheiro a galope, tela cheia, só com o GameSir Nova Lite: a imagem salta quando a relva e as miudezas aparecem? (perfis Baixa, Média e Alta)
+- [ ] O mesmo caminho em pé e deitado: quantos quadros por segundo, no pior momento, em cada perfil?
+- [ ] Dez minutos seguidos em mundo aberto: o aparelho aquece ou baixa sozinho de perfil?
+- [ ] Marco de légua: o letreiro aparece à primeira e lê-se bem?
+- [ ] De um alto, de dia e de noite: vê-se o fumo da próxima fogueira?
+- [ ] Atravessar um vau pelas poldras a pé: dá para passar sem cair à água?
+- [ ] Interior de uma masmorra: a sombra azul deixa ver quem ataca?
 - [ ] Encostar às muralhas da torre do alcaide e às casas em encosta: não se atravessa nem se fica preso.
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
 - [ ] Dez minutos a galope por terras diferentes: sem paragens, sem buracos no chão, sem árvores a aparecer em cima.

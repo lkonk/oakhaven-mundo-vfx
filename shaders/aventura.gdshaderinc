@@ -1,4 +1,5 @@
 // aventura.gdshaderinc: o que todos os materiais do mundo partilham: grão, vento, nuvens que passam e luz pintada.
+#include "cel_mundo.gdshaderinc"
 #define ORIGEM vec2(-3072.0, -662.0)
 #define LADO 6144.0
 
@@ -39,13 +40,6 @@ float rajada(vec2 p) {
 	return smoothstep(0.34, 0.86, a * 0.72 + b * 0.28);
 }
 
-/** Luz com três faixas, a mesma ideia das figuras (toon.gdshaderinc) com o corte um pouco mais mole. */
-float degraus(float nl) {
-	float l = smoothstep(-0.16, 0.78, nl) * 3.0;
-	float f = fract(l);
-	return mix(l, floor(l) + smoothstep(0.38, 0.62, f), 0.78) / 3.0;
-}
-
 /** Aperta a cor nos dois extremos: o claro não estoura ao sol, o escuro não vira buraco à sombra. */
 vec3 pigmento(vec3 c) {
 	c = clamp(c, 0.0, 1.0);
@@ -54,6 +48,23 @@ vec3 pigmento(vec3 c) {
 	c = mix(c, vec3(l), 0.34 * smoothstep(0.45, 0.95, s)); // cor viva, mas de tinta
 	c *= 1.0 - 0.44 * smoothstep(0.40, 1.0, l);
 	return c + max(0.17 - l, 0.0) * vec3(0.70, 0.74, 0.82);
+}
+
+// ---- o pé das coisas: um quadro à volta de quem joga com tudo o que toca no chão (ContactoMundo.gd) ----
+uniform sampler2D pes : filter_linear, repeat_disable, hint_default_black;
+uniform vec4 pes_em = vec4(0.0, 0.0, 1.0, 0.0); // canto x e z, lado em metros, ligado
+
+/** 1 encostado a uma parede ou a um tronco, 0 em campo aberto. */
+float contacto(vec2 p) {
+	if (pes_em.w <= 0.0) return 0.0;
+	vec2 u = (p - pes_em.xy) / pes_em.z;
+	vec2 b = min(u, 1.0 - u);
+	return textureLod(pes, u, 0.0).r * smoothstep(0.0, 0.08, min(b.x, b.y)) * pes_em.w;
+}
+
+/** Manchas de centenas de metros: x luz, y do frio ao quente. Escondem a repetição de tudo o resto. */
+vec2 manchas(vec2 p) {
+	return vec2(rd(p * 0.0052 + 31.0) * 0.62 + rd(p * 0.021 + 7.0) * 0.38, rd(p * 0.0037 + 83.0) * 0.7 + rd(p * 0.017 + 53.0) * 0.3);
 }
 
 // ---- o ar: distância, névoa rente ao chão e clarão do astro ----

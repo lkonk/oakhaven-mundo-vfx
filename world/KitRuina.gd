@@ -1,7 +1,7 @@
 class_name KitRuina
 extends RefCounted
 ## Pedra, arcos, torres e madeira montados por código (kitbash), no formato do material das construções:
-## UV em metros e a matéria no alfa da cor (tabela no topo de shaders/obra_aventura.gdshader).
+## UV em metros e a matéria no alfa da cor (tabela no topo de shaders/dark_fantasy_masonry.gdshader).
 ## Cada peça deita também as suas caixas de colisão em `caixas`, alinhadas com os eixos do mundo.
 
 const SILHARIA := 1
@@ -281,7 +281,7 @@ func entulho(p: Vector3, raio: float, quantas: int, chao: Callable, tam := 0.5) 
 		var r := raio * sqrt(sorte.randf())
 		var q := p + Vector3(cos(a) * r, 0, sin(a) * r)
 		var t := tam * sorte.randf_range(0.4, 1.3) * (1.2 - r / raio * 0.6)
-		q.y = float(chao.call(q.x, q.z)) - t * 0.3
+		q.y = float(chao.call(q.x, q.z)) - t * 0.42
 		bloco(q, Vector3(t * 1.5, t, t), SILHARIA, PEDRA.lerp(CLARA, sorte.randf()), sorte.randf() * TAU, 0.9)
 
 
