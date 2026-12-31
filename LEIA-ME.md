@@ -311,6 +311,14 @@ O mapa anterior era o da versão web, só enfeitado. Este foi traçado de novo: 
 - Partidas antigas abrem: acordam na mesma fogueira, já no sítio novo, e as moedas caídas no mapa antigo voltam à bolsa.
 - `main_scene` e `spawn_transform`: iguais. Prova: `estradas cavalo PARTE 24` (0 a 23), `integridade mundo PARTE 4`, `densidade`, `historias`, `jornada`.
 
+## Trailer
+
+Filmado dentro do jogo, em três passos (computador com Godot, Python e ffmpeg; no iPhone não é preciso):
+
+1. Quadros, na pasta da variável `PASTA`: `prova.gd -- trailer grava PLANO,PLANO` com `--resolution 1920x888 --fixed-fps 30`; `foto` em vez de `grava` tira só quatro por plano. Planos, câmera e luz: `ferramentas/testes/cenas/trailer.gd`.
+2. Música e sons, por código: `python3 ferramentas/trailer/trilha.py som.wav`.
+3. Montagem: `python3 ferramentas/trailer/monta.py QUADROS saida.mp4 som.wav`. Ordem, duração, passagens e nomes: `ferramentas/trailer/roteiro.py`.
+
 ## Lista de testes no iPhone
 - [ ] Mapa novo: da praia à Portagem, pela Calçada até à Sé, em tela cheia com a GameSir Nova Lite: quantos quadros por segundo nos perfis Baixa e Média, no pior momento?
 - [ ] No meio da Calçada, olhar para a Sé e rodar a câmera: há saltos?
