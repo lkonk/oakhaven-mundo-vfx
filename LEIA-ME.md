@@ -250,6 +250,17 @@ Prova: `prova.gd -- classes HEROI`.
 - Onde se afina: chegada e planos em `manifest.tres`; forma da ilha nas constantes do topo de `ZonaInicial.gd`; quem guarda e arcas em `data/lugares.json` (`desembarque`, `travessia`).
 - Prova: `prova.gd -- chegada HEROI PARTE` (`abre`, `quedas`, `pe`, `sela`, `sitios`).
 
+## Mundo aberto, PR 3: alicerces, chão sólido e fiscal
+- `NOVO:` `world/WorldIntegrityValidator.gd`: abre as malhas de cada bloco e acusa `FLOATING_STRUCTURE`, `OPEN_BASE`, `WALL_GAP` e `MISSING_ACTIVE_COLLISION`. `audit_chunk(k)` devolve o relatório; `audita_chao` confirma com raios que o chão sólido está onde se vê.
+- `NOVO:` `world/StructurePlinthBuilder.gd`: mede o chão nos cantos, nos lados e ao centro e ergue o embasamento, de 4 a 12 m para baixo: pedra aparelhada, penedo ou estacas de madeira. `avental()` dá as caixas sólidas do mesmo sítio.
+- `NOVO:` `world/ChunkStreamer.gd` (nó `Blocos`, em `CenarioAventura`): levanta e recolhe os alicerces por blocos de 256 m e avisa por `chunk_entrou` e `chunk_saiu`.
+- `NOVO:` `world/CarvalhoRei.gd`: a árvore gigante que segura o castelo do Carvalho-Rei, visível a mais de 2 km.
+- `MELHORAR:` malha e colisão do chão saem da mesma conta (`world/TerrainGenerator.gd`); `RelevoMundo` junta o que é sólido em setores de 64 m, com dois corpos no máximo por setor.
+- Dados: `world/dados/alicerces.res` (156 embasamentos, 479 caixas que tapam frestas e muros sem corpo). O que paira de propósito está em `data/suspensos.json`, com o porquê.
+- Refazer depois de mudar construções: `alicerces.gd -- PARTE 4` (0 a 3), `-- junta 4` e `-- remata` até dar 0 (`godot --headless --path . -s ferramentas/mundo/alicerces.gd`).
+- Ligação: nada a ligar à mão. `main_scene` e `spawn_transform`: iguais ao PR 2.
+- Prova: `prova.gd -- integridade mundo PARTE PARTES` e `integridade chao`. Último registo: `ferramentas/mundo/integridade.txt`.
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
@@ -270,6 +281,9 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Brites ou Fernão: nenhum feitiço aparece nos menus; a habilidade e o consumível saem no botão certo.
 - [ ] Quatro poderes ao mesmo tempo numa luta cheia, nos perfis Baixa e Média (iPhone e Android): quantos quadros por segundo, no pior momento?
 - [ ] Lugar com muitos inimigos: ligar e desligar o contorno (perfil Mínima e Média) e comparar os quadros por segundo.
+- [ ] Carvalho-Rei: a árvore vê-se de longe, sem saltos ao trocar de perto para longe, e a porta do tronco fica à mostra.
+- [ ] Galope de Oakhaven ao Passo dos Corvos: os quadros por segundo descem ao entrar num bloco novo?
+- [ ] Encostar às muralhas da torre do alcaide e às casas em encosta: não se atravessa nem se fica preso.
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
 - [ ] Dez minutos a galope por terras diferentes: sem paragens, sem buracos no chão, sem árvores a aparecer em cima.
 - [ ] Assobiar, montar, saltar, golpear na sela e desmontar, com o toque e com o controle.

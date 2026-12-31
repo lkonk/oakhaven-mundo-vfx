@@ -65,6 +65,16 @@ func ajusta(p: float, md: float, lg: float) -> void:
 	limpa()
 
 
+## Material de folha para uma árvore fora do bosque, com o seu próprio alcance e balanço.
+func material_a_parte(nome: String, de: float, ate: float, balanco: float) -> ShaderMaterial:
+	var m: ShaderMaterial = (_mats.folha as ShaderMaterial).duplicate()
+	m.set_shader_parameter("de", de)
+	m.set_shader_parameter("ate", ate)
+	m.set_shader_parameter("balanco", balanco)
+	_mats[nome] = m
+	return m
+
+
 func materiais() -> Array:
 	return _mats.values()
 

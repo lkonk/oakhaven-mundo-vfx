@@ -12,6 +12,7 @@ Ler antes de mexer. Se este ficheiro e o código disserem coisas diferentes, man
 | `VISUAL_STYLE` | `cel_shading_dark_adventure_fantasy` |
 | `world_size_m` | `6000.0` |
 | manifesto | `res://world/manifest.tres` (blocos de 256 m, `chunk_0_0` = Ilha do Desembarque) |
+| construções | assentes em `world/dados/alicerces.res`; mudou uma, corre `ferramentas/mundo/alicerces.gd` e a prova `integridade` |
 | `spawn_transform` | (-338, 0.6, -288), virado a sul |
 
 **Campanha:** exploração aberta. Marcos da calçada, fogueiras de regresso, terras que abrem aos poucos (nível, badalos, fogueiras), masmorras, três badalos da Sé e Ausenda no fim da calçada. Dois fins, e o mundo continua depois deles.
@@ -47,8 +48,8 @@ Ficam, por não serem prazo de campanha: o tempo das provas dos colégios (desaf
 - Um PR pequeno de cada vez. Cada um leva o que mudou, como se liga e a lista de medições no Xogot com a GameSir Nova Lite.
 
 ## Plano em curso
-1. Memória, modo aberto e fim do cerco.
-2. `WorldManifest`, cena de entrada e zona inicial (`chunk_0_0`).
-3. Alicerces, encaixe das muralhas, colisão do terreno e `WorldIntegrityValidator`.
+1. Memória, modo aberto e fim do cerco (feito).
+2. `WorldManifest`, cena de entrada e zona inicial (`chunk_0_0`) (feito).
+3. Alicerces, encaixe das muralhas, colisão do terreno e `WorldIntegrityValidator` (feito).
 4. `res://ai/`: padrões, arquétipos e um jogo de golpes próprio para cada inimigo.
 5. Densidade do mundo e shaders de terreno e de pedra.
