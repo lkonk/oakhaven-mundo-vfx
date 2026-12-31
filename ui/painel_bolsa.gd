@@ -249,7 +249,7 @@ func _compra_barda(m: MoradorCalcada, k: int) -> void:
 func _loja_pecas(m: MoradorCalcada) -> void:
 	var p := jogo.partida
 	if int(p.venda.get("dia", -1)) != p.dia:
-		p.venda = {"dia": p.dia, "l": [RegrasCalcada.gera(p, mini(1 + p.dia / 2, 6), {"min": 1}), RegrasCalcada.gera(p, mini(1 + p.dia / 2, 6)), RegrasCalcada.gera(p, mini(2 + p.dia / 2, 6), {"min": 1, "casa": "seg"})]}
+		p.venda = {"dia": p.dia, "l": [RegrasCalcada.gera(p, clampi(1 + p.nivel() / 2, 1, 6), {"min": 1}), RegrasCalcada.gera(p, clampi(1 + p.nivel() / 2, 1, 6)), RegrasCalcada.gera(p, clampi(2 + p.nivel() / 2, 1, 6), {"min": 1, "casa": "seg"})]}
 	var l := []
 	for i: Dictionary in p.venda.l:
 		var c := RegrasCalcada.valor(i) * 3
@@ -303,7 +303,7 @@ func _paga_encomenda(m: MoradorCalcada, id: String) -> void:
 	var o := {"min": int(e.item.min)}
 	if casa != "":
 		o.casa = "seg" if casa == "arma" else casa
-	var i := RegrasCalcada.gera(p, clampi(1 + p.dia / 2, 1, 6), o)
+	var i := RegrasCalcada.gera(p, clampi(1 + p.nivel() / 2, 1, 6), o)
 	p.guarda(i)
 	_responde(m, "O combinado é o combinado. E toma isto também: %s. Fica-te melhor do que na prateleira." % i.n)
 

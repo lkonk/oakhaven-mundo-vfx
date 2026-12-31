@@ -23,7 +23,7 @@ const FINAIS := {
 var jogo: JogoCalcada
 var _gente := {} # quem -> MoradorCalcada
 var _cenas := {} # história -> {i, nos, pontos, onde}
-var _corre := {} # o que está a acontecer agora: escolta, cerco, chefe, corrida, luz
+var _corre := {} # o que está a acontecer agora: escolta, emboscada, chefe, corrida, luz
 var _levada: SeguidorCalcada
 var _t := 0.0
 var _livres := {}
@@ -323,7 +323,7 @@ func _escolhe(id: String, nome: String, o: Dictionary) -> void:
 		jogo.painel._retoma()
 	avanca(id)
 	if fim != "":
-		jogo.painel._abre({"tipo": "folha", "titulo": FINAIS[fim][0], "texto": FINAIS[fim][1], "itens": [jogo.painel.item("Continuar a vigília", "", jogo.painel._retoma)], "volta": jogo.painel._retoma}, "sino")
+		jogo.painel._abre({"tipo": "folha", "titulo": FINAIS[fim][0], "texto": FINAIS[fim][1], "itens": [jogo.painel.item("Seguir caminho", "", jogo.painel._retoma)], "volta": jogo.painel._retoma}, "sino")
 
 
 func _diz(nome: String, texto: String) -> void:
@@ -350,7 +350,6 @@ func _da(o: Dictionary) -> void:
 			d.runas[r] = int(d.runas.get(r, 0)) + 1
 	if o.has("reliquia"):
 		jogo._deixa_peca(RegrasCalcada.tesouro(d, o.reliquia, clampi(d.nivel() / 2 + 2, 3, 6)))
-	jogo.vigilia.arma_defesas()
 
 
 # ---------- Andar para a frente ----------
@@ -405,7 +404,7 @@ func _poe_cena(id: String) -> void:
 		l.append(m)
 		pontos.append([i, m])
 	match String(s.tipo):
-		"cerco":
+		"emboscada":
 			var q := _xz(s.p)
 			var m := ObjetosQuest.poe(self, "marca", jogo.mundo.pousa(q.x, q.y, 0.7), 0.0)
 			l.append(m)
@@ -482,7 +481,7 @@ func usaveis(prova: Callable) -> void:
 		return
 	for m: MoradorCalcada in gente():
 		prova.call(m.global_position, "Falar com " + String(m.ficha.nome).get_slice(",", 0), conversa.bind(m), 2.8)
-	if p().fase == "noite" or not _corre.is_empty():
+	if not _corre.is_empty():
 		return
 	for id: String in _cenas:
 		var s := agora(id)
@@ -493,7 +492,7 @@ func usaveis(prova: Callable) -> void:
 		if not aberta(id):
 			continue
 		var s := agora(id)
-		if s.tipo in ["diz", "chefe", "cerco", "corre"]:
+		if s.tipo in ["diz", "chefe", "emboscada", "corre"]:
 			var q := _xz(s.p)
 			prova.call(_livre(q), s.acao, _comeca.bind(id), 3.0)
 		elif s.tipo == "escolta":
@@ -575,7 +574,7 @@ func _cerca(quem: String, n: int, onde: Vector3, raio: float, lugar: String, per
 			jogo.efeitos.poeira(i.global_position, 0.8)
 
 
-# ---------- O que demora: escoltas, cercos, chefes, corrida, luz ----------
+# ---------- O que demora: escoltas, emboscadas, chefes, corrida, luz ----------
 
 func _comeca(id: String) -> void:
 	var s := agora(id)
@@ -585,14 +584,14 @@ func _comeca(id: String) -> void:
 			_pergunta_da_pedra(id, s)
 		"escolta":
 			_parte(id, s)
-		"cerco":
-			_corre = {"id": id, "tipo": "cerco", "t": 0.0, "vaga": 0, "diz": []}
+		"emboscada":
+			_corre = {"id": id, "tipo": "emboscada", "grupo": 0, "t": 0.0}
 			jogo.hud.titulo(s.t, "")
 		"chefe":
 			var q := _xz(s.p)
 			var i := jogo._nasce(s.b, q.x + 3.0, q.y + 3.0, "cron_" + id, {"nome": s.nome, "vida": float(s.forca) * 0.5, "perigo": jogo.perigo_em(q), "escala": 1.1})
 			if i:
-				_corre = {"id": id, "tipo": "chefe", "b": i, "vaga": 0, "fala": 0}
+				_corre = {"id": id, "tipo": "chefe", "b": i, "reforco": 0, "fala": 0}
 				jogo.mestre.chefe_mudou.emit(i)
 				AudioBusManager.musica("chefe")
 		"corre":
@@ -640,8 +639,8 @@ func marca() -> Array:
 		"escolta":
 			var k: float = _corre.vida / _corre.cheia
 			return ["gente", "%d%%" % ceili(k * 100.0), k < 0.4]
-		"cerco":
-			return ["noite", "%d s" % ceili(float(agora(_corre.id).dur) - _corre.t), false]
+		"emboscada":
+			return ["golpe", "%d de %d" % [_corre.grupo, agora(_corre.id).grupos.size()], false]
 		"corre":
 			return ["livro", "%d s" % ceili(_corre.t), _corre.t < 10.0]
 	return []
@@ -666,39 +665,37 @@ func _quadro_corre(delta: float) -> void:
 	var id: String = _corre.id
 	var s := agora(id)
 	var h := jogo.heroi.global_position
-	if p().fase == "noite" or s.is_empty():
-		_falha("A noite caiu. Volta quando houver luz.")
+	if s.is_empty():
+		_larga()
 		return
 	match String(_corre.tipo):
 		"escolta":
 			_quadro_escolta(delta, s, h)
-		"cerco":
+		"emboscada": # um grupo de cada vez; o seguinte só vem quando este caiu
 			var o := _xz(s.p)
-			var d := Vector2(h.x, h.z).distance_to(o)
-			if d > float(s.r) + 26.0:
+			if Vector2(h.x, h.z).distance_to(o) > float(s.r) + 26.0:
 				_falha("Saíste antes de acabar.")
 				return
-			if d > float(s.r) + 5.0:
+			_corre.t -= delta
+			if _corre.t > 0.0 or jogo.mestre.vivos().any(func(i: InimigoCalcada) -> bool: return i.lugar == "cronica"):
 				return
-			_corre.t += delta
-			while _corre.vaga < s.vagas.size() and _corre.t >= float(s.vagas[_corre.vaga][0]):
-				for v: Array in s.vagas[_corre.vaga][1]:
-					_cerca(v[0], int(v[1]), Vector3(o.x, 0, o.y), float(s.r) + 5.0, "cronica", jogo.perigo_em(o))
-				_corre.vaga += 1
-			for k: String in s.falas:
-				if _corre.t >= float(k) and k not in _corre.diz:
-					_corre.diz.append(k)
-					jogo.hud.titulo(s.falas[k][0], s.falas[k][1])
-			if _corre.t >= float(s.dur):
+			if _corre.grupo >= s.grupos.size():
 				_larga()
 				avanca(id, s.get("diz", ""))
+				return
+			var g: Dictionary = s.grupos[_corre.grupo]
+			for v: Array in g.vem:
+				_cerca(v[0], int(v[1]), Vector3(o.x, 0, o.y), float(s.r) + 5.0, "cronica", jogo.perigo_em(o))
+			jogo.hud.titulo(g.fala[0], g.fala[1])
+			_corre.grupo += 1
+			_corre.t = 1.6 # tempo de nascerem todos antes de se contarem
 		"chefe":
 			var b: InimigoCalcada = _corre.b
 			if b.morto or not b.ativo:
 				var venceu := b.morto or b.vida <= 0.0
 				_larga()
 				jogo.mestre.chefe_mudou.emit(null)
-				AudioBusManager.musica("dia")
+				AudioBusManager.musica(p().fase)
 				if venceu:
 					avanca(id, s.get("diz", ""))
 				return
@@ -710,10 +707,10 @@ func _quadro_corre(delta: float) -> void:
 			if _corre.fala < s.falas.size() and k <= float(s.falas[_corre.fala][0]):
 				jogo.hud.titulo(s.falas[_corre.fala][1], s.falas[_corre.fala][2])
 				_corre.fala += 1
-			if _corre.vaga < s.vagas.size() and k <= float(s.vagas[_corre.vaga][0]):
-				for v: Array in s.vagas[_corre.vaga][1]:
+			if _corre.reforco < s.reforcos.size() and k <= float(s.reforcos[_corre.reforco][0]):
+				for v: Array in s.reforcos[_corre.reforco][1]:
 					_cerca(v[0], int(v[1]), b.global_position, 9.0, "cronica", b.nivel)
-				_corre.vaga += 1
+				_corre.reforco += 1
 		"corre":
 			_corre.t -= delta
 			var l: SeguidorCalcada = _corre.lider

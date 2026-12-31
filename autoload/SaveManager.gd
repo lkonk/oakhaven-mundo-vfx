@@ -3,6 +3,7 @@ extends Node
 ## No ensaio nenhuma função daqui escreve ou apaga: a tranca está em `_commit` e em `apaga`, não em quem chama.
 ## Se o disco falhar, a partida fica à espera e tenta-se de novo, cada vez com mais intervalo.
 ## O ficheiro leva a soma de controlo do próprio texto, por isso não depende da versão do Godot.
+## Partidas do tempo do cerco abrem na mesma: quem as traz para o mundo aberto é WorldModeConfig.migra_partida.
 ## Também passa a partida de um aparelho para outro em texto (Base64).
 
 signal saved

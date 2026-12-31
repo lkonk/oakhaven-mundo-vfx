@@ -12,7 +12,7 @@ func _init() -> void:
 var desenha := true
 func pinta(sim: bool) -> void:
 	if not desenha: RenderingServer.render_loop_enabled = sim
-const PADRAO := {"noites": ["2", "brites"], "chefes": ["brites"], "poderes": ["todos"], "semana": ["nova", "2"], "trambolhoes": ["1"], "estradas": ["0"]}
+const PADRAO := {"jornada": ["brites"], "chefes": ["brites"], "poderes": ["todos"], "trambolhoes": ["1"], "estradas": ["0"]}
 const PARTIDA := "user://save_campaign.json"
 var cena := ""
 ## Como as cenas esperam: vazio, cena, argumentos.
@@ -49,14 +49,14 @@ func _vai(cen: String) -> void:
 	if not guardada.is_empty():
 		DirAccess.copy_absolute(ProjectSettings.globalize_path(PARTIDA), ProjectSettings.globalize_path("user://antes_da_prova.json"))
 	pinta(false)
-	j = load("res://principal.tscn").instantiate()
+	j = load("res://world/scenes/OpenWorldEntry.tscn").instantiate()
 	root.add_child(j)
 	while not j.pronto: await process_frame
 	print("PRONTO ms ", Time.get_ticks_msec() - t0)
 	var c = load("res://ferramentas/testes/cenas/%s.gd" % cen).new()
 	c.r = self; c.j = j
 	await c.corre()
-	if not guardada.is_empty() and cena != "semana": # a semana continua-se de uma corrida para a outra
+	if not guardada.is_empty():
 		FileAccess.open(PARTIDA, FileAccess.WRITE).store_buffer(guardada)
 	print("FIM")
 	quit()

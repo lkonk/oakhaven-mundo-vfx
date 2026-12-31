@@ -5,7 +5,7 @@ extends TracoCalcada
 ## tipos: "lado" (deixa ver a cena), "folha" (velino ao meio), "fala" (lavagem de tinta em baixo); "mapa" e
 ## "comandos" são desenhadas por quem herda. O conteúdo das páginas está em painel_calcada.gd.
 
-const ABAS: Array[String] = ["Herói", "Peças", "Árvore", "Poderes", "Diário", "Cidade", "Opções"]
+const ABAS: Array[String] = ["Herói", "Peças", "Árvore", "Poderes", "Diário", "Jornada", "Opções"]
 const DICAS: Array[String] = ["No instante certo, a defesa apara e deixa o outro aberto.", "Alternar arma e poder faz crescer o laço: cada elo bate mais 7%.", "O brilho em cruz na cara do inimigo avisa a pancada.",
 	"Um fogo aceso na calçada atrasa quem sobe do mar.", "Antes de abrir o portão, repara no pormenor.", "A rebolar atravessam-se os golpes.", "Uma fogueira de vigia guarda a partida e deixa viajar.",
 	"Guarda violeta parte-se com Controle, verde com Força, laranja com Dano.", "Quem voa contra uma parede sofre duas vezes.", "Um barril de breu ao pé deles vale um feitiço.", "Uma besta no ar não se defende: segue com a arma."]

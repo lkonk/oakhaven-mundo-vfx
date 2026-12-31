@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "active_world_id": "calcada_aberta_01",
+  "active_seed": 731190426,
+  "entry_scene_path": "res://world/scenes/OpenWorldEntry.tscn",
+  "PROGRESSION_MODE": "OPEN_LEGACY_ER",
+  "VISUAL_STYLE": "cel_shading_dark_adventure_fantasy",
+  "world_size_m": 6000.0,
+  "fonte": "core/WorldModeConfig.gd manda; a prova `jornada` falha se os dois disserem coisas diferentes",
+  "ACTIVE": {
+    "campanha": [
+      "marcos da calçada (5, ficam acesos)",
+      "fogueiras de regresso (79)",
+      "badalos da Sé: abade, alcaide, mãe do breu",
+      "Ausenda no fim da calçada",
+      "terras que abrem com nível, badalos e fogueiras (CronicasCalcada.PEDE)"
+    ],
+    "inventario": {
+      "herois": 4,
+      "poderes": 43,
+      "fases_por_poder": 4,
+      "terras": 18,
+      "lugares": 80,
+      "masmorras": 10,
+      "colegios": 13,
+      "historias": 12,
+      "inimigos": 32,
+      "perfis_mobile": 5
+    }
+  },
+  "SUPERSEDED": {
+    "defesa de cidade": "exploração aberta",
+    "ondas da noite": "encontros ao acaso e guardas de cada lugar",
+    "relógio de sete noites": "dia, tarde e noite só como ambiente",
+    "derrota por queda de muralha": "não há; cair deixa as moedas no chão",
+    "PortagemDefenseEntry.tscn": "OpenWorldEntry.tscn",
+    "legado HTML5/Three.js": "Godot 4, só"
+  },
+  "DEPRECATED_PATHS": [
+    "res://_archive/legacy_html_spawn/",
+    "res://world/scenes/PortagemDefenseEntry.tscn",
+    "res://principal.tscn",
+    "res://core/vigilia_calcada.gd",
+    "res://ferramentas/web/",
+    "res://ferramentas/testes/cenas/noites.gd",
+    "res://ferramentas/testes/cenas/semana.gd"
+  ]
+}

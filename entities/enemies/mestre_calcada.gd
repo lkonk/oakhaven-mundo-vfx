@@ -189,7 +189,3 @@ func mais_perto(onde: Vector3, dir: Vector3, ate: float) -> InimigoCalcada:
 			nota = q
 			melhor = i
 	return melhor
-
-
-func marcham() -> int:
-	return todos.reduce(func(n: int, i: InimigoCalcada) -> int: return n + int(i.ativo and i.marcha and not i.morto), 0)

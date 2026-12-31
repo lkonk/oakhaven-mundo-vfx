@@ -163,7 +163,7 @@ func _parte(o: Objeto) -> void:
 	var onde := o.global_position
 	var breu := o.peca == "barril_breu"
 	if o.sitio != "":
-		_partidos[o.sitio] = jogo.partida.dia
+		_partidos[o.sitio] = jogo.partida.ciclo
 	_recolhe(o)
 	jogo.efeitos.lascas(onde)
 	AudioBusManager.toca("pancada", onde, -2.0, 1.25)
@@ -277,7 +277,7 @@ func _acerta_sitios() -> void:
 			continue
 		for k in POR_SITIO:
 			var id := "%s_%d" % [l.id, k]
-			if int(_partidos.get(id, -1)) == jogo.partida.dia or _todos.any(func(o: Objeto) -> bool: return o.sitio == id):
+			if int(_partidos.get(id, -1)) == jogo.partida.ciclo or _todos.any(func(o: Objeto) -> bool: return o.sitio == id):
 				continue
 			var q := _sitio(l, k)
 			if q == Vector3.INF or q.distance_to(h) > ACORDA or not jogo.mundo.firme(q) or _ocupado(q):

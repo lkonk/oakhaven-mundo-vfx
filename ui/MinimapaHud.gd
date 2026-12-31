@@ -1,6 +1,6 @@
 class_name MinimapaHud
 extends PecaHud
-## Canto de cima à direita: um disco do mapa de pergaminho, a hora à volta e, por baixo, o que está em causa.
+## Canto de cima à direita: um disco do mapa de pergaminho, a hora do mundo à volta e, por baixo, o que está em curso.
 ## Norte sempre em cima. Tocar abre o mapa grande.
 
 const RAIO := 62.0
@@ -33,7 +33,7 @@ func avanca(delta: float) -> void:
 	_avisos = _que_avisos()
 	_alcance = move_toward(_alcance, A_CAVALO if jogo.heroi.estado == HeroiCalcada.E.RIDE else A_PE, 9.0)
 	var h := jogo.heroi.global_position
-	var l := [Vector2(h.x, h.z).snappedf(0.5), snappedf(jogo.heroi.rotation.y, 0.06), int(jogo.vigilia.andamento() * 300.0), jogo.partida.fase, jogo.partida.dia, _avisos, margem, _alcance]
+	var l := [Vector2(h.x, h.z).snappedf(0.5), snappedf(jogo.heroi.rotation.y, 0.06), int(jogo.jornada.hora() * 300.0), jogo.partida.fase, jogo.partida.marcos.size(), _avisos, margem, _alcance]
 	for i in jogo.mestre.vivos():
 		if i.estado != InimigoCalcada.E.RONDA:
 			l.append(Vector2(i.global_position.x, i.global_position.z).snappedf(1.0))
@@ -55,14 +55,12 @@ func _que_avisos() -> Array[Array]:
 	if GameState.is_training_area:
 		return l
 	var o: Variant = jogo.cronicas.alvo()
-	if l.is_empty() and o != null and p.fase != "noite" and hud.calma > 0.5 and not jogo.fundos.ativo():
+	if l.is_empty() and o != null and hud.calma > 0.5 and not jogo.fundos.ativo():
 		var d := (o as Vector2).distance_to(Vector2(jogo.heroi.global_position.x, jogo.heroi.global_position.z))
 		if d > 12.0:
 			l.append(["livro", "%d m" % (int(d / 5.0) * 5) if d < 1000.0 else "%.1f km" % (d / 1000.0), false])
-	if p.fase == "noite":
-		l.append(["portao", "%d%%" % int(100.0 * p.portao / p.portao_max()), p.portao < p.portao_max() * 0.35])
-	if p.fase in ["noite", "tarde"]:
-		l.append(["fogo", "%d de 5" % jogo.vigilia.fogos_acesos(), p.fase == "tarde"])
+	if jogo._no_lugar == "calcada" and p.marcos.size() < WorldModeConfig.MARCOS:
+		l.append(["fogo", "%d de %d" % [p.marcos.size(), WorldModeConfig.MARCOS], false])
 	elif not p.recado.is_empty() and not p.recado.get("pago", false) and not p.recado.get("feito", false) and hud.calma > 0.5:
 		l.append(["folha", "%d de %d" % [int(p.recado.n), int(DadosCalcada.RECADOS[int(p.recado.i)].n)], false])
 	return l
@@ -100,7 +98,7 @@ func _draw() -> void:
 		if i.estado != InimigoCalcada.E.RONDA and dentro.call(q, 5.0):
 			draw_circle(no.call(q), 6.4 if i.ficha.chefe else 4.0, Color(0.95, 0.88, 0.76), true, -1.0, true)
 			draw_circle(no.call(q), 5.0 if i.ficha.chefe else 2.8, Color(0.66, 0.05, 0.03), true, -1.0, true)
-	if jogo.espera_gente(): # quem espera ao portão vê-se sempre, nem que seja na borda
+	if jogo.espera_gente() and eu.length() < NpcCallChip.CHAMA: # quem espera à porta vê-se nem que seja na borda
 		var q := (Vector2(NpcCallChip.MURO.x, NpcCallChip.MURO.z) - eu) / _alcance * RAIO
 		disco(c + q.limit_length(RAIO - 9), 11, Color(0.96, 0.88, 0.74))
 		icone("gente", c + q.limit_length(RAIO - 9), 9, Color(0.62, 0.09, 0.04))
@@ -111,7 +109,7 @@ func _draw() -> void:
 		icone("livro", c + q.limit_length(RAIO - 10), 9, SEPIA)
 	seta_do_heroi(c, 9.0, -jogo.heroi.rotation.y)
 	_hora(c)
-	var t := "Ensaio" if GameState.is_training_area else "%s %d" % [{"dia": "Dia", "tarde": "Tarde", "noite": "Noite"}.get(jogo.partida.fase, "Dia"), jogo.partida.dia]
+	var t := "Ensaio" if GameState.is_training_area else String({"dia": "Dia", "tarde": "Tarde", "noite": "Noite"}.get(jogo.partida.fase, "Dia"))
 	escreve(TITULO, t, c + Vector2(0, RAIO + 30), 26, OSSO, 1)
 	if OpcoesCalcada.fluidez:
 		escreve(FORTE, "%d fps" % int(Engine.get_frames_per_second()), Vector2(c.x - RAIO - 16, c.y - RAIO + 16), 18, OSSO, 2)
@@ -142,15 +140,13 @@ func _planta(c: Vector2, eu: Vector2) -> void:
 		y += 34
 
 
-## A hora: um arco à volta do mapa, com o sol ou a lua a andar na ponta.
+## A hora do mundo: o sol ou a lua a dar a volta ao mapa. Não enche nem esvazia nada, porque nada está à espera.
 func _hora(c: Vector2) -> void:
 	if GameState.is_training_area:
 		return
 	var cor: Color = HORA.get(jogo.partida.fase, OSSO)
-	var a := -PI * 0.5 + TAU * clampf(jogo.vigilia.andamento(), 0.0, 1.0)
-	draw_arc(c, RAIO + 6, a, PI * 1.5, 64, Color(OSSO, 0.20), 1.6, true)
-	draw_arc(c, RAIO + 6, -PI * 0.5, a, 64, cor, 3.0, true)
-	var q := c + Vector2.from_angle(a) * (RAIO + 6)
+	draw_arc(c, RAIO + 6, 0.0, TAU, 72, Color(OSSO, 0.22), 1.6, true)
+	var q := c + Vector2.from_angle(-PI * 0.5 + TAU * jogo.jornada.hora()) * (RAIO + 6)
 	disco(q, 11, TINTA)
 	icone(jogo.partida.fase if IconesTinta.ONDE.has(jogo.partida.fase) else "dia", q, 9.5, cor)
 

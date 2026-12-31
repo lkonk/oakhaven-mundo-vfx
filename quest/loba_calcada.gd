@@ -168,7 +168,7 @@ func _anima(delta: float) -> void:
 
 
 func usaveis(prova: Callable) -> void:
-	if passo() == 1 and conf >= 1.0 and jogo.partida.fase != "noite":
+	if passo() == 1 and conf >= 1.0:
 		prova.call(cama(), "Abrir o ferro", _coleira, 3.6)
 
 

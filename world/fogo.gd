@@ -1,6 +1,6 @@
 class_name FogoCalcada
 extends Node3D
-## Um lume: fogo da calçada, fogueira de vigia ou tocha. Só imagem e estado; as regras estão no jogo.
+## Um lume: marco da calçada, fogueira de vigia ou tocha. Só imagem e estado; as regras estão no jogo.
 
 signal mudou(aceso: bool)
 
@@ -10,8 +10,6 @@ enum Tipo { FOGO, FOGUEIRA, TOCHA }
 var tipo := Tipo.TOCHA
 var aceso := false
 var id := ""
-## Resistência ao sopro do Sineiro, 0 a 1.
-var folga := 1.0
 
 var _b: Node3D
 var _luz: OmniLight3D
@@ -69,7 +67,6 @@ static func cria(pai: Node3D, qual: Tipo, onde: Vector3, ja := true) -> FogoCalc
 
 
 func acende(sim: bool) -> void:
-	folga = 1.0
 	if sim == aceso:
 		return
 	aceso = sim

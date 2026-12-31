@@ -11,7 +11,7 @@ O jogo é este repositório (`lkonk/oakhaven-mundo-vfx`). Só Godot 4 (GDScript 
 - `autoload/`, por esta ordem: `GameState` (fase, `is_training_area`), `SaveManager`, `InputRouter`, `AudioBusManager`, `PoolManager`. Um autoload não pode ter `class_name` com o seu nome nem depender de imagens por importar.
 - `core/partida.gd`: estado e regras de números, sem nós. Campo novo entra em `CAMPOS`, com valor por omissão, para as partidas antigas abrirem.
 - `core/dados_calcada.gd`, `data/*.tres` e `combat/PowersRegistry.gd`: todos os números e textos. Nenhum número solto no combate.
-- `core/vigilia_calcada.gd`: dia, tarde, noite, manhã. `entities/enemies/mestre_calcada.gd`: quem ataca e quando.
+- `core/WorldModeConfig.gd`: o modo (mundo aberto, sem cerco) e o que já não vale. `core/jornada_calcada.gd`: hora do mundo, descanso, marcos, Ausenda. `entities/enemies/mestre_calcada.gd`: quem ataca e quando.
 - `core/jogo_calcada.gd`: liga as partes. O resto fala por sinais ou por métodos públicos.
 - `world/`: terreno e lugares. Não sabe nada de combate.
 
@@ -25,4 +25,4 @@ O jogo é este repositório (`lkonk/oakhaven-mundo-vfx`). Só Godot 4 (GDScript 
 - Uma chamada `call()` estática na própria classe e inferência `:=` sem tipo dão erro: escrever o tipo. `Basis.scaled_local` não existe no 4.3.
 
 ## Antes de entregar
-`ferramentas/testes/prova.gd` (fundacao, sela, nucleo, orcamento, poderes, noites, semana, estradas, chefes, toque, trambolhoes) e `valida.gd`, no 4.3 e no 4.7. Abrir também uma cópia limpa do repositório.
+`ferramentas/testes/prova.gd` (fundacao, sela, nucleo, orcamento, poderes, jornada, estradas, chefes, toque, trambolhoes) e `valida.gd`, no 4.3 e no 4.7. Abrir também uma cópia limpa do repositório.

@@ -7,17 +7,18 @@ signal mudou(o_que: String)
 signal aprendeu(i: int)
 signal subiu_nivel(n: int)
 
-const VERSAO := 1
+## 2: mundo aberto. A versão 1 era a do cerco; WorldModeConfig.migra_partida traz essas partidas para aqui.
+const VERSAO := 2
 ## Campos guardados. Um campo novo com valor por omissão não estraga partidas antigas.
-const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "itens", "item", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos", "caidos", "salvos", "pao", "ervas", "livre", "mont", "bolsa", "eq", "outra", "lumes", "talentos", "licoes", "runas", "cron", "contas", "encomendas", "fundos", "bocas", "lia", "seq", "venda"]
+const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "itens", "item", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos", "caidos", "salvos", "pao", "ervas", "mont", "bolsa", "eq", "outra", "lumes", "talentos", "licoes", "runas", "cron", "contas", "encomendas", "fundos", "bocas", "lia", "seq", "venda", "ciclo", "marcos", "chegados", "perdidas", "finais"]
 
 var heroi := "brites"
 var dificuldade := 1
 var dia := 1
 var fase := "dia"
 var relogio := 0.0
+## Quem vive na Portagem. Cresce com quem se salva; nunca é um prazo.
 var gente := DadosCalcada.GENTE_INICIO
-var portao := 300.0
 ## A montaria: quem é (cavalo ou loba) e o fato que traz.
 var mont := {"quem": "cavalo", "fato": 0, "loba": false, "bardas": [], "toca": 0}
 var moedas := 15
@@ -46,7 +47,7 @@ var colhidos: Array = []
 var caravana := {} # {i, feita}
 var recado := {} # {i, n, feito}
 var feitos := 0
-var limpos := {} # lugar -> dia em que foi limpo
+var limpos := {} # lugar -> descanso (ciclo) em que foi limpo
 var onde := "portagem"
 var abatidos := 0
 var acabou := false
@@ -60,8 +61,12 @@ var caidos: Array = []
 var salvos: Array = [] # lugares de onde já se trouxe a gente presa
 var pao := 1
 var ervas := 1
-## Depois da sétima noite o mundo continua aberto.
-var livre := false
+## Quantas vezes se descansou: a cada descanso o mundo volta a encher-se.
+var ciclo := 1
+var marcos: Array = [] # fogos da calçada acesos: ficam acesos
+var chegados := 0 # grupos de viajantes que já bateram à porta
+var perdidas := {} # {x, z, n}: as moedas que ficaram onde se caiu
+var finais: Array = [] # os fins que esta campanha já viu
 ## Peças: as guardadas, as vestidas (por casa) e se a que está na mão é a segunda arma.
 var bolsa: Array = []
 var eq := {}
@@ -104,12 +109,13 @@ func tem(amuleto: String) -> bool:
 	return amuleto in postos
 
 
-func portao_max() -> float:
-	return 300.0 + 120.0 * obra("grade")
-
-
 func nivel() -> int:
 	return DadosCalcada.nivel(xp)
+
+
+## Já não se guarda nada aqui: o bando deste lugar caiu desde o último descanso.
+func calado(lugar: String) -> bool:
+	return int(limpos.get(lugar, 0)) == ciclo
 
 
 ## Um atributo passado a número pela conta dele.
@@ -432,6 +438,8 @@ func para_dicionario() -> Dictionary:
 static func de_dicionario(d: Dictionary) -> Partida:
 	if int(d.get("versao", 0)) < 1 or int(d.get("versao", 0)) > VERSAO or not DadosCalcada.HEROIS.has(d.get("heroi", "")):
 		return null
+	if int(d.versao) < 2:
+		d = WorldModeConfig.migra_partida(d)
 	var p := Partida.new()
 	for c in CAMPOS:
 		if d.has(c):

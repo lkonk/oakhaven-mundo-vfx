@@ -1,5 +1,6 @@
 extends Node
-## Estado da campanha: dia, fase, relógio e o trinco da área de ensaio. Não conhece cenas nem ecrãs.
+## Estado da campanha: a hora do mundo e o trinco da área de ensaio. Não conhece cenas nem ecrãs.
+## Dia, tarde e noite são só ambiente: nada acaba quando mudam. O modo do jogo está em WorldModeConfig.
 ## Ordem dos singletons: GameState, SaveManager, InputRouter, AudioBusManager, PoolManager.
 
 signal phase_changed(fase: String)
@@ -9,7 +10,6 @@ signal training_changed(ligado: bool)
 const DIA := "dia"
 const TARDE := "tarde"
 const NOITE := "noite"
-const MANHA := "manha"
 
 var partida := Partida.new()
 ## Enquanto for verdade nada se escreve no disco: o SaveManager recusa.
@@ -72,6 +72,7 @@ func muda_fase(fase: String) -> void:
 	phase_changed.emit(fase)
 
 
+## Nasce outro dia. Conta-se para a loja e para o tempo, nunca para um prazo.
 func proximo_dia() -> void:
 	partida.dia += 1
 	day_changed.emit(partida.dia)

@@ -1,13 +1,10 @@
 class_name MundoCalcada
 extends Node3D
-## O mundo de 6 x 6 km com o que nele se usa: fogos, fogueiras, arcas, folhas, portão e chuva.
+## O mundo de 6 x 6 km com o que nele se usa: marcos, fogueiras, arcas, folhas e chuva.
 ## O que só se vê (chão, construções, flora, céu) está em CenarioAventura. Não conhece regras do jogo.
 
 signal andou(quanto: float)
 
-## Vão da grade: onde assenta e quanto sobe para se passar por baixo.
-const GRADE := Vector3(0, 0, -0.55)
-const GRADE_SOBE := 3.55
 ## Mais longe do que isto as peças soltas nem se desenham.
 const PERTO := 150.0
 
@@ -19,7 +16,6 @@ var fogos: Array[FogoCalcada] = []
 var fogueiras := {} # id do lugar -> FogoCalcada
 var arcas: Array[ArcaCalcada] = []
 var folhas: Array[Node3D] = []
-var portao: Node3D
 var a_cavalo := false
 var chuva := 0.0
 
@@ -38,7 +34,6 @@ func ergue(onde: Vector3) -> void:
 	andou.emit(0.2)
 	await get_tree().process_frame
 	_objetos()
-	_grade()
 	_clima = RegiaoCinema.new()
 	add_child(_clima)
 	andou.emit(0.3)
@@ -165,38 +160,6 @@ func _arca(id: String, a: Array, meio: Vector2) -> void:
 	n.rotation.y = atan2(n.position.x - meio.x, n.position.z - meio.y)
 	arcas.append(n)
 	_soltos.append(n)
-
-
-## Grade do portão do mar: desce à noite e leva pancada no lugar da cidade.
-func _grade() -> void:
-	portao = StaticBody3D.new()
-	(portao as StaticBody3D).collision_layer = 1
-	var m := MeshInstance3D.new()
-	m.mesh = load("res://world/obras/grade.res")
-	m.material_override = cenario.mats.obra
-	portao.add_child(m)
-	var c := CollisionShape3D.new()
-	var b := BoxShape3D.new()
-	b.size = Vector3(5.0, 3.6, 0.4)
-	c.shape = b
-	c.position.y = 1.8
-	portao.add_child(c)
-	add_child(portao)
-	grade(false, 0.0)
-
-
-func grade(desce: bool, segundos := 1.6) -> void:
-	var y := GRADE.y if desce else GRADE.y + GRADE_SOBE
-	portao.position = Vector3(GRADE.x, portao.position.y, GRADE.z)
-	portao.visible = true
-	if segundos <= 0.0:
-		portao.position.y = y
-		portao.visible = desce
-		return
-	var t := create_tween()
-	t.tween_property(portao, "position:y", y, segundos).set_trans(Tween.TRANS_BOUNCE if desce else Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	if not desce: # em cima fica dentro da parede
-		t.tween_callback(portao.hide)
 
 
 ## Chuva presa à câmara mas solta no mundo: os pingos não andam com quem joga.

@@ -71,7 +71,7 @@ func _pergunta(k: String) -> void:
 	var f: Dictionary = RegrasCalcada.t("fundos")[k]
 	var painel := jogo.painel
 	jogo.heroi.mover = Vector2.ZERO
-	painel._abre({"tipo": "folha", "titulo": f.nome, "sub": f.sub, "texto": "%s\n\nGuarda-a %s. O dia espera por ti cá em cima." % [DICA[f.enigma], f.guarda.nome], "itens": [painel.item("Descer", "Gente do nível %d. O cavalo fica." % (int(DUREZA[k]) * 2), entra.bind(k), false, false, {"icone": "gruta"}), painel.item("Ainda não", "", painel._retoma, false, false, {"icone": "sair"})], "volta": painel._retoma})
+	painel._abre({"tipo": "folha", "titulo": f.nome, "sub": f.sub, "texto": "%s\n\nGuarda-a %s. Lá em baixo não há sol nem lua." % [DICA[f.enigma], f.guarda.nome], "itens": [painel.item("Descer", "Gente do nível %d. O cavalo fica." % (int(DUREZA[k]) * 2), entra.bind(k), false, false, {"icone": "gruta"}), painel.item("Ainda não", "", painel._retoma, false, false, {"icone": "sair"})], "volta": painel._retoma})
 
 
 func entra(k: String) -> void:
@@ -119,14 +119,14 @@ func larga() -> void:
 	jogo.mestre.recolhe_tudo()
 	jogo.mundo.sobe()
 	jogo.montaria.visible = true
-	AudioBusManager.musica("dia" if p().fase != "tarde" else "tarde")
+	AudioBusManager.musica(p().fase)
 
 
 # ---------- O que se pode tocar ----------
 
 func usaveis(prova: Callable) -> void:
 	if fundo == null:
-		if p().fase == "noite" or GameState.is_training_area:
+		if GameState.is_training_area:
 			return
 		for k: String in _bocas:
 			var o := onde(k)
@@ -484,7 +484,7 @@ func _quadro_guarda(delta: float) -> void:
 		_caiu = true
 		fundo.abre_portao(1)
 		jogo.mestre.chefe_mudou.emit(null)
-		AudioBusManager.musica("dia")
+		AudioBusManager.musica(p().fase)
 		jogo.hud.nota("A fonte está livre", "gruta")
 		return
 	_guarda.furia = true

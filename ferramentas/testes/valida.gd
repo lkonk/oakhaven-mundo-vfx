@@ -15,7 +15,7 @@ func _corre() -> void:
 	await process_frame
 	# um script passado por -s compila antes dos autoloads: aqui nada se chama pelo nome da classe
 	var provador: GDScript = load("res://core/SceneValidator.gd")
-	var j: Node = load("res://principal.tscn").instantiate()
+	var j: Node = load("res://world/scenes/OpenWorldEntry.tscn").instantiate()
 	root.add_child(j)
 	while not j.pronto:
 		await process_frame

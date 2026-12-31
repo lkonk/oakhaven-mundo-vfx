@@ -1,6 +1,6 @@
 class_name PainelCalcada
 extends PainelBolsa
-## Tudo o que se lê com o jogo parado: início, escolha, conversa, livro da manhã, mapa, pausa e fim.
+## Tudo o que se lê com o jogo parado: início, escolha, conversa, obras, mapa, pausa e fim.
 ## Aqui só está o conteúdo de cada página; o desenho e a entrada estão em PaginasTinta.
 
 const POSES := {"brites": "bracos_cruzados", "fernao": "parado", "mecia": "guarda", "gaspar": "parado"}
@@ -8,7 +8,6 @@ const ICONE_HEROI := {"brites": "alabarda", "fernao": "pesado", "mecia": "lanca"
 const SEPIA := Color(0.17, 0.10, 0.06)
 
 var com: MoradorCalcada
-var _obras: Array = []
 var _lugar := ""
 
 
@@ -48,16 +47,16 @@ func inicio() -> void:
 	_filma(Vector3(3.4, 2.0, 40), Vector3(-7, 9.0, -6) if not de_pe() else Vector3(-0.5, 7, -4), 52.0 if not de_pe() else 62.0)
 	var l := []
 	var p := SaveManager.le()
-	if p and not p.acabou:
-		l.append(item("Continuar", "%s, dia %d, %d pessoas" % [DadosCalcada.HEROIS[p.heroi].nome, p.dia, p.gente], jogo.comeca.bind(p), false, false, {"icone": "fogo"}))
-	l.append(item("Nova vigília", "Sete dias e sete noites.", _nova if not (p and not p.acabou) else _confirma_nova, false, false, {"icone": "portao"}))
+	if p:
+		l.append(item("Continuar", "%s, nível %d. %s" % [DadosCalcada.HEROIS[p.heroi].nome, p.nivel(), jogo._lugar(p.onde).get("nome", "Portagem")], jogo.comeca.bind(p), false, false, {"icone": "fogo"}))
+	l.append(item("Nova jornada", "Um mundo inteiro, sem pressa.", _nova if not p else _confirma_nova, false, false, {"icone": "mapa"}))
 	l.append(item("Ensaio", "Poderes, armas e chefes. Não toca na partida.", _heroi.bind(true), false, false, {"icone": "golpe"}))
 	l.append(item("Opções", "Imagem, som e controle.", _opcoes.bind(inicio), false, false, {"icone": "controle"}))
-	_abre({"tipo": "lado", "titulo": "A Calçada\ndos Afogados", "sub": "Enquanto houver lume, há cidade.", "itens": l, "grande": true}, "")
+	_abre({"tipo": "lado", "titulo": "A Calçada\ndos Afogados", "sub": "Enquanto houver lume, há caminho.", "itens": l, "grande": true}, "")
 
 
 func _confirma_nova() -> void:
-	_abre({"tipo": "folha", "titulo": "Começar de novo?", "texto": "A vigília guardada será substituída assim que a nova começar.", "itens": [item("Voltar", "", inicio), item("Começar de novo", "", _nova)], "volta": inicio})
+	_abre({"tipo": "folha", "titulo": "Começar de novo?", "texto": "A jornada guardada será substituída assim que a nova começar.", "itens": [item("Voltar", "", inicio), item("Começar de novo", "", _nova)], "volta": inicio})
 
 
 func _nova() -> void:
@@ -100,7 +99,7 @@ func _comeca(id: String, dif: int) -> void:
 	var p := Partida.new()
 	p.heroi = id
 	p.dificuldade = dif
-	_abre({"tipo": "folha", "titulo": "A Portagem", "texto": "Há sete noites por ano em que o mar sobe a calçada e traz os seus mortos pela mão.\n\nCinco fogos seguram-nos à distância. O último sentinela apagou-se com eles, há três dias.\n\nTens vinte pessoas atrás do portão. De dia, procura turfa, ferro e gente. Ao entardecer, acende os fogos. De noite, não durmas.\n\nChega à última manhã com %d." % DadosCalcada.GENTE_VITORIA, "itens": [item("Começar", "", _vai.bind(p), true, false, {"icone": "fogo"})]})
+	_abre({"tipo": "folha", "titulo": "A Portagem", "texto": "O mar levou uma menina chamada Lia, e a mãe dela canta desde então. A Sé perdeu os três badalos. Os mortos esqueceram-se de que morreram.\n\nA Portagem é hoje uma ruína de portas abertas, com vinte pessoas à volta de um lume. Tu és quem sai.\n\nVai para onde quiseres. Cada fogueira que acenderes é um regresso. Quando a calçada estiver acesa e um badalo tocar no fim dela, Ausenda responde.", "itens": [item("Começar", "", _vai.bind(p), true, false, {"icone": "fogo"})]})
 
 
 func _vai(p: Partida) -> void:
@@ -134,7 +133,7 @@ func conversa(m: MoradorCalcada) -> void:
 	com = m
 	m.fala(true)
 	jogo.heroi.mover = Vector2.ZERO
-	_fala(m, (jogo.partida.dia - 1) % m.ficha.falas.size())
+	_fala(m, jogo.partida.ciclo % m.ficha.falas.size())
 
 
 func _fala(m: MoradorCalcada, i: int) -> void:
@@ -154,11 +153,9 @@ func _fala(m: MoradorCalcada, i: int) -> void:
 			l.append(item("Comprar 2 turfas", "12 moedas (tens %d)" % p.moedas, _compra.bind(m, 12, "turfa", 2), false, p.moedas < 12, {"icone": "turfa"}))
 			l.append(item("Encher o frasco", "8 moedas", _compra.bind(m, 8, "frasco", 1), false, p.moedas < 8 or jogo.heroi.frascos >= p.frascos_max(), {"icone": "frasco"}))
 			l.append(item("Vender 1 ferro", "9 moedas (tens %d)" % p.ferro, _compra.bind(m, -9, "ferro", -1), false, p.ferro < 1, {"icone": "ferro"}))
-		"portao":
-			var falta := p.portao_max() - p.portao
-			l.append(item("Remendar o portão", "2 ferro. Aguenta %d de %d." % [int(p.portao), int(p.portao_max())], _remenda.bind(m), false, p.ferro < 2 or falta < 1.0, {"icone": "portao"}))
-			if p.fase == "dia" and not GameState.is_training_area:
-				l.append(item("Esperar pelo entardecer", "Passa o resto do dia.", _espera, false, false, {"icone": "tarde"}))
+		"obras":
+			for o in DadosCalcada.OBRAS:
+				l.append(_linha_obra(o, _ergue.bind(m, o)))
 		"recado":
 			if p.recado.get("feito", false) and not p.recado.get("pago", false):
 				l.append(item("Entregar o recado", "", _paga.bind(m), true, false, {"icone": "moedas"}))
@@ -211,16 +208,27 @@ func _compra(m: MoradorCalcada, custo: int, qual: String, n: int) -> void:
 	_fala(m, 1)
 
 
-func _remenda(m: MoradorCalcada) -> void:
-	jogo.partida.ganha("ferro", -2)
-	jogo.partida.portao = minf(jogo.partida.portao + 90.0, jogo.partida.portao_max())
-	_responde(m, "Fica torta, mas fica. Aguenta %d." % int(jogo.partida.portao), "metal")
+## Uma obra da Portagem: o que dá, o que custa e, se não se pode, o que falta.
+func _linha_obra(o: Dictionary, faz: Callable) -> Dictionary:
+	var p := jogo.partida
+	var n := p.obra(o.id)
+	if n >= int(o.max):
+		return item(o.nome, o.frase, Callable(), true, true, {"icone": o.icone, "valor": "feita"})
+	var pode: bool = p.ferro >= int(o.ferro[n]) and p.moedas >= int(o.moedas[n]) and p.gente >= int(o.gente[n])
+	var custa := "%d ferro e %d moedas." % [int(o.ferro[n]), int(o.moedas[n])]
+	if p.gente < int(o.gente[n]):
+		custa = "Pede %d pessoas na Portagem (há %d)." % [int(o.gente[n]), p.gente]
+	return item(o.nome, "%s %s" % [o.frase, custa], faz, false, not pode or not faz.is_valid(), {"icone": o.icone, "valor": "%d de %d" % [n, int(o.max)]})
 
 
-func _espera() -> void:
-	fecha()
-	await jogo.muda_para(Vector3(0, 0, 9), PI)
-	jogo.vigilia.entardece()
+func _ergue(m: MoradorCalcada, o: Dictionary) -> void:
+	var p := jogo.partida
+	var n := p.obra(o.id)
+	p.ganha("ferro", -int(o.ferro[n]))
+	p.ganha("moedas", -int(o.moedas[n]))
+	p.obras[o.id] = n + 1
+	jogo.heroi.cura_tudo()
+	_responde(m, "Está de pé. %s" % o.frase, "metal")
 
 
 func _aceita_recado(m: MoradorCalcada) -> void:
@@ -236,7 +244,7 @@ func _paga(m: MoradorCalcada) -> void:
 	jogo.partida.feitos += 1
 	jogo.partida.ganha("moedas", int(r.moedas))
 	jogo.partida.ganha("xp", int(r.xp))
-	_responde(m, "Fizeste mesmo. Toma, é o combinado. Amanhã há mais.")
+	_responde(m, "Fizeste mesmo. Toma, é o combinado. Descansa, e volta: há sempre mais.")
 
 
 func _bencao(m: MoradorCalcada) -> void:
@@ -244,6 +252,7 @@ func _bencao(m: MoradorCalcada) -> void:
 	_responde(m, "Que o lume te reconheça.", "cura")
 
 
+## Os viajantes debaixo do arco.
 func caravana(m: MoradorCalcada) -> void:
 	com = m
 	m.fala(true)
@@ -252,7 +261,7 @@ func caravana(m: MoradorCalcada) -> void:
 	_abre({"tipo": "fala", "titulo": c.nome, "texto": c.fala, "volta": _retoma, "itens": [item("Olhar com atenção", "Há sempre um pormenor.", repara, false, false, {"icone": "olho"})] + _resposta(c)}, "")
 
 
-## O pormenor que trai (ou salva) quem bate à porta. Também se chega aqui pela chamada do HUD.
+## O pormenor que trai (ou salva) quem chega. Também se chega aqui pela chamada do HUD.
 func repara() -> void:
 	var c := DadosCalcada.CARAVANAS[int(jogo.partida.caravana.i)]
 	if not com and not jogo.viajantes().is_empty():
@@ -262,17 +271,21 @@ func repara() -> void:
 
 
 func _resposta(c: Dictionary) -> Array:
-	return [item("Abrir o portão", "+%d pessoas" % int(c.gente), decide.bind(true), false, false, {"icone": "abrir"}), item("Recusar", "Ficam do lado do mar.", decide.bind(false), false, false, {"icone": "recusar"})]
+	return [item("Deixar entrar", "Há lugar ao lume.", decide.bind(true), false, false, {"icone": "abrir"}), item("Mandar seguir", "O caminho é deles.", decide.bind(false), false, false, {"icone": "recusar"})]
 
 
 func decide(sim: bool) -> void:
 	com = null
 	_pag = {}
 	queue_redraw()
+	var c := DadosCalcada.CARAVANAS[int(jogo.partida.caravana.i)]
 	jogo.resolve_caravana(sim)
 	jogo.a_correr = true
-	AudioBusManager.diz("portao" if sim else "folha")
-	jogo.hud.titulo("Entraram" if sim else "Ficaram de fora", "De manhã saberás se fizeste bem.")
+	AudioBusManager.diz("cura" if sim and not c.falso else "folha")
+	if c.falso:
+		jogo.hud.titulo("Não eram gente" if sim else "Desceram à água", "A cara cai-lhes no lajedo." if sim else "Sem molhar a roupa. Fizeste bem.")
+	else:
+		jogo.hud.titulo("Entraram" if sim else "Seguiram caminho", "Mais um lugar à volta do lume." if sim else "O nevoeiro fechou-se atrás deles.")
 
 
 # ---------- Folhas ----------
@@ -291,41 +304,22 @@ func _livro_afogado(volta: Callable) -> void:
 	_abre({"tipo": "folha", "titulo": "Livro Afogado", "texto": t if t != "" else "Ainda não encontraste nenhuma folha. Estão em estantes, junto aos lugares do mapa.", "itens": [item("Fechar", "", volta)], "volta": volta})
 
 
-func livro(linhas: Array) -> void:
-	_obras = jogo.vigilia.obras_a_escolher()
-	var l := []
-	for o: Dictionary in _obras:
-		l.append(item(o.nome, o.frase, _escolhe_obra.bind(o.id), false, false, {"icone": o.icone}))
-	if l.is_empty():
-		l.append(item("Seguir", "", _escolhe_obra.bind(""), false, false, {"icone": "dia"}))
-	_abre({"tipo": "folha", "titulo": "Livro da manhã", "sub": "Noite %d de %d. %d pessoas." % [jogo.partida.dia, DadosCalcada.DIAS, jogo.partida.gente], "texto": "\n".join(linhas) + ("\n\nA cidade tem braços para uma obra:" if not _obras.is_empty() else ""), "itens": l, "capitular": false})
-
-
-func _escolhe_obra(id: String) -> void:
-	fecha()
-	jogo.vigilia.novo_dia(id)
-	jogo.a_correr = true
-
-
 func final(qual: String) -> void:
 	var f: Array = DadosCalcada.FINAIS[qual]
 	var t: String = f[1] % jogo.partida.gente if "%d" in f[1] else f[1]
-	t += "\n\nDia %d. %d afogados calados. %d de 3 badalos. %d de %d folhas." % [jogo.partida.dia, jogo.partida.abatidos, jogo.partida.badalos.size(), jogo.partida.folhas.size(), LugaresCalcada.FOLHAS.size()]
+	t += "\n\n%d inimigos calados. %d de 3 badalos. %d de %d folhas. %d lugares andados." % [jogo.partida.abatidos, jogo.partida.badalos.size(), jogo.partida.folhas.size(), LugaresCalcada.FOLHAS.size(), jogo.partida.vistos.size()]
 	await get_tree().create_timer(1.6, true, false, true).timeout
-	_abre({"tipo": "folha", "titulo": f[0], "texto": t, "itens": ([] if qual == "caiu" else [item("Continuar a vigília", "As histórias, os colégios e as masmorras continuam à espera.", _segue_livre, false, false, {"icone": "fogo"})]) + [item("Voltar ao início", "", _ao_inicio)]}, "sino")
+	_abre({"tipo": "folha", "titulo": f[0], "texto": t, "itens": [item("Seguir caminho", "O mundo continua à espera.", _segue_caminho, false, false, {"icone": "fogo"}), item("Voltar ao início", "", _ao_inicio)], "volta": _segue_caminho}, "sino")
 
 
-## Depois da sétima noite joga-se sem contar os dias.
-func _segue_livre() -> void:
-	jogo.partida.livre = true
-	jogo.partida.acabou = false
-	fecha()
-	jogo.vigilia.novo_dia("")
-	jogo.a_correr = true
+## Depois de um fim, joga-se do mesmo lugar.
+func _segue_caminho() -> void:
+	_retoma()
+	AudioBusManager.musica(jogo.partida.fase)
 
 
 func _ao_inicio() -> void:
-	if not GameState.is_training_area and not jogo.partida.acabou:
+	if not GameState.is_training_area:
 		SaveManager.grava()
 	jogo.mestre.recolhe_tudo()
 	GameState.larga()
@@ -337,7 +331,18 @@ func _ao_inicio() -> void:
 # ---------- Fogueira e mapa ----------
 
 func fogueira(id: String) -> void:
-	_abre({"tipo": "fala", "titulo": "Fogueira de vigia", "texto": "Vida, frasco e aprumo cheios. A partida ficou guardada.", "itens": [item("Viajar", "Para outra fogueira acesa", mapa.bind(id), false, false, {"icone": "mapa"}), item("Gastar pontos", "%d por gastar" % jogo.partida.pontos, aba("Herói"), false, false, {"icone": "xp"}), item("Levantar", "", _retoma, false, false, {"icone": "sair"})], "volta": _retoma}, "")
+	_abre({"tipo": "fala", "titulo": "Fogueira", "texto": "Vida, frasco e aprumo cheios. Lá fora, quem guardava os lugares voltou a eles.", "itens": [item("Viajar", "Para outra fogueira acesa", mapa.bind(id), false, false, {"icone": "mapa"}), item("Deixar passar o tempo", "Até outra hora do dia", _espera.bind(id), false, false, {"icone": "tempo"}), item("Gastar pontos", "%d por gastar" % jogo.partida.pontos, aba("Herói"), false, false, {"icone": "xp"}), item("Levantar", "", _retoma, false, false, {"icone": "sair"})], "volta": _retoma}, "")
+
+
+func _espera(id: String) -> void:
+	var l := []
+	for h: Array in [["dia", "Ao amanhecer"], ["tarde", "Ao entardecer"], ["noite", "À noite"]]:
+		if h[0] != jogo.partida.fase:
+			l.append(item(h[1], "", func() -> void:
+				fecha()
+				jogo.jornada.espera_por(h[0]), false, false, {"icone": h[0]}))
+	l.append(item("Voltar", "", fogueira.bind(id), false, false, {"icone": "sair"}))
+	_abre({"tipo": "fala", "titulo": "Ficar ao lume", "texto": "De noite há mais gente fora de casa, e deixam mais.", "itens": l, "volta": fogueira.bind(id)}, "")
 
 
 func mapa(_de := "") -> void:
@@ -462,7 +467,7 @@ func _marca_lugar(l: Dictionary, c: Vector2) -> void:
 	if l.has("fogueira") and l.id in p.fogueiras:
 		icone("fogo", c + Vector2(24, -10), 11, Color(0.78, 0.22, 0.04))
 	if visto:
-		var y := 38.0 if l.id != "portagem" else -44.0 # a sul da Portagem fica o portão
+		var y := 38.0 if l.id != "portagem" else -44.0 # a sul da Portagem fica a calçada
 		var w := TITULO.get_string_size(l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		var q := Rect2(c + Vector2(-w * 0.5 - 4, y - 20), Vector2(w + 8, 26))
 		if l.id != _lugar and _nomes_no_mapa.any(func(o: Rect2) -> bool: return o.intersects(q)):
@@ -500,13 +505,11 @@ func _conta_lugar(q: Rect2) -> void:
 		if not arcas.is_empty():
 			linhas.append(["arca", "Arcas abertas: %d de %d" % [arcas.filter(func(a: ArcaCalcada) -> bool: return a.aberta).size(), arcas.size()], false])
 	if _lugar == "portagem" and jogo.espera_gente():
-		linhas.append(["gente", "Há gente ao portão do mar", true])
+		linhas.append(["gente", "Há viajantes à porta", true])
 	if l.has("fogueira"):
 		var acesa: bool = _lugar in p.fogueiras
 		if not acesa:
 			linhas.append(["fogo", "Fogueira por acender", false])
-		elif p.fase == "noite":
-			linhas.append(["noite", "De noite não se viaja", false])
 	for i in linhas:
 		icone(i[0], Vector2(x + 14, y + 14), 13, Color(BRASA if i[2] else OSSO, 0.95))
 		escreve(TEXTO, i[1], Vector2(x + 38, y + 21), cabe(TEXTO, i[1], 22, q.size.x - 40), Color(OSSO, 0.92), 0, false)
@@ -539,7 +542,7 @@ func _conta_mundo(q: Rect2) -> void:
 
 
 func _pode_viajar() -> bool:
-	return _lugar in jogo.partida.fogueiras and jogo.partida.fase != "noite"
+	return _lugar in jogo.partida.fogueiras and jogo.jornada.ausenda == null
 
 
 func _aceita_no_mapa() -> void:
@@ -629,12 +632,12 @@ func _pausa_em(a: int) -> void:
 			if ABAS[_aba] == "Árvore":
 				_escolha = _primeiro_livre()
 			return
-		"Cidade":
-			sub = "%d pessoas. São precisas %d na última manhã." % [p.gente, DadosCalcada.GENTE_VITORIA]
-			t = "Portão: %d de %d.   Badalos: %d de 3.\nTurfa %d, ferro %d, moedas %d." % [int(p.portao), int(p.portao_max()), p.badalos.size(), p.turfa, p.ferro, p.moedas]
-			for o in DadosCalcada.OBRAS: # as que faltam também: é o que se pode vir a ter
-				l.append(item(o.nome, o.frase, Callable(), p.obra(o.id) > 0, p.obra(o.id) == 0, {"icone": o.icone, "valor": "%d de %d" % [p.obra(o.id), int(o.max)]}))
-			l.append(item("Livro Afogado", "%d de %d folhas" % [p.folhas.size(), LugaresCalcada.FOLHAS.size()], _livro_afogado.bind(aba("Cidade")), false, false, {"icone": "folha"}))
+		"Jornada":
+			sub = _proximo_passo()
+			t = "Marcos da calçada: %d de %d.   Badalos da Sé: %d de %d.\nPortagem: %d pessoas. Turfa %d, ferro %d, moedas %d." % [p.marcos.size(), WorldModeConfig.MARCOS, p.badalos.size(), WorldModeConfig.BADALOS, p.gente, p.turfa, p.ferro, p.moedas]
+			for o in DadosCalcada.OBRAS: # erguem-se a falar com o Rui
+				l.append(_linha_obra(o, Callable()))
+			l.append(item("Livro Afogado", "%d de %d folhas" % [p.folhas.size(), LugaresCalcada.FOLHAS.size()], _livro_afogado.bind(aba("Jornada")), false, false, {"icone": "folha"}))
 		"Opções":
 			_opcoes(_retoma)
 			_pag.abas = true
@@ -643,11 +646,25 @@ func _pausa_em(a: int) -> void:
 				_pag.itens.push_front(item("Mudar a hora", "Só no ensaio", _muda_hora, false, false, {"icone": "tempo"}))
 				if GameState.tem_volta():
 					_pag.itens.push_front(item("Voltar à campanha", "Tal como a deixaste", jogo.volta_do_ensaio, false, false, {"icone": "portagem"}))
-			elif p.fase == GameState.DIA:
+			else:
 				_pag.itens.push_front(item("Ir ao ensaio", "Todos os poderes e chefes. A partida espera por ti.", _ensaio.bind(p.heroi), false, false, {"icone": "golpe"}))
 			_pag.itens.append(item("Sair para o início", "A partida fica guardada." if not GameState.is_training_area else "", _ao_inicio, false, false, {"icone": "sair"}))
 			return
 	_abre({"tipo": "folha", "titulo": "", "sub": sub, "texto": t, "itens": l, "volta": _retoma, "abas": true, "uma_coluna": ABAS[_aba] == "Poderes"})
+
+
+## Uma linha com o que a campanha pede agora. Nunca é obrigação: é para onde olhar.
+func _proximo_passo() -> String:
+	var p := jogo.partida
+	if "verdadeiro" in p.finais:
+		return "Ausenda e Lia foram-se. O resto do mundo ainda cá está."
+	if p.marcos.size() < WorldModeConfig.MARCOS:
+		return "Acende os cinco marcos da calçada, a sul da Portagem."
+	if p.badalos.is_empty():
+		return "Os badalos da Sé estão com o abade, o alcaide e a mãe do breu."
+	if p.badalos.size() < WorldModeConfig.BADALOS:
+		return "Ausenda responde no fim da calçada. Com os três badalos, é mais fraca."
+	return "Tens os três badalos. Toca-os no fim da calçada."
 
 
 func _muda_aba(i: int) -> void:
