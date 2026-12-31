@@ -353,7 +353,8 @@ func _quadro_mapa() -> Rect2:
 
 
 ## Quanto se vê do mundo: 1 é a folha toda.
-const PERTO_MAPA := 3.4
+const PERTO_MAPA := 5.0
+var _nomes_no_mapa: Array[Rect2] = [] ## onde já há letras, para não se pisarem
 var _lente := PERTO_MAPA
 var _lente_quer := PERTO_MAPA
 var _centro := Vector2(0.5, 0.2)
@@ -400,6 +401,7 @@ func _desenha_mapa() -> void:
 	var no := func(q: Vector2) -> Vector2: return r.position + (MapaMundo.uv(q) - j.position) / j.size * r.size
 	var chama: Vector2 = Vector2(0, 9) if jogo.espera_gente() else Vector2.INF
 	var dentro := r.grow(-14)
+	_nomes_no_mapa.clear()
 	for l in LugaresCalcada.LISTA:
 		var c: Vector2 = no.call(l.em)
 		if dentro.has_point(c) and l.id != _lugar:
@@ -456,6 +458,12 @@ func _marca_lugar(l: Dictionary, c: Vector2) -> void:
 		icone("fogo", c + Vector2(24, -10), 11, Color(0.78, 0.22, 0.04))
 	if visto:
 		var y := 38.0 if l.id != "portagem" else -44.0 # a sul da Portagem fica o portão
+		var w := TITULO.get_string_size(l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		var q := Rect2(c + Vector2(-w * 0.5 - 4, y - 20), Vector2(w + 8, 26))
+		if l.id != _lugar and _nomes_no_mapa.any(func(o: Rect2) -> bool: return o.intersects(q)):
+			_alvos.append([Rect2(c - Vector2(36, 34), Vector2(72, 76)), _escolhe_lugar.bind(l.id)])
+			return
+		_nomes_no_mapa.append(q)
 		mancha(c + Vector2(0, y - 8), Vector2(TITULO.get_string_size(l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x * 0.62, 18), Color(0.93, 0.85, 0.66, 0.85))
 		escreve(TITULO, l.nome, c + Vector2(0, y), 22, tinta_, 1, false)
 	_alvos.append([Rect2(c - Vector2(36, 34), Vector2(72, 76)), _escolhe_lugar.bind(l.id)])

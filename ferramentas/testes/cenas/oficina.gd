@@ -76,7 +76,7 @@ func _menus(p) -> void:
 	j.painel._grava_runa(m); await r.q(3); _todas("runas"); await r.foto("menu_runa")
 	j.painel._loja_pecas(m); await r.q(3); _todas("loja"); await r.foto("menu_loja")
 	j.painel._encomendas(m); await r.q(3); _todas("encomendas"); await r.foto("menu_encomendas")
-	for id: String in ["penhalta", "lumes", "neve"]: p.vistos.append(id) if "vistos" in p else null
+	for id: String in ["penhalta", "lumes", "neve"]: p.vistos.append(id)
 	j.painel.mapa(); await r.q(6); await r.foto("menu_mapa"); j.painel._afasta_mapa(); await r.q(60); await r.foto("menu_mapa2"); j.painel.fecha()
 func _vai_cidade(id: String, fora := false) -> void:
 	var c: Array = CidadesCalcada.LISTA[id]
@@ -90,11 +90,11 @@ func _cidades(_p) -> void:
 		await r.foto("cidade_" + id)
 		await _vai_cidade(id, true); await r.foto("fora_" + id)
 		var h0: float = j.heroi.global_position.z # entra a pé pelo portão e sai pelo outro
-		for k in 30 * 14:
+		for k in 30 * 13:
 			var h = j.heroi.global_position; var dz: float = h.z - c0(id).y
 			var alvo := Vector3(c0(id).x + (4.2 if absf(dz + 17.0) < 8.0 else 0.0), 0, h.z - 6.0)
 			var w: Vector3 = (alvo - h) * Vector3(1, 0, 1); w = w.normalized().rotated(Vector3.UP, -j.camara.global_rotation.y)
-			j.hud.comandos.vara = Vector2(w.x, w.z); await r.physics_frame; _quieto()
+			j.hud.comandos.vara = Vector2(w.x, w.z) * 1.3; await r.physics_frame; _quieto()
 		j.hud.comandos.vara = Vector2.ZERO
 		print("LOG andou de ", h0 - c0(id).y, " a ", j.heroi.global_position.z - c0(id).y)
 		await _vai_cidade(id)
@@ -115,7 +115,7 @@ func _livre(p) -> void:
 	print("LOG fase ", p.fase, " dia ", p.dia)
 
 func _carta(p) -> void:
-	for l in LugaresCalcada.LISTA.slice(0, 40): p.vistos.append(l.id) if "vistos" in p else null
+	for l in LugaresCalcada.LISTA.slice(0, 40): p.vistos.append(l.id)
 	await _vai_cidade("penhalta"); await r.foto("a"); j.painel.mapa(); await r.q(6); await r.foto("b"); j.painel._afasta_mapa(); await r.q(60); await r.foto("c"); j.painel.fecha()
 	j.painel._retoma(); j.a_correr = true; j.fundos.entra("azul")
 	await r.seg(3.0); await r.foto("d")

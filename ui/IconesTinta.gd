@@ -24,6 +24,17 @@ const ONDE := {
 }
 
 
+## Os lugares do mundo sem desenho próprio levam o do que lá está.
+const LUGAR := {"areal": "brasa", "valas": "morte", "carvao": "fogo", "estalagem": "aldeia", "farol": "torre", "lumes": "cogumelo", "mina": "gruta", "colosso": "costelas",
+	"convento": "abadia", "corvos": "corvo", "gigante": "costelas", "brasal": "brasa", "fornalha": "fogo", "reis": "senhor", "urzes": "aldeia", "castelo": "muro", "covil": "serpe",
+	"legiao": "lancas", "cerco": "lancas", "cabana": "aldeia", "nome": "estrela", "velas": "moinho", "lobos": "dentes", "folhas": "folha", "carvalho": "raiz", "escada": "cruz",
+	"milolhos": "olho", "sorvo": "sorvedouro", "monolito": "fenda", "ossada": "costelas", "deitado": "senhor", "trespassada": "serpe", "montante": "espada", "prometida": "ponte",
+	"guardioes": "defesa", "vertedora": "agua", "santo": "luz", "dragoes": "serpe", "anjo": "asas", "vermelha": "aldeia", "crista": "muro", "barbas": "senhor", "escarpa": "ermida",
+	"bandeiras": "torre", "esporao": "aldeia", "lago": "torre", "pendentes": "torre", "arcosmar": "ponte", "abobada": "ponte", "porta": "portao", "boca": "gruta", "muralhas": "gelo",
+	"agulha": "gelo", "suspensas": "vento", "saloes": "gruta", "poco": "olho", "ninfeu": "vaga", "cais": "nau", "penhalta": "portagem", "rubral": "portagem", "vidral": "portagem",
+	"altalua": "portagem", "carvalhosa": "portagem"}
+
+
 static func casa(nome: String) -> Rect2:
-	var i: int = ONDE.get(nome, 0)
+	var i: int = ONDE.get(nome, ONDE.get(LUGAR.get(nome, ""), 0))
 	return Rect2(i % COLUNAS * CASA, i / COLUNAS * CASA, CASA, CASA)

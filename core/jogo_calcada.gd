@@ -269,7 +269,8 @@ func poe_heroi(onde: Vector3, olha: float) -> void:
 	heroi.aparece(q, olha)
 	heroi.descansa(2.0)
 	montaria.acerta()
-	montaria.perto_de(q, olha)
+	if not FundoCalcada.dentro(q): # nas masmorras o cavalo fica à porta
+		montaria.perto_de(q, olha)
 	camara.salta_para(q, olha)
 
 
