@@ -17,10 +17,15 @@ func corre() -> void:
 		var tudo := await _mede()
 		var c = j.mundo.cenario
 		var t := "LOG %s tudo %dk %d |" % [s, tudo.x, tudo.y]
-		for parte: Array in [["relevo", c.relevo], ["obras", c.obras], ["flora", c.flora], ["relva", c.relva]]:
+		for parte: Array in [["relevo", c.relevo], ["obras", c.obras], ["flora", c.flora], ["relva", c.relva], ["miudo", c.miudo], ["beira", c.beira], ["zona", c.zona], ["heroi", j.heroi]]:
 			(parte[1] as Node3D).visible = false; await r.q(3)
 			var m := await _mede(); (parte[1] as Node3D).visible = true; await r.q(2)
 			t += " %s %dk %d |" % [parte[0], tudo.x - m.x, tudo.y - m.y]
+		for tp in c.relva.tapetes: # a relva, tapete a tapete
+			var ha := 0
+			for n in tp.nos: ha += 1 if n.visible else 0
+			var mm: MultiMesh = tp.nos[0].multimesh
+			t += " [%d-%d m: %d casas de %d]" % [tp.de, tp.ate, ha, mm.instance_count * mm.mesh.surface_get_array_len(0) / 3]
 		var sol: DirectionalLight3D = j.mundo.atmosfera.luz
 		var s0 := sol.shadow_enabled; sol.shadow_enabled = false; await r.q(3)
 		var m := await _mede(); sol.shadow_enabled = s0; await r.q(2)

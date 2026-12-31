@@ -25,7 +25,8 @@
       "masmorras": 10,
       "colegios": 13,
       "historias": 12,
-      "inimigos": 33, "golpes_de_inimigos": 165,
+      "inimigos": 33,
+      "golpes_de_inimigos": 165,
       "perfis_mobile": 5
     }
   },
@@ -69,5 +70,14 @@
     "suspensos": "res://data/suspensos.json",
     "registo": "res://ferramentas/mundo/integridade.txt",
     "problemas": 0
+  },
+  "densidade": {
+    "numeros": "res://data/densidade.json",
+    "beira": "res://world/dados/beira.res",
+    "ferramenta": "res://ferramentas/mundo/beira.gd",
+    "prova": "densidade",
+    "estrada_km": 49.5,
+    "sem_nada_por_perto_km": 2.7,
+    "maior_troco_nu_m": 37
   }
 }

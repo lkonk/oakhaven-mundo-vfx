@@ -1,150 +1,171 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_schlick_ggx;
-// Toda a obra do mundo num só material: pedra, reboco, madeira, telha, ferro, pano, vidro e brasa.
-//   COLOR.rgb  tom (0.5 = a cor da fotografia)      COLOR.a  camada (x16 em 255)
-//   UV         repetições da textura; no vidro, 0 a 1 dentro da janela     UV2.y  sombra das dobras, cozida
-// A pedra não tem repetição crua: manchas largas, escorrências de chuva, humidade que sobe do chão, musgo
-// nas arestas de cima e reboco caído. A janela é funda: vê-se a luz lá dentro a cair com a distância.
-uniform sampler2DArray cor : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2DArray rel : repeat_enable, filter_linear_mipmap;
-uniform sampler2D ruido : repeat_enable, filter_linear_mipmap;
-uniform float molhado : hint_range(0.0, 1.0) = 0.0;
-/** 0 de dia, 1 de noite: quanto se nota o lume dentro das casas. */
-uniform float noite : hint_range(0.0, 1.0) = 0.0;
-uniform vec4 mundo_ceu = vec4(0.2, 0.25, 0.35, 1.0);
+// As construções do mundo: silharia, reboco, telha, tábua, vitral. Tudo em metros, preso ao mundo.
+// Manchas largas por cima da repetição, pedra gasta que luz, pé escuro onde a parede entra na terra,
+// e janelas com sala por trás: de dia vê-se o escuro lá dentro, de noite o lume ao fundo. O alfa da cor diz de que é feita cada face; UV vem em metros.
+// 0 liso 1 silharia 2 taipa 3 telha 4 tábua 5 janela 6 vitral 7 carvão 8 brasa 9 gelo 10 lume 11 metal 12 runa
+// 13 pedra com neve 14 água 15 rocha viva 16 pedra talhada 17 hera 18 reboco 19 calçada
+#include "aventura.gdshaderinc"
 
-const int ENTULHO = 3;
-const int REBOCO = 4;
-const int VIGA = 5;
-const int TELHA = 7;
-const int ARDOSIA = 8;
-const int CASCA = 9;
-const int FERRO = 10;
-const int TECIDO = 11;
-const int VIDRO = 12;
-const int BRASA = 13;
-const int AGUA = 14;
-const float ASPERO[12] = { 0.86, 0.80, 0.86, 0.88, 0.94, 0.80, 0.82, 0.84, 0.58, 0.92, 0.52, 0.96 };
+uniform sampler2D pintura : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D pintura_chao : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D altura : filter_nearest, repeat_disable;
+uniform float noite = 0.0;
+uniform float sinos = 0.0;
 
-varying vec3 v_pos;
-varying vec3 v_normal;
-varying float v_alto;
-varying flat int v_camada;
-varying flat vec3 v_casa;
+varying vec3 wp;
+varying vec3 wn;
+varying flat float pad;
+varying float sol_livre;
+varying float gasto;
+varying float do_chao; // metros acima do terreno
 
-void vertex() {
-	vec3 raiz = MODEL_MATRIX[3].xyz;
-	v_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_normal = mat3(MODEL_MATRIX) * NORMAL;
-	v_alto = v_pos.y - raiz.y;
-	v_camada = int(COLOR.a * 15.9375 + 0.5);
-	// cada construção tem o seu tom
-	v_casa = fract(sin(vec3(dot(raiz.xz, vec2(12.99, 78.23)), dot(raiz.xz, vec2(39.35, 11.13)), dot(raiz.xz, vec2(73.16, 52.24)))) * 4375.85);
+float no(ivec2 i) { return texelFetch(altura, clamp(i, ivec2(0), ivec2(1536)), 0).r; }
+
+/** Uma sala atrás da parede: devolve a cor e quanto o lume de lá chega ao que se vê. */
+vec4 sala(vec3 p, vec3 olha, vec3 n, out float acesa) {
+	vec3 s = normalize(vec3(n.z, 0.0, -n.x));
+	vec3 t = vec3(dot(p, s), p.y, 0.0), r = vec3(dot(olha, s), olha.y, max(-dot(olha, n), 0.08));
+	vec3 casa = vec3(3.1, 2.9, 2.3);
+	vec2 q = floor(t.xy / casa.xy), f = t.xy - q * casa.xy;
+	float ac = rh(q + 11.0);
+	// até à parede do fundo, ao lado ou ao teto, o que vier primeiro
+	vec2 k2 = (step(vec2(0.0), r.xy) * casa.xy - f) / (r.xy + vec2(1e-4) * (step(vec2(0.0), r.xy) * 2.0 - 1.0));
+	float k = min(casa.z / r.z, min(k2.x, k2.y));
+	vec3 h = vec3(f, 0.0) + r * k;
+	vec3 lume = vec3(casa.x * mix(0.25, 0.75, ac), 0.75, casa.z * 0.72);
+	vec3 d = h - lume;
+	float luz = 1.0 / (1.0 + dot(d, d) * 1.5);
+	float fundo = step(casa.z - 0.02, h.z);
+	// prateleiras e vigas: riscas escuras no fundo e nos lados
+	float risca = mix(step(0.12, fract(h.z * 1.7)), step(0.16, fract(h.y * 1.35 + ac)) * mix(0.7, 1.0, step(0.3, fract(h.x * 2.3 + ac * 5.0))), fundo);
+	acesa = step(0.34, rh(q + 47.0));
+	return vec4(mix(vec3(0.16, 0.13, 0.12), vec3(0.34, 0.24, 0.17), risca) * mix(0.55, 1.0, fundo), luz);
 }
 
-/** Uma sala por trás do vidro: o lume está ao fundo e a luz cai com a distância. */
-vec3 janela(vec2 uv, vec2 mede, vec3 raio, float acaso, float longe) {
-	float fundo = 0.55 + mede.x * 0.30;
-	vec2 p = (uv - 0.5) * mede + raio.xy / max(raio.z, 0.25) * fundo * 0.75;
-	vec2 lume = vec2((acaso - 0.5) * mede.x * 0.55, mede.y * 0.18);
-	float d2 = dot((p - lume) * vec2(1.0, 0.75), (p - lume) * vec2(1.0, 0.75)) / (mede.x * mede.y + 0.05);
-	float luz = exp(-d2 * 5.0) + 0.16 * exp(-d2 * 1.1);
-	// para lá das ombreiras só há parede
-	vec2 fora = abs(p) - mede * 0.5;
-	luz *= smoothstep(0.22, -0.10, max(fora.x, fora.y));
-	// caixilho de chumbo em losango
-	vec2 q = uv * mede * 5.2;
-	vec2 l = abs(fract(vec2(q.x + q.y, q.x - q.y)) - 0.5);
-	float chumbo = smoothstep(0.045, 0.085, min(l.x, l.y) + longe);
-	return mix(vec3(0.42, 0.10, 0.025), vec3(1.0, 0.54, 0.20), clamp(luz, 0.0, 1.0)) * luz * chumbo;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	pad = floor(COLOR.a * 255.0 / 8.0 + 0.5);
+	vec2 g = clamp((wp.xz - ORIGEM) / 4.0, vec2(0.0), vec2(1535.9));
+	ivec2 i = ivec2(g);
+	vec2 e = g - vec2(i);
+	do_chao = wp.y - mix(mix(no(i), no(i + ivec2(1, 0)), e.x), mix(no(i + ivec2(0, 1)), no(i + ivec2(1, 1)), e.x), e.y);
 }
 
 void fragment() {
-	int k = v_camada;
-	vec3 n = normalize(v_normal);
-	float dist = length(VERTEX);
-	vec4 g = texture(ruido, v_pos.xz * 0.019 + v_pos.y * vec2(0.013, 0.021));
-	vec4 f = texture(ruido, v_pos.xz * 0.17 + v_pos.y * vec2(0.11, 0.15));
-	float ao = UV2.y;
-	if (k >= VIDRO) {
-		vec3 olha = normalize(VIEW * mat3(TANGENT, -BINORMAL, NORMAL));
-		float rasa = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-		if (k == VIDRO) {
-			float pisca = 0.90 + 0.10 * sin(TIME * 5.0 + v_casa.x * 40.0) * sin(TIME * 2.3 + COLOR.r * 30.0);
-			// de dia o lume mal se nota; de noite, umas janelas acesas e outras quase apagadas
-			float acesa = mix(0.10, mix(0.22, 1.0, step(0.34, COLOR.r)), noite) * pisca;
-			ALBEDO = vec3(0.012, 0.014, 0.017);
-			EMISSION = janela(UV, COLOR.gb * 8.0, vec3(-olha.x, olha.y, olha.z), COLOR.r, smoothstep(8.0, 26.0, dist) * 0.1) * acesa * 2.1 + mundo_ceu.rgb * (0.05 + rasa * 0.55) * (1.0 - noite * 0.6);
-			ROUGHNESS = 0.16;
-			SPECULAR = 0.5;
-		} else if (k == BRASA) {
-			ALBEDO = COLOR.rgb * 0.08;
-			EMISSION = COLOR.rgb * COLOR.rgb * (1.5 + 0.7 * sin(TIME * 6.0 + v_pos.x * 5.0 + v_pos.z * 3.0) * f.r);
-			ROUGHNESS = 1.0;
-		} else {
-			ALBEDO = vec3(0.010, 0.016, 0.018);
-			EMISSION = mundo_ceu.rgb * (0.06 + rasa * 0.7);
-			ROUGHNESS = 0.08;
-		}
-		AO = ao;
-	} else {
-		vec2 uv = UV;
-		float perto = 1.0 - smoothstep(9.0, 16.0, dist);
-		// profundidade rasa: as juntas afundam quando se olha de lado
-		if (k <= ENTULHO && perto > 0.0) {
-			vec3 olha = normalize(VIEW * mat3(TANGENT, -BINORMAL, NORMAL));
-			float h0 = textureLod(rel, vec3(uv, float(k)), 1.0).b;
-			uv -= olha.xy / max(olha.z, 0.45) * (0.75 - h0) * 0.022 * perto;
-		}
-		vec3 c = texture(cor, vec3(uv, float(k))).rgb;
-		vec3 r = texture(rel, vec3(uv, float(k))).rgb;
-		float emp = 1.0 - smoothstep(0.35, 0.75, abs(n.y)); // parede a pique
-		// a mesma textura, lida muito maior, tira-lhe a repetição
-		float largo = dot(texture(cor, vec3(uv * 0.23 + 0.31, float(k))).rgb, vec3(0.33));
-		float medio = dot(textureLod(cor, vec3(0.5, 0.5, float(k)), 9.0).rgb, vec3(0.33));
-		c *= clamp(mix(0.60, 1.06, largo / max(medio, 0.01)), 0.6, 1.5);
-		c *= COLOR.rgb * 2.0;
-		float aspero = ASPERO[k];
-		float baixo = smoothstep(2.2, 0.1, v_alto + (g.g - 0.4) * 2.2);
-		if (k == REBOCO) {
-			// reboco caído: por baixo há entulho
-			float caiu = smoothstep(0.60, 0.68, f.r * 0.55 + g.r * 0.45 + baixo * 0.10 + (1.0 - ao) * 0.08 + (0.5 - r.b) * 0.10) * step(0.1, COLOR.r);
-			if (caiu > 0.01) {
-				vec3 e = vec3(UV * 1.27, float(ENTULHO));
-				c = mix(c, texture(cor, e).rgb * 0.72, caiu);
-				r = mix(r, texture(rel, e).rgb, caiu);
-				c *= 1.0 - 0.45 * smoothstep(0.0, 0.5, caiu) * smoothstep(1.0, 0.5, caiu);
-			}
-			c *= mix(vec3(1.05, 1.0, 0.90), vec3(0.86, 0.90, 0.95), v_casa.x) * mix(0.80, 1.10, v_casa.y);
-		}
-		// manchas largas de cor e de luz
-		c *= mix(0.78, 1.36, g.r) * mix(vec3(1.08, 1.0, 0.90), vec3(0.90, 0.98, 1.08), g.b);
-		// escorrências: a chuva suja a parede de cima para baixo
-		float risco = texture(ruido, vec2((v_pos.x + v_pos.z) * 0.23, v_pos.y * 0.017 + g.a * 0.05)).g;
-		c *= 1.0 - 0.36 * smoothstep(0.34, 0.80, risco) * emp * float(k != FERRO);
-		// humidade que sobe do chão, verde-negra
-		c = mix(c, c * vec3(0.40, 0.45, 0.33), baixo * 0.80 * float(k <= VIGA));
-		// musgo e fuligem no que apanha chuva
-		float topo = smoothstep(0.42, 0.80, n.y + (0.5 - r.b) * 0.5 + (g.r - 0.5) * 0.9);
-		float vivo = float(k <= ENTULHO || k == TELHA || k == ARDOSIA || k == CASCA);
-		c = mix(c, vec3(0.052, 0.060, 0.026) * mix(0.6, 1.5, f.g), topo * vivo * mix(0.35, 0.75, v_casa.z));
-		if (k == TELHA) {
-			c *= mix(0.70, 1.12, v_casa.y);
-		}
-		// contacto: escuro onde a parede encontra a terra
-		float pe = smoothstep(-0.05, 0.60, v_alto + (f.b - 0.5) * 0.25);
-		ao *= mix(0.55, 1.0, pe);
-		c *= mix(0.70, 1.0, pe) * mix(0.80, 1.0, ao);
-		float agua = molhado * mix(0.35, 0.9, max(n.y, 0.0) + risco * 0.4);
-		c *= 1.0 - 0.38 * agua;
-		aspero = mix(aspero, 0.30, agua * 0.8);
-		ALBEDO = c;
-		ROUGHNESS = clamp(aspero + (0.5 - r.b) * 0.16, 0.05, 1.0);
-		METALLIC = k == FERRO ? 0.55 : 0.0;
-		SPECULAR = k == TECIDO ? 0.1 : 0.32;
-		NORMAL_MAP = vec3(r.rg, 1.0);
-		NORMAL_MAP_DEPTH = k == TECIDO ? 0.4 : 1.15;
-		AO = ao * mix(0.62, 1.0, r.b);
-		AO_LIGHT_AFFECT = 0.30;
+	// postes, toldos e caixas entre a lente e o herói abrem-se; a parede ao longo da qual se anda, não
+	if (length(VERTEX) < 14.0) {
+		float cm = no_caminho(wp, CAMERA_POSITION_WORLD) * smoothstep(0.2, 0.55, abs(dot(normalize(wn), normalize(vigiado.xyz - lente))));
+		if (cm * 0.9 > fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))))) discard;
 	}
+	int P = int(pad + 0.5);
+	vec3 base = pow(COLOR.rgb, vec3(2.2));
+	// as cores vieram de um mundo mais escuro: sobem de luz e ganham cor
+	float cz = dot(base, vec3(0.3, 0.6, 0.1));
+	base = max(mix(vec3(cz), base, 1.28), 0.0);
+	base = base * 1.4 / (1.0 + base * 0.85);
+	vec3 c = base, br = vec3(0.0);
+	vec2 uv = UV;
+	float ds = length(VERTEX), perto = 1.0 - smoothstep(14.0, 70.0, ds);
+	float gm = rd(wp.xz * 0.45 + wp.y * 0.35), gx = rd(uv * 7.0 + wp.xz), hm = 0.5, rug = 1.0;
+	float quente = smoothstep(0.25, 0.75, rd(wp.xz * 0.16 + wp.y * 0.21 + 7.0));
+	if (P == 1 || P == 13) {
+		vec2 g = uv / vec2(0.84, 0.4); float fi = floor(g.y); g.x += 0.5 * mod(fi, 2.0) + rh(vec2(fi, 3.0)) * 0.4;
+		vec2 q = floor(g), f = fract(g); float t = texture(pintura, uv / 2.9 + rh(q) * 3.0).r;
+		float bo = min(min(f.x, 1.0 - f.x) * 0.84, min(f.y, 1.0 - f.y) * 0.4) + (t - 0.5) * 0.05, j = mix(0.86, smoothstep(0.0, 0.05, bo), perto);
+		c *= (0.42 + 0.58 * j) * (0.66 + 0.5 * rh(q + 40.0)) * (0.62 + 0.8 * t) * mix(vec3(0.84, 0.92, 1.08), vec3(1.12, 1.02, 0.88), quente);
+		c *= 1.0 + 0.34 * perto * smoothstep(0.1, 0.0, (1.0 - f.y) * 0.4);
+		c = mix(c, c * vec3(0.52, 0.74, 0.34) + vec3(0.0, 0.012, 0.0), smoothstep(0.52, 0.76, gm + 0.18 * t) * 0.72 * float(P == 1));
+		hm = t * 0.5 + j * 0.5;
+		rug = mix(0.97, 0.58, smoothstep(0.5, 0.85, t) * smoothstep(0.45, 0.8, rh(q + 71.0))); // umas pedras estão polidas, outras não
+		if (P == 13) c = mix(c, vec3(0.70, 0.78, 0.92), smoothstep(0.62, 0.92, 0.95 * max(wn.y, 0.0) + 0.55 * (rd(wp.xz * 0.9 + wp.y * 0.7) - 0.3)));
+	} else if (P == 2 || P == 18) {
+		float t = texture(pintura, uv / 3.3).a, r = abs(rd(uv * 1.7 + 4.0) - 0.5);
+		c *= (0.62 + 0.72 * t) * mix(vec3(0.90, 0.95, 1.05), vec3(1.06, 1.0, 0.9), quente);
+		c *= mix(1.0, 0.76 + 0.24 * smoothstep(0.0, 0.02, r), perto * step(0.55, rd(uv * 0.6)));
+		float ti = P == 18 ? smoothstep(0.66, 0.69, rd(uv * 1.1 + wp.xz * 0.13) + 0.06 * (t - 0.5)) * step(0.4, rh(floor(wp.xz * 0.09))) : 0.0;
+		if (ti > 0.01) { vec2 g = uv / vec2(0.27, 0.1); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 fb = abs(fract(g) - 0.5); float k = smoothstep(0.5, 0.4, max(fb.x, fb.y)); c = mix(c, mix(vec3(0.24, 0.18, 0.13), vec3(0.62, 0.27, 0.15) * (0.7 + 0.6 * rh(floor(g))), mix(0.8, k, perto)), ti); }
+		c = mix(c, c * vec3(0.55, 0.62, 0.5), smoothstep(0.62, 0.95, gm + 0.2 * t) * 0.6); hm = t;
+	} else if (P == 3) {
+		vec2 g = uv / vec2(0.36, 0.32); g.x += 0.5 * mod(floor(g.y), 2.0); vec2 q = floor(g), f = fract(g); float t = rh(q), tp = texture(pintura, uv / 3.1).b;
+		c *= 1.18; c *= (0.60 + 0.72 * t) * (0.7 + 0.6 * tp) * mix(0.92, 1.22 - 0.62 * smoothstep(0.5, 1.0, f.y), perto) * (1.0 - perto * 0.45 * smoothstep(0.41, 0.5, abs(f.x - 0.5)));
+		c *= mix(vec3(0.86, 0.88, 1.06), vec3(1.14, 1.0, 0.84), t);
+		c = mix(c, vec3(0.20, 0.30, 0.08) * (0.6 + 0.8 * tp), smoothstep(0.62, 0.84, gm + 0.22 * t) * 0.62); hm = 1.0 - f.y;
+	} else if (P == 4 || P == 7) {
+		float v = floor(uv.x / 0.23), f = fract(uv.x / 0.23), t = texture(pintura, vec2(uv.x, uv.y * 0.6) / 1.9 + rh(vec2(v, 2.0))).g;
+		c *= (0.62 + 0.5 * rh(vec2(v, 1.0))) * (0.5 + 1.0 * t) * (1.0 - 0.5 * perto * smoothstep(0.41, 0.5, abs(f - 0.5))) * mix(vec3(0.88, 0.92, 1.06), vec3(1.14, 1.02, 0.86), quente); hm = t;
+		if (P == 7) { c *= 0.3; br = vec3(1.0, 0.2, 0.03) * smoothstep(0.72, 0.9, rd(wp.xz * 2.3 + wp.y * 3.0)) * (0.25 + 0.2 * sin(vento.w * 2.0 + wp.x)); }
+	} else if (P == 5) {
+		vec2 f = abs(fract(uv / vec2(0.2, 0.25)) - 0.5); float gr = smoothstep(0.5, 0.4, max(f.x, f.y)), ac = step(0.32, rh(floor(wp.xz * 0.31) + floor(wp.y * 0.35)));
+		float viva; vec3 olha = normalize(wp - CAMERA_POSITION_WORLD); vec4 dentro = sala(wp, olha, wn, viva);
+		vec3 vidro = mix(vec3(0.75, 0.80, 0.70), vec3(1.0, 0.86, 0.62), rh(floor(uv / vec2(0.2, 0.25)) + 5.0)) * (0.7 + 0.5 * gx);
+		float rasa = pow(1.0 - abs(dot(olha, wn)), 3.0);
+		br = dentro.rgb * vidro * (vec3(1.0, 0.46, 0.13) * dentro.a * viva * noite * 6.0 + vec3(0.05, 0.08, 0.13) * (1.0 - noite) * (0.5 + dentro.a)) * mix(0.85, gr, perto);
+		c = mix(vec3(0.05, 0.035, 0.025), mix(vec3(0.02, 0.03, 0.045), vec3(0.34, 0.46, 0.56), rasa) + vec3(0.02) * gx, gr);
+		rug = mix(0.9, 0.36, gr);
+	} else if (P == 6) {
+		vec2 g = uv * 3.0, q = floor(g), f = abs(fract(g) - 0.5); float gr = smoothstep(0.5, 0.4, max(f.x, f.y)), t = rh(q); vec3 v = mix(mix(vec3(0.9, 0.12, 0.06), vec3(0.95, 0.55, 0.12), step(0.4, t)), vec3(0.12, 0.3, 0.7), step(0.7, t));
+				// a luz do vitral vem de um ponto lá dentro, que se desloca com quem olha: nunca é uma chapa acesa
+		float viva; vec4 dentro = sala(wp, normalize(wp - CAMERA_POSITION_WORLD), wn, viva);
+		br = v * gr * mix(0.55, 1.15, rh(q + 8.0)) * (0.03 + dentro.a * (0.16 + 1.25 * max(noite, sinos))) * (0.85 + 0.15 * sin(vento.w * 0.7 + t * 6.0)); c = v * 0.24 * gr; rug = 0.4;
+	} else if (P == 8) {
+		float e = rd(wp.xz * 1.6 + vec2(vento.w * 0.12, -vento.w * 0.07) + wp.y), k = abs(e - 0.5 + 0.25 * (rd(wp.xz * 5.0 + vento.w * 0.1) - 0.5)); c = vec3(0.05, 0.03, 0.025); br = vec3(2.8, 0.7, 0.1) * (smoothstep(0.13, 0.0, k) + 0.25 * smoothstep(0.3, 0.05, k));
+	} else if (P == 9) {
+		float e = rd(wp.xz * 2.0 + wp.y * 2.0), k = abs(rd(wp.xy * 1.7 + wp.z) - 0.5); c = mix(vec3(0.30, 0.56, 0.74), vec3(0.76, 0.92, 1.0), e) * (0.75 + 0.4 * gx) + 0.3 * smoothstep(0.04, 0.0, k); br = vec3(0.05, 0.16, 0.24) * (0.4 + e);
+	} else if (P == 10) {
+		float e = rd(uv * 4.0), k = smoothstep(0.62, 0.74, rd(uv * 2.3 + 3.0)); c *= 0.55 + 0.6 * gx; br = base * (0.2 + 1.9 * k) * (0.75 + 0.25 * sin(vento.w * 1.3 + wp.x * 0.7 + wp.z * 0.4)) * (0.7 + 0.4 * e);
+	} else if (P == 11) {
+		c *= 0.5 + 0.7 * gx; float fe = smoothstep(0.55, 0.85, gm + 0.3 * gx); c = mix(c, vec3(0.30, 0.13, 0.06), fe * 0.7); rug = mix(0.38, 0.95, fe);
+	} else if (P == 12) {
+		vec2 g = uv / vec2(0.42, 0.55), q = floor(g), f = fract(g) - 0.5; float t = rh(q), l = min(abs(f.x + (t - 0.5) * 0.3), min(abs(f.x * 0.6 + f.y * (t > 0.5 ? 1.0 : -1.0) * 0.7), abs(f.y - (t - 0.5) * 0.5))); float r = smoothstep(0.06, 0.02, l) * step(abs(f.x), 0.34) * step(abs(f.y), 0.38) * step(0.42, rh(q + 19.0)); c *= 0.6 + 0.5 * gx; br = vec3(0.25, 1.1, 0.95) * r * (0.6 + 0.4 * sin(vento.w * 1.1 + t * 6.0));
+	} else if (P == 14) {
+		vec2 p = wp.xz; float a = rd(p * 0.8 + vec2(vento.w * 0.3, vento.w * 0.13)), b = rd(p * 2.1 - vec2(vento.w * 0.22, vento.w * 0.34)); c = mix(vec3(0.03, 0.20, 0.24), vec3(0.12, 0.48, 0.50), smoothstep(0.4, 0.7, a * 0.6 + b * 0.45)); br = vec3(0.32, 0.5, 0.52) * smoothstep(0.6, 0.72, a * 0.55 + b * 0.5) * 0.3;
+	} else if (P == 15 || P == 16) {
+		vec2 an = abs(wn.xz) + 0.001; an /= an.x + an.y; float t = mix(dot(vec2(texture(pintura, wp.zy / 7.0).b, texture(pintura, wp.xy / 7.0).b), an), texture(pintura, wp.xz / 6.0).g, smoothstep(0.55, 0.8, wn.y));
+		c *= (0.34 + 0.98 * t) * mix(vec3(0.66, 0.80, 1.02), vec3(1.14, 1.02, 0.86), quente);
+		float g1 = rd(wp.xz * 0.23), mu = smoothstep(0.35, 0.85, wn.y + 0.55 * (g1 - 0.5) + 0.3 * (t - 0.5)); hm = t;
+		if (COLOR.b > COLOR.g * 1.09) c = mix(c, vec3(0.70, 0.78, 0.92), smoothstep(0.4, 0.62, wn.y + 0.4 * (t - 0.5)));
+		else c = mix(c, vec3(0.26, 0.40, 0.12) * (0.6 + 0.8 * t), mu * (P == 15 ? 0.7 : 0.5) * step(base.r, base.g * 1.5));
+	} else if (P == 17) {
+		vec2 g = uv / 0.17, q = floor(g), id = q; float m = 9.0;
+		for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 o = q + vec2(float(x), float(y)); float s = rh(o + 90.0); vec2 d = g - o - 0.5 - (vec2(s, fract(s * 37.7)) - 0.5) * 0.7; float a = (fract(s * 91.3) - 0.5) * 2.2, cs = cos(a), sn = sin(a); d = vec2(d.x * cs - d.y * sn, d.x * sn + d.y * cs); float k = length(d * vec2(1.12, 1.0)) + 0.16 * abs(d.x) - 0.12 * cos(atan(d.x, -d.y) * 3.0); if (k < m) { m = k; id = o; } }
+		float cv = rd(uv * 1.5 + wp.xz * 0.7) * 0.65 + rd(uv * 4.3 + 3.0) * 0.35; if (m > mix(0.75, 0.58, perto) || cv < 0.27) discard; float t = rh(id + 2.0); c = mix(vec3(0.10, 0.26, 0.12), vec3(0.42, 0.56, 0.16), t) * (1.15 - 0.7 * m); c = mix(c, vec3(0.70, 0.30, 0.10), step(0.9, t));
+	} else if (P == 19) {
+		float ca = texture(pintura_chao, wp.xz / 4.1).a; c = mix(vec3(0.10, 0.10, 0.12), mix(vec3(0.38, 0.33, 0.26), vec3(0.25, 0.27, 0.32), rd(wp.xz * 0.7)), smoothstep(0.2, 0.62, ca)) * (0.6 + 0.6 * ca); hm = ca; rug = mix(0.98, 0.56, smoothstep(0.45, 0.8, ca) * smoothstep(0.35, 0.7, rd(wp.xz * 0.11 + 40.0)));
+	} else { vec2 lado = wp.xy; if (abs(wn.y) > 0.6) lado = wp.xz; else if (abs(wn.x) > 0.6) lado = wp.zy; float t = texture(pintura, lado / 2.3).a; c *= (0.6 + 0.76 * t) * mix(vec3(0.9, 0.95, 1.05), vec3(1.08, 1.01, 0.9), quente); hm = t; }
+	if (P != 8 && P != 10 && P != 14) {
+		// manchas largas, humidade que sobe do chão e o escuro do pé da parede
+		vec2 mm = manchas(wp.xz + wp.y * 3.0);
+		c *= mix(0.80, 1.16, smoothstep(0.25, 0.75, mm.x)) * mix(vec3(0.90, 0.97, 1.10), vec3(1.08, 1.0, 0.88), smoothstep(0.25, 0.75, mm.y));
+		float parede = 1.0 - smoothstep(0.45, 0.8, abs(wn.y));
+		float mol = smoothstep(2.4, 0.2, do_chao + (gm - 0.5) * 2.6) * parede;
+		c = mix(c, c * vec3(0.52, 0.62, 0.50), mol * 0.62);
+		c *= mix(vec3(1.0), vec3(0.46, 0.48, 0.62), smoothstep(0.55, -0.05, do_chao + (gx - 0.5) * 0.3) * parede);
+		// a chuva risca a parede de cima para baixo
+		float risco = rd(vec2((wp.x + wp.z) * 1.3, wp.y * 0.05 + 60.0));
+		c *= 1.0 - 0.26 * smoothstep(0.52, 0.80, risco) * parede * perto;
+		rug = mix(rug, 0.46, ceu_dia.w * 0.8);
+	}
+	c *= 1.0 - 0.28 * ceu_dia.w;
+	c *= 1.0 - 0.40 * smoothstep(0.22, 0.60, dot(c, vec3(0.3, 0.59, 0.11))); // cal e cantaria ao sol não ficam brancas
+	ALBEDO = pigmento(c);
+	EMISSION = br;
+	vec3 n = wn, dx = dFdx(wp), dy = dFdy(wp);
+	vec3 gr = (cross(dy, n) * dFdx(hm) + cross(n, dx) * dFdy(hm)) / (abs(dot(dx, cross(dy, n))) + 1e-5) * sign(dot(dx, cross(dy, n)));
+	n = normalize(n - clamp(gr * 0.035 * perto, vec3(-0.45), vec3(0.45)));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	ROUGHNESS = rug;
+	gasto = rug;
+	METALLIC = P == 11 ? 0.6 : 0.0;
+	SPECULAR = 0.0;
+	sol_livre = nuvens_no_chao(wp.xz);
+	FOG = ar(wp, CAMERA_POSITION_WORLD);
+}
+
+void light() {
+	vec3 lc = LIGHT_COLOR;
+	float att = ATTENUATION;
+	DIFFUSE_LIGHT += cel_difusa(dot(NORMAL, LIGHT), att, lc, LIGHT_IS_DIRECTIONAL, sol_livre);
+	SPECULAR_LIGHT += cel_brilho(NORMAL, LIGHT, VIEW, att * sol_livre, lc, gasto);
+	if (LIGHT_IS_DIRECTIONAL) SPECULAR_LIGHT += lc * cel_recorte(NORMAL, LIGHT, VIEW) * sol_livre / PI;
 }

@@ -1,0 +1,39 @@
+{
+"miudo": {
+	"_": "por: grupos em cada casa de 32 m; de: quantos por grupo; raio: metros; onde: estrada, parede, mata, praia, rocha, campo; ate: alcance em metros no perfil Alta",
+	"seixos":    {"por": 16,  "de": [2, 5], "raio": 1.6, "onde": ["estrada", "rocha", "praia", "campo"], "escala": [0.7, 1.7], "ate": 46},
+	"lascas":    {"por": 12,  "de": [2, 5], "raio": 1.8, "onde": ["parede"], "escala": [0.7, 1.5], "ate": 60},
+	"cacos":     {"por": 2,  "de": [1, 3], "raio": 1.0, "onde": ["parede"], "escala": [0.8, 1.2], "ate": 34},
+	"gravetos":  {"por": 7,  "de": [1, 3], "raio": 2.0, "onde": ["mata"], "escala": [0.7, 1.5], "ate": 40, "menos": ["m_brasa", "m_lumes"]},
+	"folhas":    {"por": 18,  "de": [2, 6], "raio": 2.6, "onde": ["mata"], "escala": [0.8, 1.5], "ate": 38, "menos": ["m_neve", "geada", "m_brasa"]},
+	"cogumelos": {"por": 6,  "de": [1, 4], "raio": 0.9, "onde": ["mata"], "escala": [0.7, 1.5], "ate": 34, "so": ["breu", "m_lumes", "m_lua", "miolo", "olhos", "bruma", "fontes", "m_azul", "m_roxo"]},
+	"fetos":     {"por": 10,  "de": [2, 5], "raio": 2.4, "onde": ["mata", "rocha"], "escala": [0.7, 1.5], "ate": 60, "menos": ["m_neve", "geada", "m_brasa", "ossario", "laminas", "m_reis"]},
+	"rosetas":   {"por": 22,  "de": [2, 4], "raio": 2.2, "onde": ["campo"], "escala": [0.8, 1.4], "ate": 34, "menos": ["m_neve", "geada", "m_brasa"]},
+	"conchas":   {"por": 12,  "de": [2, 5], "raio": 2.0, "onde": ["praia"], "escala": [0.8, 1.5], "ate": 34},
+	"ossos":     {"por": 4,  "de": [1, 2], "raio": 1.4, "onde": ["campo", "estrada"], "escala": [0.8, 1.3], "ate": 48, "so": ["ossario", "m_brasa", "m_reis", "laminas", "sorvedouro", "olhos"]},
+	"ferros":    {"por": 3,  "de": [1, 3], "raio": 2.2, "onde": ["campo", "estrada"], "escala": [0.9, 1.2], "ate": 60, "so": ["laminas", "ossario", "m_reis", "penedia", "prumo", "miolo"]},
+	"cristais":  {"por": 7,  "de": [1, 3], "raio": 1.2, "onde": ["rocha", "campo"], "escala": [0.6, 1.5], "ate": 60, "so": ["m_azul", "m_lua", "m_lumes", "geada"]},
+	"gelo":      {"por": 14,  "de": [2, 4], "raio": 2.4, "onde": ["campo", "rocha"], "escala": [0.8, 1.8], "ate": 60, "so": ["m_neve", "geada"]},
+	"troncos":   {"por": 1,  "de": [1, 1], "raio": 1.0, "onde": ["mata"], "escala": [0.8, 1.3], "ate": 110, "longe": 42, "menos": ["m_brasa"]},
+	"penedos":   {"por": 3,  "de": [1, 2], "raio": 2.4, "onde": ["rocha", "estrada", "parede"], "escala": [0.7, 1.4], "ate": 130, "longe": 46}
+},
+"corredor": {
+	"_": "vazio: metros de estrada sem nada até se pôr uma peça; legua: metros entre marcos; visto: a quantos metros uma peça ainda conta; saco: que peças saem em cada terra, e quantas vezes",
+	"vazio": 38,
+	"legua": 500,
+	"visto": 28,
+	"marcos_ao_longe": 26,
+	"vaus": 10,
+	"tamanho": {"_": "raio e fundo de cada peça, em metros", "legua": [1.2, 0.8], "carroca": [3.6, 2.2], "acampa": [4.2, 4.0], "alminha": [1.4, 0.8], "muro": [6.2, 0.9], "colunas": [5.0, 2.4], "cerca": [7.6, 0.6], "lampiao": [0.8, 0.8], "arco": [4.6, 1.6], "gaiola": [1.4, 1.2], "campas": [4.0, 1.6], "torre": [9.0, 9.0], "aqueduto": [20.0, 4.0], "nave": [15.0, 12.0]},
+	"saco": {
+		"_": {"muro": 5, "cerca": 3, "carroca": 2, "acampa": 2, "alminha": 2, "colunas": 2, "arco": 2, "campas": 2, "gaiola": 1},
+		"ossario": {"campas": 5, "gaiola": 3, "colunas": 3, "arco": 3, "muro": 2, "alminha": 1},
+		"breu": {"campas": 3, "gaiola": 3, "alminha": 3, "muro": 3, "acampa": 1, "arco": 2},
+		"laminas": {"gaiola": 3, "campas": 3, "colunas": 4, "carroca": 2, "arco": 3},
+		"m_reis": {"colunas": 5, "arco": 4, "campas": 3, "muro": 3, "alminha": 1},
+		"arcos": {"arco": 6, "colunas": 4, "muro": 3, "acampa": 1, "alminha": 1},
+		"m_neve": {"muro": 4, "alminha": 3, "acampa": 3, "carroca": 3, "campas": 2, "arco": 1},
+		"geada": {"muro": 4, "alminha": 3, "acampa": 3, "carroca": 3, "campas": 2, "arco": 1}
+	}
+}
+}

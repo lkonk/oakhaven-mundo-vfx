@@ -50,6 +50,8 @@ func _init(cenario: CenarioAventura) -> void:
 		StructurePlinthBuilder.ergue(kit, b)
 		var m := kit.malha()
 		_fontes.append([m.get_aabb(), m, Vector3.ZERO])
+	for q in cenario.beira.malhas(): # a beira da estrada, peça a peça
+		_fontes.append([(q[0] as Mesh).get_aabb(), q[0], Vector3.ZERO])
 	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(SUSPENSOS)):
 		var l: Dictionary = LugaresCalcada.de(str(s.lugar)) if s.has("lugar") else s
 		_suspensos.append(Vector3(l.x, l.z, s.raio))
@@ -309,6 +311,10 @@ func caixas_em(area: Rect2, so_altas := false) -> Array[AABB]:
 
 ## Frestas de 3 a 70 cm entre dois muros altos, sem nada a tapá-las: [a, b, caixa da fresta, largura].
 func frestas(l: Array[AABB]) -> Array[Array]:
+	return acha_frestas(l, mapa.chao)
+
+
+static func acha_frestas(l: Array[AABB], chao: Callable) -> Array[Array]:
 	var r: Array[Array] = []
 	var g := {}
 	var altos: Array[AABB] = []
@@ -335,7 +341,7 @@ func frestas(l: Array[AABB]) -> Array[Array]:
 					var p1 := minf(a.end[o], b.end[o])
 					var y0 := maxf(a.position.y, b.position.y)
 					var y1 := minf(a.end.y, b.end.y)
-					if p1 - p0 < 0.3 or y1 - y0 < 1.8 or y1 < mapa.chao(a.end.x, a.end.z) + 1.0:
+					if p1 - p0 < 0.3 or y1 - y0 < 1.8 or y1 < float(chao.call(a.end.x, a.end.z)) + 1.0:
 						continue
 					var c := AABB()
 					c.position[e] = a.end[e] - 0.25
