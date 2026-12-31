@@ -25,7 +25,7 @@ De **dia**, explore: acenda fogueiras (turfa), abra arcas, colha turfa e ferro, 
 
 As letras mudam em **Opções**: Automático, Switch (GameSir Nova Lite), Xbox ou PlayStation.
 
-**A cavalo:** vara a fundo galopa e o botão de correr dá esporas; salto salta (outra vez no ar, segundo salto), defesa puxa a rédea, golpe e poder funcionam na sela. Sem vara, segue a estrada sozinho. Recusa precipícios e água funda. A loba Geada amansa-se a nascente de Penhalta; as bardas fazem-se na ferreira.
+**A cavalo:** vara a fundo galopa e o botão de correr dá esporas; salto salta (outra vez no ar, segundo salto), defesa puxa a rédea. O golpe corta para o lado do inimigo; o golpe pesado a galope é uma carga; o poder sai da sela só com Gaspar e Mécia (Brites e Fernão atiram o consumível). Desmontar parado passa a perna; em andamento salta para o lado da vara, e golpear no ar cai em cima de quem lá estiver. Sem vara, segue a estrada sozinho. Recusa precipícios e água funda. A loba Geada amansa-se a nascente de Penhalta; as bardas fazem-se na ferreira.
 
 **No mundo:** seis cidades, 80 lugares, 12 histórias com escolhas, 13 colégios com prova, 10 masmorras, peças de seis raridades com runas, sete segundas armas, talentos e encomendas.
 
@@ -42,7 +42,7 @@ Segue a Especificação Técnica 1.0.
 | `core/` | `jogo_calcada.gd` liga tudo; `partida.gd` guarda os números; `dados_calcada.gd` tem heróis, obras, noites e falas; `QualityProfiles.gd` os 5 perfis; `ProxyContract.gd` a troca por `.glb`; `SceneValidator.gd` as provas do mundo |
 | `world/` | `MapaMundo.gd` (perguntas ao mundo: altura, estrada, água), `RelevoMundo.gd`, `ObrasMundo.gd`, `FloraMundo.gd` e `RelvaMundo.gd` (o que se vê, por pedaços), `BiomeAtmosphere.gd` (luz de cada terra); os dados estão em `dados/` |
 | `combat/` | `CombatFSM.gd`, `HitstopController.gd`, `PowersRegistry.gd` (46 feitiços, 8 habilidades e 3 consumíveis), `SpellCasterComponent.gd`, `SignatureSkillComponent.gd`, `magia_calcada.gd` (o que fazem), `VfxRig3D.gd` e `coreografias.gd` (como se veem) |
-| `entities/` | heróis, inimigos, soldados, gente e `bichos/` (cavalo, loba e feras) |
+| `entities/` | heróis, inimigos, soldados, gente e `bichos/` (cavalo, loba e feras) e `mounts/` (corpo, patas, chamada e luta da montaria) |
 | `quest/` | histórias, colégios, masmorras, gente das cidades e a loba |
 | `shaders/`, `data/`, `assets/` | shaders, luz de cada hora, inimigos (`.tres`), texturas, sons e desenhos |
 | `ui/` | `HudRoot.tscn`, fila de avisos, chamada ao muro, menus |
@@ -157,6 +157,42 @@ Heroi
 
 Prova: `prova.gd -- magia HEROI`.
 
+## Etapa 4: montaria e câmera
+```
+Heroi
+├ Montado (MountedCombatComponent)   golpes dos dois lados, carga, magia ou consumível na sela
+└ StateMachine
+   └ Desmonta (EstadoDesmonta)       sair da sela parado
+
+Montaria (entities/bichos/Montaria.gd) cria sozinha:
+  fisica  (MountInertia)             pressa, volta, massa, derrapagem e molas
+  apoio   (MountGrounding)           encosta e as quatro patas no chão
+  chamada (MountCallComponent)       assobio e aproximação
+
+CamaraCalcada cria: escala (EscalaCamara)
+```
+
+| O quê | Regra | Onde se afina |
+|---|---|---|
+| Peso | arranca devagar, trava com distância e a massa segue em frente um instante antes de obedecer ao rumo | `massa`, `arranca`, `trava` em `data/montarias/cavalo.tres` e `loba.tres` |
+| Curva | o raio cresce com a velocidade; a barda pesada e o chão mau abrem-na mais | `agarra`, `volta_max`, `entra_curva` |
+| Inclinação | deita-se na curva, arfa a arrancar e a travar, cede ao pousar | `tomba`, `mola`, `suspensao` |
+| Terreno | cada terra tem aderência e andamento; a chuva tira aderência; um degrau a correr faz tropeçar | `pisos`, `chuva`, `tropeca` |
+| Chamada | nasce sempre fora da imagem, por caminho livre, chega a correr e encosta ao lado; a andar, corre ao lado e monta-se sem parar | `nasce`, `chega_v`, `ao_lado` |
+| Golpe na sela | para o lado do inimigo; mais forte com a pressa | nó `Montado` |
+| Magia na sela | só com `can_use_magic` | `data/classes/*.tres` |
+| Desmontar | parado, a trote (cai a andar), a galope (rola) ou atirado | nó `Desmonta` e `heroi_calcada.gd` |
+| Câmera a galope | afasta-se, abre o campo, adianta-se ao cavalo e entra na curva | `data/camara_escala.tres` |
+| Coisas gigantes | recua e ergue-se até o topo caber, a cavalo e a pé | idem, grupo "Coisas gigantes" |
+
+**Criatura gigante nova:** pô-la no grupo `gigantes` com `func altura_de_gigante() -> float`. A câmera trata do resto.
+
+**Montaria nova:** copiar `data/montarias/cavalo.tres`, mudar os números e o `id`.
+
+O rolo da câmera na curva desliga-se com o tremor, em **Opções**.
+
+Prova: `prova.gd -- montaria` (ou só uma parte: `corpo`, `chama`, `luta`, `desce`, `camera`).
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
@@ -180,6 +216,12 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
 - [ ] Dez minutos a galope por terras diferentes: sem paragens, sem buracos no chão, sem árvores a aparecer em cima.
 - [ ] Assobiar, montar, saltar, golpear na sela e desmontar, com o toque e com o controle.
+- [ ] Curva apertada a galope: sente-se o peso, sem ficar difícil de guiar com o polegar?
+- [ ] Assobiar virado para os quatro lados: o cavalo nunca aparece do nada à frente dos olhos.
+- [ ] Dois inimigos, um de cada lado, a galope: o golpe vai para o lado certo.
+- [ ] Desmontar a galope e golpear no ar.
+- [ ] Guardiões e Colosso Caído, a pé e a cavalo: a câmera afasta-se sem enjoar. O herói continua fácil de ver, deitado e em pé?
+- [ ] Dois minutos a galope no perfil Média (iPhone e Android): quantos quadros por segundo, no pior momento?
 - [ ] Atravessar pontes e subir à Torre do Alcaide: não cai nem fica preso.
 - [ ] Controle: as letras certas aparecem; andar, correr, golpe, defesa, poder e menus respondem.
 - [ ] Trocar o controle em Opções: as letras do jogo e do mapa mudam na hora.

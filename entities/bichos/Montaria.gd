@@ -2,24 +2,20 @@ class_name Montaria
 extends CharacterBody3D
 ## O cavalo (ou a loba): corpo e vontade própria. Quem monta pede com a vara, as esporas e a rédea; o bicho é que
 ## corre. Pesa, derrapa, escolhe por onde passar, segue a estrada de rédea solta e recusa o que o mata.
+## As contas do peso estão em MountInertia, as patas em MountGrounding, a chamada em MountCallComponent e os números
+## em data/montarias/*.tres (MountData).
 ## O herói, no estado RIDE, chama `conduz()` uma vez por quadro e senta-se em `corpo.sela()`.
 
 signal montou
 signal desmontou
 signal recusou
+signal tropecou
 
 enum Est { SOLTO, VEM, FOGE, MONTADO }
 
-## m/s para a vara a meio, a três quartos e a fundo; e com as esporas.
-const PASSO := 1.9
-const TROTE := 4.6
-const CANTER := 8.6
+## Velocidade cheia de um cavalo com sela: medida comum para câmera, golpes e poeira.
 const GALOPE := 14.2
-const ACELERA := 7.0
-const TRAVA := 13.0
 const GRAVIDADE := 21.0
-const SALTO := 8.6
-const SALTO_2 := 7.4
 ## A partir daqui o cavalo atropela quem é leve.
 const ATROPELA := 7.5
 const FUNDO := MapaMundo.MAR - 0.7 ## água mais funda do que isto não se atravessa
@@ -27,10 +23,10 @@ const VISTAS: Array[float] = [0.32, -0.32, 0.64, -0.64, 1.05, -1.05]
 
 ## O que cada barda muda: gasto de brio, velocidade, volta e força da carga. O índice é o fato que veste.
 const BARDAS: Array[Dictionary] = [
-	{"nome": "Só a sela", "diz": "O mais rápido. Duas pancadas fortes e atira-te ao chão.", "ferro": 0, "moedas": 0, "brio": 1.0, "vel": 1.0, "volta": 1.0, "carga": 1.0},
-	{"nome": "Barda de couro", "diz": "Peitoral de couro e manta acolchoada. Aguenta mais pancadas.", "ferro": 4, "moedas": 45, "brio": 0.72, "vel": 1.0, "volta": 1.0, "carga": 1.1},
-	{"nome": "Barda de malha", "diz": "Malha na garupa, escamas no peito. A carga bate mais forte.", "ferro": 10, "moedas": 140, "brio": 0.48, "vel": 0.965, "volta": 0.95, "carga": 1.3},
-	{"nome": "Barda de placas", "diz": "Aço do focinho à garupa. Nada o deita abaixo; corre menos.", "ferro": 20, "moedas": 320, "brio": 0.26, "vel": 0.92, "volta": 0.86, "carga": 1.65},
+	{"nome": "Só a sela", "diz": "O mais rápido. Duas pancadas fortes e atira-te ao chão.", "ferro": 0, "moedas": 0, "brio": 1.0, "vel": 1.0, "volta": 1.0, "massa": 1.0, "carga": 1.0},
+	{"nome": "Barda de couro", "diz": "Peitoral de couro e manta acolchoada. Aguenta mais pancadas.", "ferro": 4, "moedas": 45, "brio": 0.72, "vel": 1.0, "volta": 1.0, "massa": 1.05, "carga": 1.1},
+	{"nome": "Barda de malha", "diz": "Malha na garupa, escamas no peito. A carga bate mais forte.", "ferro": 10, "moedas": 140, "brio": 0.48, "vel": 0.965, "volta": 0.95, "massa": 1.18, "carga": 1.3},
+	{"nome": "Barda de placas", "diz": "Aço do focinho à garupa. Nada o deita abaixo; corre menos.", "ferro": 20, "moedas": 320, "brio": 0.26, "vel": 0.92, "volta": 0.86, "massa": 1.38, "carga": 1.65},
 ]
 
 var jogo: JogoCalcada
@@ -38,18 +34,27 @@ var corpo: BichoVivo
 var qual := ""
 var fato := -1
 var est := Est.SOLTO
-var rumo := 0.0
-var v := 0.0
+var dados: MountData
+var fisica: MountInertia
+var apoio: MountGrounding
+var chamada: MountCallComponent
+var rumo: float:
+	get: return fisica.rumo
+	set(x): fisica.rumo = x
+var v: float:
+	get: return fisica.v
+	set(x): fisica.v = x
+var derrapa: bool:
+	get: return fisica.derrapa
+	set(x): fisica.derrapa = x
 ## Coragem, de 0 a 1: os golpes e as esporas gastam-na, o descanso repõe.
 var brio := 1.0
-var derrapa := false
 var no_ar := false
 var saltos := 0
 
-var _w := 0.0
-var _plana := Vector3.ZERO
 var _desvio := 0.0
 var _saida := 99.0
+var _a_frente := 99.0
 var _baixo := 0.0
 var _vez := 0
 var _nega := 0.0
@@ -58,13 +63,15 @@ var _corria := false
 var _redea := false
 var _lado := Vector3.ZERO
 var _lado_t := 0.0
-var _vem_t := 0.0
-var _vem_d := 99.0
-var _empata := 0.0
 var _foge_t := 0.0
-var _deita := 0.0
-var _sobe := 0.0
 var _abate := 0.0
+var _sobe := 0.0
+var _piso_t := 0.0
+var _chao := Callable() # conta com pedras e degraus
+var _chao_quer := Vector2.ONE
+var _subia := 0.0
+var _tropeca := 0.0
+var _volta_so := 0.0 # sem ninguém em cima, acaba a corrida e volta para perto
 var _levou := {}
 var _fome := 0.0
 var _trancado := 0.0 # há quanto tempo empurra sem sair do sítio
@@ -73,8 +80,18 @@ var _fuga_t := 0.0
 var _longe_t := 0.0
 
 
+func _init() -> void:
+	dados = MountData.de("cavalo")
+	fisica = MountInertia.new(dados)
+
+
 func prepara(j: JogoCalcada) -> void:
 	jogo = j
+	chamada = MountCallComponent.new()
+	chamada.name = "Chamada"
+	add_child(chamada)
+	chamada.liga(self)
+	_chao = j.chao_em(self)
 	collision_layer = 0
 	collision_mask = 1
 	floor_max_angle = deg_to_rad(Passada.MONTADA)
@@ -107,6 +124,10 @@ func acerta() -> void:
 		corpo = BichoVivo.new()
 		add_child(corpo)
 		corpo.prepara(q, f)
+		dados = MountData.de(q)
+		fisica.d = dados
+		apoio = MountGrounding.new()
+		apoio.prepara(corpo.esqueleto)
 		corpo.pisou.connect(_pisou)
 		ManchaContacto.junta(corpo, 0.95, jogo.mundo.altura)
 		qual = q
@@ -114,6 +135,7 @@ func acerta() -> void:
 	elif f != fato:
 		corpo.veste(f)
 		fato = f
+	fisica.carga = float(_barda().get("massa", 1.0))
 
 
 func _barda() -> Dictionary:
@@ -121,7 +143,7 @@ func _barda() -> Dictionary:
 
 
 func nome() -> String:
-	return "a loba" if qual == "loba" else "o cavalo"
+	return dados.nome
 
 
 func poe(onde: Vector3, olha: float) -> void:
@@ -135,12 +157,9 @@ func poe(onde: Vector3, olha: float) -> void:
 
 
 func para() -> void:
-	v = 0.0
-	_w = 0.0
-	_plana = Vector3.ZERO
+	fisica.para()
 	velocity = Vector3.ZERO
 	_desvio = 0.0
-	derrapa = false
 	no_ar = false
 	saltos = 0
 	_nega = 0.0
@@ -150,7 +169,22 @@ func para() -> void:
 
 
 func frente() -> Vector3:
-	return Vector3(-sin(rumo), 0, -cos(rumo))
+	return fisica.frente()
+
+
+## Quanto a barda pesa na carga.
+func carga() -> float:
+	return float(_barda().carga)
+
+
+## Esporas de repente: arranca, sem esperar pela vara.
+func esporeia() -> void:
+	_esporas = 0.8
+	AudioBusManager.toca("espora", global_position)
+
+
+func esporeado() -> bool:
+	return _esporas > 0.15
 
 
 func voz(q := 0.0) -> void:
@@ -159,47 +193,23 @@ func voz(q := 0.0) -> void:
 
 # ---------- Chamar ----------
 
-## Assobio. Se estiver longe ou tapado, aparece fora de vista, atrás de quem o chama.
+## Assobio: ver MountCallComponent.
 func chama() -> void:
 	if est == Est.MONTADO:
 		return
-	var h := jogo.heroi.global_position
-	AudioBusManager.toca("assobio", h)
-	if global_position.distance_to(h) > 45.0 or _tapado(global_position, h):
-		if not _surge(h):
-			jogo.hud.aviso(("A loba" if qual == "loba" else "O cavalo") + " não chega aqui")
-			return
-	est = Est.VEM
-	_vem_t = 0.0
-	_vem_d = 99.0
-	_empata = 0.0
+	if not chamada.assobia():
+		jogo.hud.aviso(("A loba" if qual == "loba" else "O cavalo") + " não chega aqui")
 
 
-func _tapado(a: Vector3, b: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a + Vector3(0, 1.3, 0), b + Vector3(0, 1.3, 0), 1)
-	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+## Trava a fundo, a escorregar nos posteriores.
+func escorrega() -> void:
+	derrapa = true
+	corpo.faz("trava", 1.0, 0.12, true)
+	AudioBusManager.toca("derrapa", global_position)
+	jogo.efeitos.poeira(global_position + frente() * 0.6, 1.5)
 
 
-func _surge(h: Vector3) -> bool:
-	var atras := jogo.camara.vista() + PI
-	for i in 48:
-		var n := i % 24
-		var a := atras + (1.0 if n % 2 else -1.0) * n * 0.13
-		var d := 5.0 if i > 23 else 18.0 if n < 12 else 9.0
-		var x := h.x - sin(a) * d
-		var z := h.z - cos(a) * d
-		var y := jogo.mundo.altura(x, z)
-		if y < MapaMundo.MAR - 0.1 or absf(y - h.y) > 6.0:
-			continue
-		var p := Vector3(x, y, z)
-		if _ocupado(p) or d < 12.0 and _tapado(p, h):
-			continue
-		poe(p, a + PI)
-		return true
-	return false
-
-
-func _ocupado(p: Vector3) -> bool:
+func ocupado(p: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var s := SphereShape3D.new()
 	s.radius = 0.7
@@ -216,7 +226,7 @@ func perto_de(onde: Vector3, olha: float) -> void:
 			var a := olha + 1.9 + i * TAU / 12.0
 			var p := Vector3(onde.x - sin(a) * r, 0, onde.z - cos(a) * r)
 			p.y = jogo.mundo.altura(p.x, p.z)
-			if p.y > MapaMundo.MAR + 0.1 and absf(p.y - onde.y) < 1.6 and not _ocupado(p):
+			if p.y > MapaMundo.MAR + 0.1 and absf(p.y - onde.y) < 1.6 and not ocupado(p):
 				poe(p, olha)
 				return
 	poe(onde, olha)
@@ -226,7 +236,7 @@ func perto_de(onde: Vector3, olha: float) -> void:
 
 func sobe_alguem() -> void:
 	est = Est.MONTADO
-	v = 0.0
+	_volta_so = 0.0
 	corpo.sossega("parado")
 	montou.emit()
 
@@ -234,6 +244,7 @@ func sobe_alguem() -> void:
 func desce_alguem() -> void:
 	est = Est.SOLTO
 	derrapa = false
+	_volta_so = 6.0
 	desmontou.emit()
 
 
@@ -279,7 +290,8 @@ func _vontade(delta: float, dif: float, solto: bool) -> void:
 	_vez += 1
 	if _vez % 3:
 		return
-	var alcance := 3.0 + v * 0.62
+	_a_frente = 99.0
+	var alcance := 3.4 + v * 0.95 # quanto mais larga a volta, mais longe tem de olhar
 	var a0 := rumo + clampf(dif, -0.35, 0.35)
 	var l0 := _livre(a0, alcance)
 	var baixo := _baixo
@@ -288,6 +300,7 @@ func _vontade(delta: float, dif: float, solto: bool) -> void:
 		return
 	var quer := 0.0
 	if l0 < alcance:
+		_a_frente = l0
 		var m := l0 - 0.6
 		var q := 0.0
 		for a in VISTAS:
@@ -297,7 +310,7 @@ func _vontade(delta: float, dif: float, solto: bool) -> void:
 				q = a
 		_saida = maxf(l0, m + absf(q) * 3.0)
 		quer = q * clampf(1.25 - l0 / alcance, 0.25, 1.0)
-		if _saida < 1.7 + v * 0.17 and v > 4.5 and _nega <= 0.0 and not no_ar:
+		if _saida < 1.3 + v * v * 0.036 and v > 4.5 and _nega <= 0.0 and not no_ar:
 			_recusa()
 			return
 	elif v > 3.0 and absf(dif) < 0.5:
@@ -354,17 +367,15 @@ func conduz(delta: float, quer: Vector3, corre: bool, redea: bool) -> void:
 	if corre and not _corria and not solto:
 		_esporas = 0.55
 		if v > 1.0:
-			v += 1.1
+			v += 0.7
 		AudioBusManager.toca("espora", global_position)
 	_corria = corre
 	_esporas = maxf(_esporas - delta, 0.0)
-	if corre and v > CANTER:
-		brio = maxf(brio - delta * 0.035, 0.0)
+	if corre and v > dados.canter:
+		brio = maxf(brio - delta * dados.perde_brio, 0.0)
 	# puxar para trás a correr: derrapa, assenta nos posteriores e roda
 	if not no_ar and not derrapa and v > 5.2 and (m > 0.4 and absf(dif) > 2.15 or redea and v > 7.0):
-		derrapa = true
-		corpo.faz("trava", 1.0, 0.12, true)
-		AudioBusManager.toca("derrapa", global_position)
+		escorrega()
 	if derrapa and (v < 1.1 or no_ar or not redea and _nega <= 0.0 and absf(dif) < 1.2):
 		derrapa = false
 		if corpo.gesto == "trava":
@@ -377,41 +388,72 @@ func conduz(delta: float, quer: Vector3, corre: bool, redea: bool) -> void:
 	var f := frente()
 	var p := global_position
 	var ladeira := (jogo.mundo.altura(p.x + f.x, p.z + f.z) - jogo.mundo.altura(p.x - f.x, p.z - f.z)) * 0.5
-	var base := 0.0 if solto or redea else PASSO if m < 0.42 else TROTE if m < 0.78 else GALOPE if corre and brio > 0.02 else CANTER
-	base *= float(_barda().vel) * (1.04 if qual == "loba" else 1.0)
-	var molhado := p.y < MapaMundo.MAR + 0.05 and jogo.mundo.altura(p.x, p.z) < MapaMundo.MAR - 0.15
-	var va := base * (0.5 if molhado else 1.0) * (1.0 - clampf(ladeira, -0.08, 0.55) * 0.75)
-	va *= 1.0 - 0.42 * minf(1.0, absf(dif)) if absf(dif) < 2.15 else 0.0 if v > 1.5 else 0.3
-	if absf(_desvio) > 0.25:
-		va = minf(va, maxf(3.4, va * 0.8))
+	var base := 0.0 if solto or redea else dados.passo if m < 0.42 else dados.trote if m < 0.78 else dados.galope if corre and brio > 0.02 else dados.canter
+	base *= float(_barda().vel)
+	_ve_piso(delta)
+	var va := base * fisica.piso.y * (1.0 - clampf(ladeira, -0.08, 0.55) * 0.75)
+	va *= 1.0 - clampf(-ladeira - 0.24, 0.0, 0.5) * 1.15 # a pique, desce devagar por vontade dele
+	va *= 1.0 - 0.28 * minf(1.0, absf(dif)) if absf(dif) < 2.15 else 0.0 if v > 1.5 else 0.3
+	if absf(_desvio) > 0.25: # só vai à pressa que lhe deixa fazer a curva antes do obstáculo
+		va = minf(va, maxf(3.4, sqrt(dados.agarra * fisica.piso.x * _a_frente * 0.8)))
 	if not no_ar:
-		var ac := 0.0
-		if derrapa:
-			ac = -16.0
-		elif va > v:
-			ac = minf((va - v) / delta, ACELERA * (1.25 if qual == "loba" else 1.0) * (1.0 - 0.72 * clampf(v / GALOPE, 0.0, 1.0)) + (5.0 if _esporas > 0.0 else 0.0))
-		else:
-			ac = -minf((v - va) / delta, TRAVA if redea else 1.9 + v * 0.12 if solto else 5.5)
-		v = maxf(v + ac * delta, 0.0)
-	# quanto mais corre, mais larga é a volta; o corpo leva tempo a entrar na curva e a sair dela
-	var wm := 0.9 if derrapa else 2.4 if no_ar else 4.4 if v < 1.4 else 4.7 / (1.0 + v * 0.165) * (1.2 if qual == "loba" else 1.0) * float(_barda().volta)
-	var w := clampf((0.0 if solto else dif * (5.0 if v < 2.0 else 3.4)) + _desvio * 2.6, -wm, wm)
-	_w += (w - _w) * (1.0 - exp(-(12.0 if v < 2.0 else 6.5) * delta))
-	if solto and v < 0.3:
-		_w = 0.0
-	rumo = wrapf(rumo + _w * delta, -PI, PI)
-	# a massa segue em frente um instante antes de obedecer ao rumo novo
-	var piso := 0.65 if jogo.mundo.chuva > 0.3 else 1.0
-	_plana = _plana.lerp(frente() * v, 1.0 - exp(-(2.6 if no_ar else 3.2 if derrapa else 15.0) * piso * delta))
+		fisica.anda(delta, va, _esporas > 0.0, redea, solto)
+	fisica.vira(delta, dif, _desvio * 2.6, solto, no_ar)
+	_tropeca_se(delta, f)
+	fisica.leva(delta, no_ar)
 	var extra := Vector3.ZERO
 	if _lado_t > 0.0:
 		_lado_t -= delta
 		extra = _lado * 8.0 * smoothstep(0.0, 0.3, _lado_t)
-	_move(delta, _plana + extra)
+	_move(delta, fisica.plana + extra)
 	if v > ATROPELA:
 		_atropela()
 	if qual == "loba":
 		_morde(delta)
+
+
+## Aderência e andamento do que tem debaixo das patas, lidos cinco vezes por segundo.
+func _ve_piso(delta: float) -> void:
+	_piso_t -= delta
+	if _piso_t <= 0.0:
+		_piso_t = 0.2
+		var p := global_position
+		var mapa := jogo.mundo.mapa
+		var ch := jogo.mundo.altura(p.x, p.z)
+		var qual_piso := mapa.terra(p.x, p.z)
+		if p.y < MapaMundo.MAR + 0.05 and ch < MapaMundo.MAR - 0.15:
+			qual_piso = "agua"
+		elif jogo.mundo.sobre_ponte(p):
+			qual_piso = "ponte"
+		elif mapa.ate_estrada(p.x, p.z) < 2.6:
+			qual_piso = "estrada"
+		_chao_quer = dados.pisos.get(qual_piso, Vector2.ONE)
+		if jogo.mundo.chuva > 0.3 and qual_piso != "agua":
+			_chao_quer.x *= dados.chuva
+	fisica.piso = fisica.piso.lerp(_chao_quer, 1.0 - exp(-5.0 * delta))
+
+
+## Chão partido a correr: mete uma mão em falso, baixa o focinho e perde pressa. Não derruba ninguém.
+func _tropeca_se(delta: float, f: Vector3) -> void:
+	_tropeca = maxf(_tropeca - delta, 0.0)
+	if _tropeca > 0.0 or no_ar or v < 9.0 or fisica.piso.y > 1.01:
+		return
+	var p := global_position
+	var alto := jogo.mundo.altura(p.x + f.x * 1.3, p.z + f.z * 1.3) - 2.0 * jogo.mundo.altura(p.x, p.z) + jogo.mundo.altura(p.x - f.x * 1.3, p.z - f.z * 1.3)
+	if absf(alto) > dados.tropeca:
+		tropeca()
+
+
+func tropeca() -> void:
+	_tropeca = 6.0
+	v *= 0.70
+	brio = maxf(brio - 0.06, 0.05)
+	fisica.leva_pancada(1.2, 2.6)
+	AudioBusManager.toca("pousa", global_position, -4.0)
+	jogo.efeitos.poeira(global_position + frente(), 1.4)
+	if est == Est.MONTADO:
+		jogo.camara.treme(0.16)
+	tropecou.emit()
 
 
 func _move(delta: float, plana: Vector3) -> void:
@@ -436,7 +478,7 @@ func _move(delta: float, plana: Vector3) -> void:
 	if chao < FUNDO and global_position.y < MapaMundo.MAR + 0.4 or not jogo.mundo.mapa.dentro(global_position):
 		global_position = Vector3(antes.x, antes.y, antes.z)
 		v = minf(v, 1.0) * 0.5
-		_plana = Vector3.ZERO
+		fisica.plana = Vector3.ZERO
 		if chao < FUNDO and jogo.mundo.altura(antes.x, antes.z) < FUNDO: # caiu lá de cima: sai pela margem mais perto
 			_sai_da_agua()
 	if no_ar and is_on_floor() and queda <= 0.0:
@@ -444,6 +486,7 @@ func _move(delta: float, plana: Vector3) -> void:
 		saltos = 0
 		v *= 0.94
 		corpo.faz("desce", 1.4, 0.05)
+		fisica.leva_pancada(clampf(-queda * 0.16, 0.5, 2.2))
 		jogo.efeitos.poeira(global_position, 1.3)
 		AudioBusManager.toca("pousa", global_position, 0.0 if queda < -9.0 else -5.0)
 		if est == Est.MONTADO:
@@ -452,6 +495,11 @@ func _move(delta: float, plana: Vector3) -> void:
 		no_ar = true
 		saltos = 1
 		velocity.y = maxf(velocity.y, 0.6)
+	# cada quebra do terreno sente-se no dorso
+	var sobe := (global_position.y - antes.y) / maxf(delta, 0.001)
+	if not no_ar and absf(sobe - _subia) > 0.8:
+		fisica.leva_pancada(clampf((_subia - sobe) * 0.05, -0.25, 0.35))
+	_subia = sobe
 	# esbarrou: perde o balanço
 	var andou := ((global_position - antes) * Vector3(1, 0, 1)).length()
 	var devia := plana.length() * delta
@@ -465,7 +513,7 @@ func _move(delta: float, plana: Vector3) -> void:
 			v *= 0.3
 		else:
 			v *= 0.9
-		_plana *= 0.5
+		fisica.plana *= 0.5
 
 
 ## Pedra baixa ou soleira: levanta as patas e passa por cima.
@@ -484,7 +532,7 @@ func _sai_da_agua() -> void:
 		for i in 16:
 			var x := global_position.x + cos(i * TAU / 16.0) * r
 			var z := global_position.z + sin(i * TAU / 16.0) * r
-			if jogo.mundo.altura(x, z) > MapaMundo.MAR + 0.1 and not _ocupado(Vector3(x, jogo.mundo.altura(x, z), z)):
+			if jogo.mundo.altura(x, z) > MapaMundo.MAR + 0.1 and not ocupado(Vector3(x, jogo.mundo.altura(x, z), z)):
 				global_position = Vector3(x, jogo.mundo.altura(x, z) + 0.1, z)
 				jogo.efeitos.agua(global_position)
 				return
@@ -495,7 +543,7 @@ func salta() -> bool:
 	if derrapa or saltos >= 2 or no_ar and velocity.y > 5.5:
 		return false
 	var segundo := no_ar
-	velocity.y = SALTO_2 if segundo else SALTO
+	velocity.y = dados.salto_2 if segundo else dados.salto
 	saltos = 2 if segundo else 1
 	no_ar = true
 	v = maxf(v, 5.0) + 0.6
@@ -596,8 +644,11 @@ func _physics_process(delta: float) -> void:
 			corpo.faz("empina", 1.2, 0.1)
 			voz()
 	corpo.sossega("pasta" if est == Est.SOLTO and longe > 3.5 and jogo.partida.fase != "noite" else "parado")
+	_ve_piso(delta)
 	var vm := 0.0
 	var alvo := rumo
+	var trava := false
+	var solto := false
 	match est:
 		Est.FOGE:
 			_foge_t -= delta
@@ -605,44 +656,49 @@ func _physics_process(delta: float) -> void:
 			if a:
 				var d := global_position - a.global_position
 				alvo = atan2(-d.x, -d.z)
-			vm = 9.0
+			vm = dados.canter
 			if _foge_t <= 0.0:
 				est = Est.SOLTO
 		Est.VEM:
-			var d := h - global_position
-			alvo = atan2(-d.x, -d.z)
-			vm = 9.5 if longe > 9.0 else 4.0 if longe > 4.5 else 2.2
-			_vem_t += delta
-			if longe < 2.4 or _vem_t > 12.0:
-				est = Est.SOLTO
-			elif longe < _vem_d - 0.5:
-				_vem_d = longe
-				_empata = 0.0
-			else:
-				_empata += delta
-				if _empata > 1.2:
-					_empata = 0.0
-					_vem_d = 99.0
-					if _surge(h):
-						est = Est.VEM
-	if vm > 0.0:
+			var q := chamada.quadro(delta)
+			alvo = q.x
+			vm = q.y
+			trava = q.z > 0.5
+		Est.SOLTO: # acabaram de saltar da sela: leva o balanço até ao fim e volta a passo largo
+			solto = true
+			if _volta_so > 0.0 and v < 0.6:
+				_volta_so -= delta
+				if _volta_so < 4.8:
+					_volta_so = 0.0
+					if longe > 11.0:
+						chamada.regressa()
+	if v > 1.0 or vm > 0.0:
 		_vez += 1
 		if _vez % 4 == 0:
-			var l := _livre(alvo, 5.0)
+			var ate := 4.0 + v * 0.7
+			var l := _livre(alvo, ate)
 			_desvio = 0.0
-			if l < 4.0:
+			if l < ate - 1.0:
 				for a in VISTAS:
-					var n := _livre(alvo + a, 5.0)
+					var n := _livre(alvo + a, ate) - absf(a) * 0.8
 					if n > l + 0.4:
 						l = n
 						_desvio = a
-		alvo += _desvio
-	rumo = rotate_toward(rumo, alvo, (3.2 if v > 6.0 else 5.0) * delta) if vm > 0.0 else rumo
-	v = move_toward(v, vm, (11.0 if v > vm else 8.0) * delta)
-	if v < 0.01 and is_on_floor():
+			if solto and l < v * v * 0.10:
+				trava = true
+	if derrapa and v < 1.1:
+		derrapa = false
+		if corpo.gesto == "trava":
+			corpo.larga()
+	var dif := angle_difference(rumo, alvo + _desvio)
+	if not solto and absf(dif) > 0.9:
+		vm = minf(vm, 3.2)
+	if v < 0.01 and vm <= 0.0 and absf(dif) < 0.03 and is_on_floor():
 		return
-	_plana = frente() * v
-	_move(delta, _plana)
+	fisica.anda(delta, vm, false, trava, solto)
+	fisica.vira(delta, dif, 0.0, false, no_ar)
+	fisica.leva(delta, no_ar)
+	_move(delta, fisica.plana)
 
 
 func _process(delta: float) -> void:
@@ -652,31 +708,34 @@ func _process(delta: float) -> void:
 		imagem(delta)
 
 
-## Inclinação do corpo pela ladeira e pela curva, e a animação. Montado, quem chama é o herói.
+## Inclinação do corpo pela ladeira e pela curva, a animação e as patas. Montado, quem chama é o herói.
 func imagem(delta: float) -> void:
 	corpo.velocidade = v
-	var f := frente()
-	var p := global_position
+	var chao: Callable = _chao if global_position.distance_to(jogo.camara.lente.global_position) < 26.0 else jogo.mundo.altura
+	apoio.le(delta, global_position, frente(), chao)
 	var quer := 0.0
 	if no_ar:
 		quer = clampf(velocity.y * 0.028, -0.30, 0.26)
 		if corpo.gesto == "sobe" and velocity.y < -1.5:
 			corpo.larga()
 	else:
-		quer = atan(clampf((jogo.mundo.altura(p.x + f.x * 0.9, p.z + f.z * 0.9) - jogo.mundo.altura(p.x - f.x * 0.9, p.z - f.z * 0.9)) / 1.8, -0.6, 0.6)) * 0.85
+		quer = apoio.sobe * MountGrounding.AO_COMPRIDO
 	_sobe = lerpf(_sobe, quer, 1.0 - exp(-(5.0 if no_ar else 9.0) * delta))
-	_deita = lerpf(_deita, clampf(_w * v * 0.018, -0.24, 0.24), 1.0 - exp(-6.0 * delta))
-	corpo.rotation = Vector3(-_sobe, PI, 0)
-	corpo.rotation.z = -_deita
-	corpo.position.y = 0.02 - absf(_sobe) * 0.12
-	corpo.olha = lerpf(corpo.olha, clampf(_w * 0.28, -0.5, 0.5), 1.0 - exp(-5.0 * delta))
+	fisica.molas(delta, no_ar)
+	corpo.rotation = Vector3(-_sobe - fisica.arfa, PI, 0)
+	corpo.rotation.z = -(fisica.tomba + (0.0 if no_ar else apoio.lado * MountGrounding.DE_LADO))
+	corpo.position.y = 0.02 - apoio.desce + fisica.cede
+	# o pescoço entra na curva antes da garupa
+	corpo.olha = lerpf(corpo.olha, clampf(fisica.w * 0.34, -0.55, 0.55), 1.0 - exp(-5.0 * delta))
+	corpo.curva = lerpf(corpo.curva, clampf(fisica.w * 0.10, -0.16, 0.16), 1.0 - exp(-4.0 * delta))
 	corpo.anima(delta)
+	apoio.assenta(delta, corpo, chao, no_ar, global_position.distance_to(jogo.camara.lente.global_position))
 
 
 func _pisou(pata: int) -> void:
 	var o := global_position + frente() * (0.7 if pata < 2 else -0.7) + global_basis.x * (0.2 if pata % 2 else -0.2)
 	var perto := est == Est.MONTADO
-	if not perto and global_position.distance_to(jogo.heroi.global_position) > 30.0:
+	if not perto and global_position.distance_to(jogo.heroi.global_position) > (70.0 if est == Est.VEM else 30.0):
 		return
 	var agua := o.y < MapaMundo.MAR + 0.2
 	if agua:

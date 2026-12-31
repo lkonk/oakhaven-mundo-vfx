@@ -8,7 +8,7 @@ extends Node
 signal mudou(de: int, para: int)
 signal enlacou(elos: int)
 
-enum E { IDLE, MOVE, AIR, DODGE, ATTACK, CAST, PARRY, DRINK, STAGGER, SWIM, CLIMB, DEAD, RIDE, QUICKSTEP, EXECUTE, TRANSFORM }
+enum E { IDLE, MOVE, AIR, DODGE, ATTACK, CAST, PARRY, DRINK, STAGGER, SWIM, CLIMB, DEAD, RIDE, QUICKSTEP, EXECUTE, TRANSFORM, DISMOUNT }
 
 const CASAS: Array[String] = ["casa1", "casa2", "casa3", "casa4"]
 const LACO := 0.07

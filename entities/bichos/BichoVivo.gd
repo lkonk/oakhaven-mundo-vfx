@@ -23,6 +23,8 @@ var marcha := 0
 var gesto := ""
 ## Para onde vira a cabeça (rad), para o lado.
 var olha := 0.0
+## Quanto a garupa dobra ao contrário do pescoço, nas curvas (rad).
+var curva := 0.0
 
 var _marchas: Array[String] = MARCHAS
 var _fase := 0.0
@@ -243,6 +245,8 @@ func _posa() -> void:
 		var r := Quaternion(v.x, v.y, v.z, v.w)
 		if olha != 0.0 and i in _pescoco:
 			r = Quaternion(Vector3.UP, olha / _pescoco.size()) * r
+		elif i == 1 and curva != 0.0:
+			r = Quaternion(Vector3.UP, -curva) * r
 		esqueleto.set_bone_pose_rotation(i, r)
 
 

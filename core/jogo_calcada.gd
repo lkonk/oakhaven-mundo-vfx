@@ -75,6 +75,7 @@ func _ready() -> void:
 	camara = CamaraCalcada.new()
 	add_child(camara)
 	camara.prepara(self)
+	camara.escala.aprende(mundo.cenario.obras)
 	heroi = HEROI.instantiate()
 	add_child(heroi)
 	heroi.prepara(self)

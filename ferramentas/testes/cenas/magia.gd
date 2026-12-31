@@ -224,7 +224,7 @@ func sela():
 	j.montaria.poe(h.global_position + Vector3(1.5, 0, 0), 0.6); await r.q(4); h.monta(); await r.seg(0.9)
 	ve("a cavalo", h.estado == E.RIDE)
 	var i = j._nasce("afogado", h.global_position.x - sin(0.6) * 8.0, h.global_position.z - cos(0.6) * 8.0, "prova"); i._poe_guarda(""); i.vida = 9000.0; i.vida_cheia = 9000.0
-	h.pede("poder"); await r.seg(0.9)
-	ve("lume na sela só para quem conjura", (i.vida < 9000.0) == h.caster.can_use_magic(), "%d" % (9000 - i.vida))
+	h.pede("poder"); await r.q(3); var gesto: String = h.montado.gesto; await r.seg(0.9)
+	ve("lume na sela só para quem conjura", (gesto == "poder") == h.caster.can_use_magic(), "gesto '%s', dano %d" % [gesto, 9000 - i.vida]) # os outros atiram o consumível
 	i.vida = 9000.0; j.magia._descansos.clear(); j.magia._folego = 0.0; h.pede("casa1"); await r.seg(1.0)
 	ve("casa na sela", (j.magia.descanso(p.mao[0]) > 0.0) == h.caster.can_use_magic(), "estado %d" % h.estado)

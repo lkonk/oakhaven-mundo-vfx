@@ -1,7 +1,7 @@
 class_name EstadoGolpe
 extends EstadoHeroi
 ## O golpe da arma: preparo, pancada (a HitBox abre), recuperação que se corta na janela certa.
-## Guarda também a série e serve os golpes dados a cavalo, que não passam por este estado.
+## Guarda também a série e serve os golpes dados a cavalo (MountedCombatComponent), que não passam por este estado.
 
 @export var hitbox: HitBox3D
 
@@ -120,8 +120,8 @@ func sai() -> void:
 	h.rasto.para()
 
 
-## A pancada em si: abre a HitBox, ou solta o tiro.
-func pancada() -> void:
+## A pancada em si: abre a HitBox, ou solta o tiro. `aberta`: segundos que fica a ver (a cavalo, mais).
+func pancada(aberta := -1.0) -> void:
 	var j := h.jogo
 	var p := j.partida
 	var dir := h.sentido
@@ -150,7 +150,7 @@ func pancada() -> void:
 	if atual.get("atravessa", false): # já passou por quem queria ferir: apanha também quem ficou para trás
 		leque = 360.0
 		_centro -= dir * 1.2
-	var n := hitbox.abre(_centro, atual.raio, dir, leque, dados.hitbox_aberta)
+	var n := hitbox.abre(_centro, atual.raio, dir, leque, dados.hitbox_aberta if aberta < 0.0 else aberta)
 	h.oficio.remata(atual, _centro, dir, _peso)
 	if h.quem == "fernao" and h.oficio.familia == "":
 		n += _calor(n)
