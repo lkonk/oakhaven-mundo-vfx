@@ -19,6 +19,7 @@ const REGRAS := {
 	"casco_terra": [PASSOS, 45, 5, 0.08, 1.5], "casco_pedra": [PASSOS, 45, 5, 0.06, 1.5], "casco_madeira": [PASSOS, 45, 5, 0.06, 1.5], "casco_agua": [PASSOS, 60, 4, 0.08, 1.5],
 	"relincho": [COMBATE, 1200, 1, 0.07, 1.0], "assobio": [COMBATE, 600, 1, 0.02, 0.0], "derrapa": [PASSOS, 500, 1, 0.06, 1.0], "espora": [PASSOS, 400, 1, 0.05, 1.0],
 	"carne": [COMBATE, 50, 3, 0.08, 1.5], "metal": [COMBATE, 50, 3, 0.08, 1.5], "alma": [COMBATE, 50, 3, 0.08, 1.5], "corta": [COMBATE, 60, 3, 0.09, 1.5], "aviso": [COMBATE, 150, 2, 0.04, 0.5], "sussurro": [COMBATE, 400, 2, 0.06, 1.0],
+	"aparo": [COMBATE, 60, 2, 0.05, 1.0], "aparo_perfeito": [COMBATE, 120, 1, 0.02, 0.0], "transforma": [COMBATE, 150, 1, 0.03, 0.5], "transforma_fecha": [COMBATE, 150, 1, 0.03, 0.5], "executa": [COMBATE, 200, 1, 0.03, 0.5], "passo_seco": [COMBATE, 90, 2, 0.06, 1.0],
 	"rosna": [COMBATE, 700, 2, 0.07, 1.0], "geme": [COMBATE, 900, 1, 0.06, 1.0], "morte": [COMBATE, 200, 2, 0.06, 1.0],
 	"agua": [AMBIENTE, 200, 2, 0.08, 1.5], "badalada": [NARRATIVA, 800, 1, 0.0, 0.0], "sino": [NARRATIVA, 1500, 1, 0.0, 0.0], "canto": [NARRATIVA, 3000, 1, 0.0, 0.0], "trompa": [NARRATIVA, 3000, 1, 0.0, 0.0],
 	"toque": [UI, 40, 1, 0.02, 0.0], "vira": [UI, 100, 1, 0.03, 0.0], "moeda": [UI, 100, 1, 0.03, 0.0], "nivel": [UI, 500, 1, 0.0, 0.0], "folha": [UI, 300, 1, 0.03, 0.0]}

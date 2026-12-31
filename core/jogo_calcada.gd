@@ -3,6 +3,8 @@ extends Node3D
 ## A Calçada dos Afogados. Junta mundo, herói, inimigos, gente, relógio e interface.
 ## Os números estão em DadosCalcada; o estado, em Partida; o relógio, em VigiliaCalcada.
 
+## O herói com os nós de luta: HurtBox, HitBox, StateMachine, Aparo, Rally e FormaDaArma.
+const HEROI := preload("res://entities/heroes/heroi_calcada.tscn")
 const LANCADOR := preload("res://mundo_vfx/vfx/vfx_lancador.tscn")
 const ALTAR := Vector2(3.0, -50.0) # onde se escolhe o herói
 
@@ -72,7 +74,7 @@ func _ready() -> void:
 	camara = CamaraCalcada.new()
 	add_child(camara)
 	camara.prepara(self)
-	heroi = HeroiCalcada.new()
+	heroi = HEROI.instantiate()
 	add_child(heroi)
 	heroi.prepara(self)
 	heroi.veste("brites")

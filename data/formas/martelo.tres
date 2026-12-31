@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="WeaponFormData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/WeaponFormData.gd" id="1_nw8rc"]
+
+[resource]
+script = ExtResource("1_nw8rc")
+nome = "Malho de forja"
+frase = "O cabo dobra de tamanho e cada pancada abana o chão."
+pescoco = 0.85
+haste = 1.32
+cauda = 1.15
+cabeca = 1.35
+largura = 1.55
+junta = false
+rasto = Color(0, 0, 0, 0)
+ritmo = 0.86
+dano = 1.42
+alcance = 0.7
+arco = 1.0
+folego = 1.35
+abala = 0.8
+firme = true
+golpes = {}
+abre = {
+"a": "golpe_3",
+"arco": 200.0,
+"bate": 0.64,
+"dano": 1.7,
+"fim": 1.0,
+"forte": true,
+"lua": true,
+"passo": 1.5,
+"raio": 0.4,
+"ritmo": 1.12
+}
+fecha = {
+"a": "investida",
+"arco": 90.0,
+"bate": 0.31,
+"dano": 1.35,
+"fim": 0.72,
+"passo": 2.4,
+"raio": 0.0,
+"ritmo": 1.2
+}

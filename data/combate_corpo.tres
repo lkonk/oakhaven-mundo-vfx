@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="MeleeCombatData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/MeleeCombatData.gd" id="1_sgmpk"]
+
+[resource]
+script = ExtResource("1_sgmpk")
+passo_dura = 0.42
+passo_iframes = 0.28
+passo_velocidade = Vector2(12.5, 2.6)
+passo_custo = 0.62
+passo_corta = 0.58
+rola_dura = 0.74
+rola_iframes = 0.42
+rola_velocidade = Vector2(8.6, 3.2)
+rola_corta = 0.72
+rola_custo = 18.0
+lado_ritmo = 0.8
+tras_ritmo = 0.62
+corta_golpe = 0.13
+corta_esquiva = 0.08
+hitbox_aberta = 0.09
+hitbox_inimigo = 0.05
+rally_parte = 0.62
+rally_guarda = 1.0
+rally_segura = 1.3
+rally_esvazia = 1.7
+rally_por_dano = 0.42
+perfeito = 0.14
+normal_mais = 0.08
+martela = 0.45
+normal_aprumo = 8.0
+normal_por_dano = 0.35
+normal_folego = 9.0
+normal_abala = 14.0
+pausa_normal = 0.05
+pausa_perfeito = 0.13
+exposto = 2.4
+exposto_chefe = 1.9
+execucao_alcance = 2.7
+execucao_dano = 3.2
+execucao_dano_chefe = 2.5
+execucao_fulgor = 0.5

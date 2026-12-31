@@ -7,6 +7,8 @@ const DURA := 0.8
 var _numeros: Array[Array] = [] # [onde, texto, idade, forte]
 var _sangue := 0.0
 var _havia := false
+## Inimigo de guarda partida ao alcance da execução. O botão do golpe acende-se por ele.
+var executavel: InimigoCalcada
 
 
 func recomeca() -> void:
@@ -31,7 +33,8 @@ func avanca(delta: float) -> void:
 		n[2] += delta
 	while not _numeros.is_empty() and _numeros[0][2] > DURA:
 		_numeros.pop_front()
-	var ha := _sangue > 0.0 or not _numeros.is_empty() or _fraco() or jogo.heroi.preso or jogo.mestre.vivos().any(_mostra)
+	executavel = jogo.heroi.execucao.procura() if jogo.heroi.is_on_floor() and jogo.heroi.estado != CombatFSM.E.EXECUTE else null
+	var ha := _sangue > 0.0 or not _numeros.is_empty() or _fraco() or jogo.heroi.preso or jogo.mestre.vivos().any(func(i: InimigoCalcada) -> bool: return _mostra(i) or i.exposto > 0.0)
 	if ha or _havia: # segue a câmera: enquanto houver algo colado ao mundo, desenha sempre
 		queue_redraw()
 	_havia = ha
@@ -71,12 +74,31 @@ func _draw() -> void:
 			var q := c.unproject_position(p)
 			icone("mira", q, 17, Color(TINTA, 0.55))
 			icone("mira", q, 15, Color(1, 0.95, 0.85, 0.92))
+	for i in jogo.mestre.vivos():
+		if i.exposto > 0.0 and h.estado != CombatFSM.E.EXECUTE:
+			_marca_execucao(i, c)
 	for n in _numeros:
 		if c.is_position_behind(n[0]):
 			continue
 		var k: float = n[2] / DURA
 		var q := c.unproject_position(n[0]) - Vector2(0, 40.0 * (1.0 - pow(1.0 - k, 2.0)))
 		escreve(FORTE, n[1], q, int((31.0 if n[3] else 23.0) * (1.0 + 0.35 * smoothstep(0.16, 0.0, k))), Color(BRASA if n[3] else OSSO, smoothstep(1.0, 0.55, k)), 1)
+
+
+## Guarda partida: um losango no peito que se fecha com o tempo que resta. Ao alcance, acende e diz a tecla.
+func _marca_execucao(i: InimigoCalcada, c: Camera3D) -> void:
+	var p := i.global_position + Vector3(0, i.ficha.altura * 0.62, 0)
+	if c.is_position_behind(p):
+		return
+	var q := c.unproject_position(p)
+	var perto := i == executavel
+	var cheio := jogo.heroi.dados.exposto_chefe if i.ficha.chefe else jogo.heroi.dados.exposto
+	var r := lerpf(13.0, 30.0, clampf(i.exposto / cheio, 0.0, 1.0)) * (1.0 + (0.07 * sin(Time.get_ticks_msec() * 0.018) if perto else 0.0))
+	losango(q, r + 2.5, Color(TINTA, 0.65), false)
+	losango(q, r, Color(BRASA if perto else OSSO, 0.98 if perto else 0.6), false)
+	losango(q, 5.0, Color(BRASA if perto else OSSO, 0.95))
+	if perto and InputRouter.fisico:
+		glifo("golpe", q + Vector2(0, r + 22.0), 15)
 
 
 func _moldura(cor: Color) -> void:

@@ -1,0 +1,85 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://entities/heroes/heroi_calcada.gd" id="1"]
+[ext_resource type="Resource" path="res://data/combate_corpo.tres" id="2"]
+[ext_resource type="Script" path="res://combat/HurtBox3D.gd" id="3"]
+[ext_resource type="Script" path="res://combat/HitBox3D.gd" id="4"]
+[ext_resource type="Script" path="res://combat/CombatFSM.gd" id="5"]
+[ext_resource type="Script" path="res://combat/estados/EstadoRola.gd" id="6"]
+[ext_resource type="Script" path="res://combat/estados/EstadoQuickstep.gd" id="7"]
+[ext_resource type="Script" path="res://combat/estados/EstadoGolpe.gd" id="8"]
+[ext_resource type="Script" path="res://combat/estados/EstadoAparo.gd" id="9"]
+[ext_resource type="Script" path="res://combat/estados/EstadoExecucao.gd" id="10"]
+[ext_resource type="Script" path="res://combat/estados/EstadoTransforma.gd" id="11"]
+[ext_resource type="Script" path="res://combat/ParryComponent.gd" id="12"]
+[ext_resource type="Script" path="res://combat/RallyComponent.gd" id="13"]
+[ext_resource type="Script" path="res://combat/WeaponFormComponent.gd" id="14"]
+
+[sub_resource type="CapsuleShape3D" id="corpo"]
+radius = 0.33
+height = 1.75
+
+[node name="Heroi" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1")
+dados = ExtResource("2")
+
+[node name="Corpo" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+shape = SubResource("corpo")
+
+[node name="HurtBox" type="Area3D" parent="."]
+script = ExtResource("3")
+camada = 256
+
+[node name="HitBox" type="Area3D" parent="."]
+script = ExtResource("4")
+procura = 512
+
+[node name="Aparo" type="Node" parent="."]
+script = ExtResource("12")
+dados = ExtResource("2")
+
+[node name="Rally" type="Node" parent="."]
+script = ExtResource("13")
+dados = ExtResource("2")
+
+[node name="FormaDaArma" type="Node" parent="."]
+script = ExtResource("14")
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="Rolamento" type="Node" parent="StateMachine"]
+script = ExtResource("6")
+estado = 3
+dados = ExtResource("2")
+
+[node name="Quickstep" type="Node" parent="StateMachine" node_paths=PackedStringArray("rola")]
+script = ExtResource("7")
+rola = NodePath("../Rolamento")
+estado = 13
+dados = ExtResource("2")
+
+[node name="Golpe" type="Node" parent="StateMachine" node_paths=PackedStringArray("hitbox")]
+script = ExtResource("8")
+hitbox = NodePath("../../HitBox")
+estado = 4
+dados = ExtResource("2")
+
+[node name="Aparo" type="Node" parent="StateMachine" node_paths=PackedStringArray("tempo")]
+script = ExtResource("9")
+tempo = NodePath("../../Aparo")
+estado = 6
+dados = ExtResource("2")
+
+[node name="Execucao" type="Node" parent="StateMachine"]
+script = ExtResource("10")
+estado = 14
+dados = ExtResource("2")
+
+[node name="Transformacao" type="Node" parent="StateMachine"]
+script = ExtResource("11")
+estado = 15
+dados = ExtResource("2")

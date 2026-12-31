@@ -21,7 +21,21 @@ var jogo: JogoCalcada
 var ficha := {}
 var figura: Figura
 var quem := "brites"
-var fsm := CombatFSM.new()
+## Os nós da cena (heroi_calcada.tscn).
+@onready var corpo: CollisionShape3D = $Corpo
+@onready var hurtbox: HurtBox3D = $HurtBox
+@onready var hitbox: HitBox3D = $HitBox
+@onready var fsm: CombatFSM = $StateMachine
+@onready var rola: EstadoRola = $StateMachine/Rolamento
+@onready var passo: EstadoQuickstep = $StateMachine/Quickstep
+@onready var golpe: EstadoGolpe = $StateMachine/Golpe
+@onready var aparo: EstadoAparo = $StateMachine/Aparo
+@onready var execucao: EstadoExecucao = $StateMachine/Execucao
+@onready var troca: EstadoTransforma = $StateMachine/Transformacao
+@onready var tempo_aparo: ParryComponent = $Aparo
+@onready var rally: RallyComponent = $Rally
+@onready var forma: WeaponFormComponent = $FormaDaArma
+@export var dados: MeleeCombatData
 var oficio := OficioCalcada.new(self)
 var estado: int:
 	get:
@@ -61,10 +75,7 @@ var _t: float:
 		return fsm.t
 	set(v):
 		fsm.t = v
-var _golpe := {}
-var _bateu := 0
-var _passo_n := 0
-var _dir := Vector3.FORWARD
+var sentido := Vector3.FORWARD
 var _no_ar := 0.0
 var _lancou := false
 var _solta_em := 0.82
@@ -80,7 +91,7 @@ var _invencivel := 0.0
 var _inclina := 0.0
 var _vy := 0.0
 var _tonto := 0.42
-var _rasto: RastoLamina
+var rasto: RastoLamina
 var _repouso := 0.0
 var _galga := 0.0 # quanto a figura ainda tem de subir para apanhar o corpo, depois de um degrau
 var _ladeira := 1.0
@@ -101,15 +112,13 @@ func prepara(j: JogoCalcada) -> void:
 	wall_min_slide_angle = deg_to_rad(6)
 	floor_constant_speed = true # a subir ou a descer, a passada mede o mesmo chão
 	floor_stop_on_slope = true
-	var c := CapsuleShape3D.new()
-	c.radius = 0.33
-	c.height = 1.75
-	var s := CollisionShape3D.new()
-	s.shape = c
-	s.position.y = 0.875
-	add_child(s)
-	_rasto = RastoLamina.new()
-	add_child(_rasto)
+	hurtbox.dono = self
+	hurtbox.mede(0.33, 1.75)
+	fsm.liga(self)
+	forma.h = self
+	rally.recuperou.connect(_no_rally)
+	rasto = RastoLamina.new()
+	add_child(rasto)
 
 
 func veste(q: String) -> void:
@@ -119,6 +128,7 @@ func veste(q: String) -> void:
 		figura.queue_free()
 	figura = Figura.new()
 	figura.quem = q
+	figura.luta = true
 	add_child(figura)
 	figura.chao = jogo.chao_em(self)
 	figura.pes.chao = figura.chao
@@ -139,10 +149,12 @@ func pega_arma() -> void:
 	var base: Dictionary = DadosCalcada.HEROIS[quem]
 	ficha = ArmasLivres.ficha(base, f) if f != "" else base.duplicate()
 	ficha.rasto = oficio.cor(ficha.rasto)
-	figura.empunha(f if f != "" else Elenco.LISTA[quem].arma, f == "adagas")
+	var peca: String = f if f != "" else Elenco.LISTA[quem].arma
+	figura.empunha(peca, f == "adagas")
+	ficha = forma.pega(peca, ficha)
 	figura.arma.visible = true
-	_rasto.para()
-	_rasto.cor = ficha.rasto
+	rasto.para()
+	rasto.cor = ficha.rasto
 	fsm.laco_firme = jogo.partida.sabe("v2")
 	calor = 0
 
@@ -157,7 +169,28 @@ func troca_arma() -> void:
 	mede()
 	figura.acende(0.25)
 	AudioBusManager.toca("metal", global_position, -8.0)
-	jogo.hud.aviso(ficha.arma if oficio.familia == "" else String(jogo.partida.na_mao().get("n", ficha.arma)))
+	jogo.hud.aviso(ficha.arma if oficio.familia == "" or forma.pesada() else String(jogo.partida.na_mao().get("n", ficha.arma)))
+
+
+## Muda a forma da arma, com o estalo e as faíscas. Os golpes passam a ser os da outra forma.
+func transforma() -> void:
+	if forma.dados == null:
+		return
+	forma.muda()
+	ficha = forma.ficha_atual()
+	rasto.cor = ficha.rasto
+	var l := figura.lamina()
+	jogo.efeitos.estalo(figura.arma.global_transform * Vector3(0, l.x, 0), figura.arma.global_transform * Vector3(0, l.y, 0), forma.pesada())
+	AudioBusManager.toca("transforma" if forma.pesada() else "transforma_fecha", global_position, 0.0)
+	figura.acende(0.2)
+	jogo.camara.treme(0.16 if forma.pesada() else 0.08)
+	jogo.hud.aviso(forma.nome())
+
+
+## Parte da vida voltou a bater: um brilho cor de brasa no peito, do lado de quem levou.
+func _no_rally(q: float) -> void:
+	if q >= 1.0:
+		jogo.efeitos.brilho(global_position + Vector3(0, 1.25, 0) + frente() * 0.2, 0.7, Color(1.0, 0.45, 0.2))
 
 
 ## Volta a ler vida, fôlego e aprumo da partida (nível, atributos, melhorias).
@@ -184,7 +217,7 @@ func aparece(onde: Vector3, olha: float) -> void:
 	global_position = onde
 	velocity = Vector3.ZERO
 	rotation.y = olha
-	_dir = Vector3(-sin(olha), 0, -cos(olha))
+	sentido = Vector3(-sin(olha), 0, -cos(olha))
 	if estado == E.RIDE:
 		_larga_sela()
 	preso = false
@@ -197,6 +230,17 @@ func aparece(onde: Vector3, olha: float) -> void:
 		figura.capa.arruma()
 
 
+## Levado por uma força durante `segundos`: investidas, recuos, saltos de poder.
+func arremessa(v: Vector3, segundos: float) -> void:
+	_corre_poder = v
+	_corre_t = segundos
+
+
+## Empurrão que se desfaz sozinho.
+func empurra(v: Vector3) -> void:
+	_empurra = v
+
+
 ## Uns segundos sem levar golpes, ao chegar ou ao levantar.
 func descansa(segundos: float) -> void:
 	_invencivel = maxf(_invencivel, segundos)
@@ -206,7 +250,7 @@ func frente() -> Vector3:
 	return -global_basis.z.normalized()
 
 
-func _rumo() -> Vector3:
+func para_onde() -> Vector3:
 	var b := Basis(Vector3.UP, jogo.camara.vista())
 	return (b * Vector3(mover.x, 0, mover.y)).limit_length(1.0)
 
@@ -216,6 +260,8 @@ func _physics_process(delta: float) -> void:
 		return
 	fsm.passo(delta)
 	oficio.quadro(delta)
+	rally.quadro(delta)
+	tempo_aparo.quadro(delta)
 	_invencivel = maxf(_invencivel - delta, 0.0)
 	_repouso += delta
 	if estado in [E.IDLE, E.MOVE, E.PARRY, E.SWIM, E.DRINK, E.RIDE]:
@@ -227,7 +273,7 @@ func _physics_process(delta: float) -> void:
 		vida_mudou.emit(vida, vida_max)
 	if preso and not fsm.alvo_vale(global_position, 24.0):
 		fsm.prende(jogo.mestre.mais_perto(global_position, frente(), 14.0))
-	var rumo := _rumo()
+	var rumo := para_onde()
 	var forca := rumo.length()
 	var vai := Vector3.ZERO
 	var acel := 11.0
@@ -257,7 +303,7 @@ func _physics_process(delta: float) -> void:
 			if _parado > 0.3 and global_position.y < agua + 4.6 and _acha_margem(rumo.normalized()):
 				_parado = 0.0
 				return
-			_ouve(no_chao)
+			ouve(no_chao)
 		E.AIR:
 			vai = _velocidade(rumo, forca)
 			acel = 3.2
@@ -274,20 +320,9 @@ func _physics_process(delta: float) -> void:
 				_salta()
 			elif no_chao and velocity.y <= 0.1:
 				_aterra()
-		E.DODGE:
-			var k := _t / 0.74
-			vai = _dir * lerpf(8.6, 3.2, smoothstep(0.25, 1.0, k))
-			acel = 24.0
-			if k >= 1.0 or (k > 0.72 and fsm.ordem != ""):
-				estado = E.IDLE
-				figura.solta_acao(0.2)
-				_ouve(no_chao)
-		E.ATTACK:
-			vai = _quadro_golpe(rumo, forca)
-			acel = 22.0
 		E.CAST:
 			vai = rumo * ANDA * 0.8
-			_vira_alvo(delta, 9.0)
+			vira_alvo(delta, 9.0)
 			if not _lancou and _t > 0.30:
 				_lancou = true
 				_solta_em = 0.82
@@ -301,18 +336,7 @@ func _physics_process(delta: float) -> void:
 			if _lancou and fsm.corta() or _t > float(_solta_em):
 				estado = E.IDLE
 				figura.solta_acao(0.22)
-				_ouve(no_chao)
-		E.PARRY:
-			vai = rumo * ANDA * 0.85
-			if preso:
-				_vira_alvo(delta, 10.0)
-			if not defende and _t > 0.25:
-				estado = E.IDLE
-				figura.solta_acao(0.2)
-			elif fsm.corta():
-				figura.solta_acao(0.1)
-				estado = E.IDLE
-				_ouve(no_chao)
+				ouve(no_chao)
 		E.DRINK:
 			vai = rumo * ANDA * 0.9
 			if not _lancou and _t > 0.62:
@@ -325,12 +349,12 @@ func _physics_process(delta: float) -> void:
 			if _t > 1.05 or _lancou and fsm.ordem == "esquiva":
 				estado = E.IDLE
 				figura.solta_acao(0.2)
-				_ouve(no_chao)
+				ouve(no_chao)
 		E.STAGGER:
 			acel = 6.0
 			if _t > _tonto:
 				estado = E.IDLE
-				_ouve(no_chao)
+				ouve(no_chao)
 		E.RIDE:
 			_cavalga(delta, rumo)
 			return
@@ -341,7 +365,7 @@ func _physics_process(delta: float) -> void:
 			var k := minf(_t / 0.7, 1.0)
 			global_position = _ica_de.lerp(_ica_ate, smoothstep(0.0, 1.0, k)) + Vector3(0, sin(k * PI) * 0.7, 0)
 			velocity = Vector3.ZERO
-			_vira(delta, _ica_ate - _ica_de, 10.0)
+			vira(delta, _ica_ate - _ica_de, 10.0)
 			_imagem(delta)
 			if k >= 1.0:
 				_vy = 0.0
@@ -350,6 +374,10 @@ func _physics_process(delta: float) -> void:
 		E.DEAD:
 			if _t > 3.2:
 				jogo.caiu_heroi()
+		_: # os estados de luta: cada um é um nó da StateMachine
+			var no := fsm.no()
+			vai = no.quadro(delta, rumo, forca, no_chao)
+			acel = no.acel
 	_empurra = _empurra.lerp(Vector3.ZERO, 1.0 - exp(-7.0 * delta))
 	if _corre_t > 0.0: # levado por um poder
 		_corre_t -= delta
@@ -362,8 +390,10 @@ func _physics_process(delta: float) -> void:
 	velocity.y = -2.0 if no_chao and velocity.y <= 0.0 else velocity.y - GRAVIDADE * (1.0 if velocity.y > 0.0 else 1.35) * delta
 	if collision_mask == 1 and estado != E.ATTACK:
 		collision_mask = 3
-	if estado in [E.IDLE, E.MOVE, E.AIR, E.DRINK] and forca > 0.05 or estado == E.DODGE:
-		_vira(delta, _dir if estado == E.DODGE else rumo, 14.0 if estado == E.DODGE else 10.0 if no_chao else 4.0)
+	if na_mira():
+		vira_alvo(delta, 11.0)
+	elif estado in [E.IDLE, E.MOVE, E.AIR, E.DRINK] and forca > 0.05:
+		vira(delta, rumo, 10.0 if no_chao else 4.0)
 	floor_max_angle = deg_to_rad(Passada.HEROI_MARGEM if global_position.y < agua + 3.6 else Passada.HEROI)
 	floor_snap_length = Passada.prende(Vector2(velocity.x, velocity.z).length(), delta)
 	_sobe_degrau(no_chao)
@@ -376,7 +406,7 @@ func _physics_process(delta: float) -> void:
 ## Soleira ou lanço de escada: passa por cima sem parar. O corpo sobe já, a figura vem atrás.
 func _sobe_degrau(no_chao: bool) -> void:
 	var plana := Vector3(velocity.x, 0, velocity.z)
-	if not no_chao or plana.length() < 0.8 or not (fsm.livre() or estado == E.DODGE):
+	if not no_chao or plana.length() < 0.8 or not (fsm.livre() or estado in [E.DODGE, E.QUICKSTEP]):
 		return
 	var h := Passada.degrau(self, plana.normalized())
 	if h > 0.04:
@@ -412,10 +442,13 @@ func _velocidade(rumo: Vector3, forca: float) -> Vector3:
 	var v := lerpf(0.9, ANDA, forca / 0.55) if forca < 0.55 else lerpf(ANDA, CORRE, inverse_lerp(0.55, 0.9, minf(forca, 0.9)))
 	if forca > 0.985 and InputRouter.disparar and folego > 1.0:
 		v = DISPARA
+	if na_mira():
+		var c := frente().dot(rumo.normalized()) # 1 a direito, 0 de lado, -1 para trás
+		v *= lerpf(dados.lado_ritmo, 1.0, c) if c > 0.0 else lerpf(dados.lado_ritmo, dados.tras_ritmo, -c)
 	return rumo.normalized() * v * _ladeira * float(ficha.passo) * (1.0 + jogo.partida.soma("vel"))
 
 
-func _vira(delta: float, dir: Vector3, rapidez: float) -> void:
+func vira(delta: float, dir: Vector3, rapidez: float) -> void:
 	if dir.length() < 0.05:
 		return
 	var antes := rotation.y
@@ -424,35 +457,51 @@ func _vira(delta: float, dir: Vector3, rapidez: float) -> void:
 	_inclina = lerpf(_inclina, clampf(giro * 0.045, -0.24, 0.24) * clampf(figura.velocidade / CORRE, 0.0, 1.2), 1.0 - exp(-8.0 * delta))
 
 
-func _vira_alvo(delta: float, rapidez: float) -> void:
-	var a := alvo if preso else jogo.mestre.mais_perto(global_position, frente() if mover.length() < 0.2 else _rumo(), 18.0 if estado == E.CAST else float(ficha.chega))
+func vira_alvo(delta: float, rapidez: float) -> void:
+	var a := alvo if preso else jogo.mestre.mais_perto(global_position, frente() if mover.length() < 0.2 else para_onde(), 18.0 if estado == E.CAST else float(ficha.chega))
 	if a:
-		_vira(delta, a.global_position - global_position, rapidez)
+		vira(delta, a.global_position - global_position, rapidez)
 	elif mover.length() > 0.2:
-		_vira(delta, _rumo(), rapidez)
+		vira(delta, para_onde(), rapidez)
 
 
-func _ouve(no_chao: bool) -> void:
+## Preso a um inimigo e a andar: o peito fica nele e os pés vão para onde a vara manda. A correr a sério, não.
+func na_mira() -> bool:
+	return preso and alvo != null and fsm.livre() and is_on_floor() and not (InputRouter.disparar and mover.length() > 0.8)
+
+
+## Gasta a ordem guardada: decide o estado que vem a seguir.
+func ouve(no_chao: bool) -> void:
 	if defende and no_chao and fsm.ordem == "":
-		estado = E.PARRY
-		_t = 0.0
-		figura.faz("aparar_segura", {"torso": true, "entra": 0.08})
+		aparo.comeca()
 		return
 	match fsm.ordem:
 		"golpe":
-			_passo_n = 0
-			_ataca(ficha.combo[0])
+			var aberto := execucao.procura() if no_chao else null
+			if aberto:
+				execucao.comeca(aberto)
+			else:
+				golpe.passo_n = 0
+				golpe.comeca(ficha.combo[0])
 		"pesado":
 			if figura.velocidade > 5.0:
-				_ataca(ficha.investe)
+				golpe.comeca(ficha.investe)
 			elif ficha.pesado.has("circulo") and curar_em > 0.0:
 				fsm.ordem = ""
 				jogo.hud.aviso("O círculo volta em %d s" % ceili(curar_em))
 			else:
-				_ataca(ficha.pesado)
+				golpe.comeca(ficha.pesado)
 		"esquiva":
-			if folego > 9.0:
-				_rola()
+			if folego > (9.0 if not preso else 5.0):
+				if preso and no_chao:
+					passo.comeca()
+				else:
+					rola.comeca()
+		"forma":
+			if forma.dados:
+				troca.comeca()
+			else:
+				fsm.gasta()
 		"frasco":
 			fsm.ordem = ""
 			if frascos <= 0:
@@ -503,136 +552,18 @@ func _aterra() -> void:
 		figura.faz("pousa", {"entra": 0.06, "ritmo": 1.5, "sai": 0.3})
 
 
-func _rola() -> void:
-	fsm.ordem = ""
-	folego = maxf(folego - float(ficha.get("rola", 18.0)) * (0.5 if jogo.partida.tem("penas") else 1.0) * (0.7 if jogo.partida.sabe("fuso") else 1.0), 0.0)
-	oficio.esquivou()
-	estado = E.DODGE
-	_t = 0.0
-	_dir = _rumo().normalized() if mover.length() > 0.2 else frente()
-	_invencivel = 0.42
-	figura.faz("rola", {"ritmo": 1.95, "entra": 0.05, "sai": 0.22})
-	jogo.efeitos.poeira(global_position, 0.8)
-	AudioBusManager.toca("rola", global_position, -4.0)
-
-
-func _ataca(g: Dictionary) -> void:
-	fsm.ordem = ""
-	if folego < 6.0:
-		return
-	folego -= 9.0 if not g.get("forte", false) else 18.0
-	estado = E.ATTACK
-	_t = 0.0
-	g = oficio.prepara(g)
-	_golpe = g
-	_bateu = 0
-	var a := alvo if preso else jogo.mestre.mais_perto(global_position, _rumo() if mover.length() > 0.2 else frente(), float(ficha.chega))
-	_dir = ((a.global_position - global_position) * Vector3(1, 0, 1)).normalized() if a else (_rumo().normalized() if mover.length() > 0.2 else frente())
-	figura.faz(g.a, {"ritmo": g.get("ritmo", 1.0), "entra": 0.07, "sai": 0.22})
-	if not g.has("tiro") and not g.has("circulo"):
-		_rasto.comeca(figura)
-	if g.get("atravessa", false): # passa por entre eles
-		_invencivel = maxf(_invencivel, 0.4)
-		collision_mask = 1
-	if g.get("recua", false):
-		_corre_poder = -_dir * 15.0
-		_corre_t = 0.24
-		_invencivel = maxf(_invencivel, 0.3)
-
-
-func _quadro_golpe(rumo: Vector3, forca: float) -> Vector3:
-	var c: float = _t * float(_golpe.get("ritmo", 1.0))
-	var bate: float = _golpe.bate
-	var chega_se := 1.0 if not _golpe.get("atravessa", false) else -9.0
-	_vira(get_physics_process_delta_time(), _dir, 16.0 if c < bate else 0.0)
-	if _bateu == 0 and c >= bate or _bateu == 1 and _golpe.has("bate2") and c >= float(_golpe.bate2):
-		_bateu += 1
-		_bate()
-	if c >= bate + 0.13 and (_bateu > 1 or not _golpe.has("bate2") or c > float(_golpe.bate2) + 0.1):
-		_rasto.para()
-		if fsm.ordem == "golpe" and _golpe.get("de", _golpe) in ficha.combo:
-			_passo_n = (_passo_n + 1) % ficha.combo.size()
-			_ataca(ficha.combo[_passo_n])
-			return Vector3.ZERO
-		if fsm.corta():
-			estado = E.IDLE
-			_ouve(is_on_floor())
-			return Vector3.ZERO
-	if c >= float(_golpe.fim):
-		estado = E.IDLE
-		_rasto.para()
-		if forca > 0.1:
-			figura.solta_acao(0.25)
-		elif _golpe.has("volta"):
-			figura.faz(_golpe.volta, {"entra": 0.05, "sai": 0.3})
-		return rumo * ANDA
-	var d := INF
-	if alvo or jogo.mestre.mais_perto(global_position, _dir, 5.0):
-		var q := alvo if preso and alvo else jogo.mestre.mais_perto(global_position, _dir, 5.0)
-		if q:
-			d = ((q.global_position - global_position) * Vector3(1, 0, 1)).length() - q.ficha.raio
-	if float(_golpe.passo) > 0.0 and c > bate - 0.2 and c < bate + 0.03 and d > chega_se:
-		return _dir * float(_golpe.passo) / 0.23
-	return Vector3.ZERO
-
-
-func _bate() -> void:
-	var p := jogo.partida
-	var peso: float = _golpe.dano * p.forca() * fsm.bonus()
-	var forte: bool = _golpe.get("forte", false)
-	var mira := alvo if preso else jogo.mestre.mais_perto(global_position, _dir, float(ficha.chega) if float(ficha.chega) > 9.0 else 15.0)
-	if _golpe.has("circulo"):
-		curar_em = 14.0
-		jogo.abre_circulo(jogo.no_chao(global_position))
-		return
-	if _golpe.has("tiro"):
-		_dispara(peso, mira)
-		oficio.remata(_golpe, global_position, _dir, peso)
-		return
-	var centro := global_position + _dir * 0.4
-	if _golpe.has("chao"):
-		centro = jogo.no_chao(global_position + _dir * 1.7)
-		jogo.efeitos.pancada(centro, _golpe.chao)
-		AudioBusManager.toca("pancada", centro, -2.0)
-		jogo.camara.treme(0.3)
-	AudioBusManager.toca("corta", global_position)
-	if _golpe.has("lua"):
-		jogo.efeitos.meia_lua(global_position + Vector3(0, 1.05, 0), rotation.y, float(_golpe.raio), ficha.rasto)
-	var arco: float = _golpe.arco if not _golpe.has("chao") else 360.0
-	var n := oficio.fere(centro, _golpe.raio, peso, _dir, arco, 5.0 if forte else 2.5, _golpe)
-	oficio.remata(_golpe, centro, _dir, peso)
-	if quem == "fernao" and oficio.familia == "":
-		if _golpe.has("calor") and calor >= 5:
-			calor = 0
-			jogo.efeitos.anel(centro, Color(1.0, 0.42, 0.1), 6.0)
-			jogo.efeitos.fagulhas(centro)
-			AudioBusManager.toca("estoura", centro, 3.0)
-			jogo.camara.treme(0.7)
-			n += jogo.mestre.fere(centro, 5.5, 70.0 * p.forca(), Vector3.ZERO, 360.0, 9.0)
-		elif n > 0:
-			calor = mini(calor + 1, 5)
-	if p.tem("brasa") and _golpe.get("de", {}) == ficha.combo[2]:
-		jogo.efeitos.anel(centro, Color(1.0, 0.4, 0.1), 4.0)
-		jogo.mestre.fere(centro, 3.8, 16.0 * p.fe(), Vector3.ZERO, 360.0, 2.0)
-	if n > 0:
-		fsm.elo("arma")
-		acende_fulgor(0.10 * minf(n, 3) * (1.6 if forte else 1.0))
-		jogo.camara.golpe(_dir, 0.34 if forte else 0.18)
-		jogo.impacto.para(0.085 if forte else 0.045)
-
-
-func _dispara(peso: float, mira: InimigoCalcada) -> void:
-	var t: String = _golpe.tiro
-	var de := global_position + Vector3(0, 1.5 if estado != E.RIDE else 2.6, 0) + _dir * 0.5
+func dispara(peso: float, mira: InimigoCalcada) -> void:
+	var t: String = golpe.atual.tiro
+	var de := global_position + Vector3(0, 1.5 if estado != E.RIDE else 2.6, 0) + sentido * 0.5
 	if t in ["chama", "luz"]:
 		de = figura.arma.global_transform * Vector3(0, 0.84, 0)
-	var n := int(_golpe.get("leque", 1))
+	var n := int(golpe.atual.get("leque", 1))
 	for i in n:
 		var lado := (i - (n - 1) * 0.5) * 0.2
-		jogo.atira(de, mira if lado == 0.0 or t == "luz" else null, peso, t, _dir.rotated(Vector3.UP, lado))
+		jogo.atira(de, mira if lado == 0.0 or t == "luz" else null, peso, t, sentido.rotated(Vector3.UP, lado))
 	AudioBusManager.toca("fogo" if t == "chama" else "corta", global_position, -3.0)
 	if t == "machado" or t == "setaforte":
-		jogo.camara.golpe(_dir, 0.16)
+		jogo.camara.golpe(sentido, 0.16)
 	if t == "machado": # vai e volta
 		figura.arma.visible = false
 
@@ -654,32 +585,15 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 	if jogo.partida.tem("sal") and quem_bate and quem_bate.ficha.quem in ["afogado", "rastejo", "lanceiro"]:
 		dano *= 0.8
 	var fora := ((global_position - de) * Vector3(1, 0, 1)).normalized()
-	if estado == E.PARRY and frente().dot(-fora) > 0.2:
-		var peito := global_position + frente() * 0.6 + Vector3(0, 1.25, 0)
-		jogo.efeitos.aparo(peito)
-		if _t < oficio.janela():
-			AudioBusManager.toca("aparo", peito, 3.0)
-			jogo.impacto.para(0.11)
-			jogo.camara.treme(0.3)
-			jogo.hud.aviso("Aparou!")
-			figura.faz("aparar", {"torso": true, "ritmo": 1.6, "entra": 0.03})
-			if quem_bate:
-				quem_bate.aparado()
-			oficio.aparou(quem_bate)
-			_invencivel = 0.3
-			acende_fulgor(0.4)
-			aprumo = minf(aprumo + 18.0, aprumo_max)
-			if jogo.partida.tem("dente"):
-				vida = minf(vida + 12.0, vida_max)
-				vida_mudou.emit(vida, vida_max)
+	var na_guarda := estado == E.PARRY and frente().dot(-fora) > 0.2
+	if na_guarda:
+		dano = aparo.recebe(dano, fora, forte, quem_bate)
+		if dano < 0.0:
 			return
-		AudioBusManager.toca("metal", peito)
-		aprumo -= dano * (1.5 if forte else 1.1) * oficio.custo_guarda()
-		dano *= 0.2
-		_empurra = fora * 4.0
 		_repouso = 0.0
 		if aprumo > 0.0:
 			_perde(dano)
+			rally.perdeu(dano, true)
 			return
 		aprumo = aprumo_max * 0.5
 		jogo.hud.aviso("Guarda aberta")
@@ -687,7 +601,7 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 	_repouso = 0.0
 	figura.acende(0.8)
 	_empurra = fora * (8.0 if forte else 4.5)
-	_rasto.para()
+	rasto.para()
 	jogo.efeitos.golpe(global_position + Vector3(0, 1.2, 0), fora, "heroi")
 	AudioBusManager.toca("ferido", global_position)
 	jogo.camara.treme(0.6 if forte else 0.35)
@@ -695,12 +609,13 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 	_perde(dano)
 	if morto:
 		return
+	rally.perdeu(dano)
 	if estado == E.RIDE:
 		_invencivel = 0.45
 		if jogo.montaria.leva(dano, forte):
 			desmonta(true)
 		return
-	if estado == E.ATTACK and _golpe.get("firme", false):
+	if estado == E.ATTACK and golpe.atual.get("firme", false):
 		_invencivel = 0.25 # o martelo não para a meio
 		return
 	if forte or estado not in [E.CAST, E.ATTACK]:
@@ -731,6 +646,7 @@ func _perde(dano: float) -> void:
 		if estado == E.RIDE:
 			desmonta(true)
 		morto = true
+		rally.limpa()
 		preso = false
 		estado = E.DEAD
 		_t = 0.0
@@ -763,7 +679,7 @@ func leva_poder(a: Dictionary, dir: Vector3, ate: Vector3) -> void:
 		"investida", "recua":
 			var d := dir if a.faz == "investida" else -dir
 			var v: float = float(a.longe) / float(a.get("dur", 0.22))
-			_dir = d
+			sentido = d
 			_empurra = Vector3.ZERO
 			_corre_poder = d * v
 			_corre_t = float(a.get("dur", 0.22))
@@ -791,6 +707,7 @@ func leva_poder(a: Dictionary, dir: Vector3, ate: Vector3) -> void:
 
 func cura_tudo() -> void:
 	morto = false
+	rally.limpa()
 	vida = vida_max
 	folego = folego_max
 	aprumo = aprumo_max
@@ -811,7 +728,7 @@ func _nada(delta: float, rumo: Vector3, forca: float) -> void:
 		figura.faz("nadar", {"entra": 0.4})
 	elif forca <= 0.1 and figura.acao != "boiar":
 		figura.faz("boiar", {"entra": 0.4})
-	_vira(delta, rumo, 5.0)
+	vira(delta, rumo, 5.0)
 	if forca > 0.5 and _t > 0.5 and (fundo > MapaMundo.MAR - 1.9 or is_on_wall()) and _acha_margem(rumo.normalized()):
 		return
 	if fundo > MapaMundo.MAR - 1.15 or fsm.ordem == "salto":
@@ -862,7 +779,7 @@ func monta() -> void:
 		return
 	estado = E.RIDE
 	_braco = ""
-	_rasto.para()
+	rasto.para()
 	figura.solta_acao(0.15)
 	_sela.senta(figura)
 	jogo.montaria.sobe_alguem()
@@ -901,7 +818,7 @@ func desmonta(atirado := false) -> void:
 func _larga_sela() -> void:
 	estado = E.IDLE
 	_braco = ""
-	_rasto.para()
+	rasto.para()
 	collision_mask = 1 | 2
 	_sela.larga(figura)
 	jogo.montaria.desce_alguem()
@@ -925,9 +842,9 @@ func _cavalga(delta: float, rumo: Vector3) -> void:
 	figura.anima(delta)
 	var vira := 0.0
 	if _braco == "golpe" or _braco == "poder":
-		vira = clampf(angle_difference(m.rumo, atan2(-_dir.x, -_dir.z)), -1.5, 1.5)
+		vira = clampf(angle_difference(m.rumo, atan2(-sentido.x, -sentido.z)), -1.5, 1.5)
 	_sela.quadro(delta, figura, m, vira, _braco != "")
-	_rasto.quadro(delta)
+	rasto.quadro(delta)
 
 
 func _ordens_na_sela(rumo: Vector3) -> void:
@@ -940,7 +857,7 @@ func _ordens_na_sela(rumo: Vector3) -> void:
 			if jogo.montaria.esquiva(rumo):
 				_invencivel = maxf(_invencivel, 0.4)
 		"golpe", "pesado":
-			if _braco == "" or _braco == "golpe" and _braco_t * float(_golpe.get("ritmo", 1.0)) > float(_golpe.get("bate2", _golpe.bate)) + 0.16:
+			if _braco == "" or _braco == "golpe" and _braco_t * float(golpe.atual.get("ritmo", 1.0)) > float(golpe.atual.get("bate2", golpe.atual.bate)) + 0.16:
 				_golpe_na_sela(fsm.ordem == "pesado")
 		"poder":
 			if _braco == "" and jogo.pode_lancar():
@@ -965,7 +882,7 @@ func _ordens_na_sela(rumo: Vector3) -> void:
 
 func _mira_na_sela(ate: float) -> void:
 	var a := alvo if preso else jogo.mestre.mais_perto(global_position, frente(), ate)
-	_dir = ((a.global_position - global_position) * Vector3(1, 0, 1)).normalized() if a else frente()
+	sentido = ((a.global_position - global_position) * Vector3(1, 0, 1)).normalized() if a else frente()
 
 
 ## O golpe a cavalo leva o peso do galope.
@@ -974,24 +891,24 @@ func _golpe_na_sela(forte: bool) -> void:
 	if folego < 6.0:
 		return
 	folego -= 14.0 if forte else 7.0
-	var base: Dictionary = ficha.combo[_passo_n % ficha.combo.size()]
+	var base: Dictionary = ficha.combo[golpe.passo_n % ficha.combo.size()]
 	if forte:
 		base = ficha.pesado if ficha.pesado.has("tiro") or not ficha.has("investe") else ficha.investe
 		if base.has("circulo"):
 			base = ficha.combo[0]
-	_passo_n += 1
-	_golpe = oficio.prepara(base)
+	golpe.passo_n += 1
+	golpe.atual = oficio.prepara(base)
 	var perto := float(ficha.chega) < 9.0
 	if perto:
-		_golpe.raio = float(_golpe.raio) + 1.2
-		_golpe.dano = float(_golpe.dano) * (1.0 + 0.6 * clampf(jogo.montaria.v / Montaria.GALOPE, 0.0, 1.0))
+		golpe.atual.raio = float(golpe.atual.raio) + 1.2
+		golpe.atual.dano = float(golpe.atual.dano) * (1.0 + 0.6 * clampf(jogo.montaria.v / Montaria.GALOPE, 0.0, 1.0))
 	_braco = "golpe"
 	_braco_t = 0.0
-	_bateu = 0
+	golpe.bateu = 0
 	_mira_na_sela(float(ficha.chega) + (2.5 if perto else 4.0))
-	figura.faz(_golpe.a, {"torso": true, "ritmo": _golpe.get("ritmo", 1.0), "entra": 0.07, "sai": 0.22})
-	if not _golpe.has("tiro"):
-		_rasto.comeca(figura)
+	figura.faz(golpe.atual.a, {"torso": true, "ritmo": golpe.atual.get("ritmo", 1.0), "entra": 0.07, "sai": 0.22})
+	if not golpe.atual.has("tiro"):
+		rasto.comeca(figura)
 
 
 func _bracos(delta: float) -> void:
@@ -1000,13 +917,13 @@ func _bracos(delta: float) -> void:
 	_braco_t += delta
 	match _braco:
 		"golpe":
-			var c := _braco_t * float(_golpe.get("ritmo", 1.0))
-			if _bateu == 0 and c >= float(_golpe.bate) or _bateu == 1 and _golpe.has("bate2") and c >= float(_golpe.bate2):
-				_bateu += 1
-				_bate()
-			if c > float(_golpe.get("bate2", _golpe.bate)) + 0.13:
-				_rasto.para()
-			if c < float(_golpe.fim):
+			var c := _braco_t * float(golpe.atual.get("ritmo", 1.0))
+			if golpe.bateu == 0 and c >= float(golpe.atual.bate) or golpe.bateu == 1 and golpe.atual.has("bate2") and c >= float(golpe.atual.bate2):
+				golpe.bateu += 1
+				golpe.pancada()
+			if c > float(golpe.atual.get("bate2", golpe.atual.bate)) + 0.13:
+				rasto.para()
+			if c < float(golpe.atual.fim):
 				return
 		"poder":
 			if not _lancou and _braco_t > 0.30:
@@ -1046,8 +963,13 @@ func _segura_no_mundo() -> void:
 func _imagem(delta: float) -> void:
 	# no chão conta a velocidade ao longo da encosta: é essa que os pés têm de acompanhar
 	var v := get_real_velocity().length() if is_on_floor() and Engine.time_scale > 0.5 else Vector2(velocity.x, velocity.z).length()
-	var pelas_pernas := estado in [E.IDLE, E.MOVE, E.PARRY, E.CAST, E.DRINK]
+	var pelas_pernas := estado in [E.IDLE, E.MOVE, E.PARRY, E.CAST, E.DRINK, E.TRANSFORM]
 	figura.anda(v if pelas_pernas else 0.0)
+	if preso and is_on_floor() and (na_mira() or estado in [E.PARRY, E.ATTACK, E.CAST, E.EXECUTE, E.TRANSFORM]):
+		var l := (Vector3(velocity.x, 0, velocity.z) if pelas_pernas else Vector3.ZERO) * global_basis
+		figura.anda_na_mira(Vector2(l.x, -l.z))
+	elif estado != E.QUICKSTEP:
+		figura.larga_mira()
 	figura.rotation.z = _inclina if fsm.livre() else lerpf(figura.rotation.z, 0.0, 0.2)
 	# arranca debruçado, trava para trás; no pouso as pernas cedem como uma mola
 	var plana := Vector3(velocity.x, 0, velocity.z)
@@ -1061,12 +983,12 @@ func _imagem(delta: float) -> void:
 	figura.position.y = _pouso + _galga
 	if InputRouter.disparar and v > 5.2 and fsm.livre():
 		folego = maxf(folego - delta * 42.0, 0.0)
-	figura.pes.peso = move_toward(figura.pes.peso, 1.0 if estado in [E.IDLE, E.MOVE, E.ATTACK, E.CAST, E.PARRY, E.DRINK, E.STAGGER] and is_on_floor() else 0.0, delta * 7.0)
+	figura.pes.peso = move_toward(figura.pes.peso, 1.0 if estado in [E.IDLE, E.MOVE, E.ATTACK, E.CAST, E.PARRY, E.DRINK, E.STAGGER, E.QUICKSTEP, E.EXECUTE, E.TRANSFORM] and is_on_floor() else 0.0, delta * 7.0)
 	figura.anima(delta)
 	if _some > 0.0:
 		_some -= delta
 		figura.desfaz(0.62 if _some > 0.0 else 0.0)
-	_rasto.quadro(delta)
+	rasto.quadro(delta)
 
 
 func _passo(_pe: int, onde: Vector3) -> void:

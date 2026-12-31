@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="WeaponFormData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/WeaponFormData.gd" id="1_3rfoy"]
+
+[resource]
+script = ExtResource("1_3rfoy")
+nome = "Espada de haste"
+frase = "O punho abre-se num cabo comprido."
+pescoco = 0.1
+haste = 6.0
+cauda = 3.4
+cabeca = 1.12
+largura = 1.25
+junta = false
+rasto = Color(0, 0, 0, 0)
+ritmo = 0.84
+dano = 1.38
+alcance = 0.9
+arco = 1.15
+folego = 1.35
+abala = 0.5
+firme = true
+golpes = {}
+abre = {
+"a": "golpe_3",
+"arco": 200.0,
+"bate": 0.64,
+"dano": 1.7,
+"fim": 1.0,
+"forte": true,
+"lua": true,
+"passo": 1.5,
+"raio": 0.4,
+"ritmo": 1.12
+}
+fecha = {
+"a": "investida",
+"arco": 90.0,
+"bate": 0.31,
+"dano": 1.35,
+"fim": 0.72,
+"passo": 2.4,
+"raio": 0.0,
+"ritmo": 1.2
+}

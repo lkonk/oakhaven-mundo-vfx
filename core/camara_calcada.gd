@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 	_lado = lerpf(_lado, (1.15 if h.preso and h.alvo else ombro) * (0.42 if pe else 1.0), 1.0 - exp(-4.0 * delta))
 	var de := _foco + b.x * _livre_lado(b.x)
 	_lume.light_energy = lerpf(_lume.light_energy, 5.6 if jogo.partida.fase == "noite" else 3.0, 1.0 - exp(-delta))
-	var quer := (distancia + (1.7 + clampf(vel / 14.0, 0.0, 1.0) * 1.1 if monta else 0.0)) * (1.3 if h.preso and h.alvo and h.alvo.ficha.raio > 0.45 else 1.0)
+	var quer := (distancia + (1.7 + clampf(vel / 14.0, 0.0, 1.0) * 1.1 if monta else 0.0)) * (1.3 if h.preso and h.alvo and h.alvo.ficha.raio > 0.45 else 1.0) * (0.70 if h.estado == CombatFSM.E.EXECUTE else 1.0)
 	_braco.global_transform = Transform3D(b, de)
 	_braco.spring_length = quer
 	var livre := clampf(_braco.get_hit_length(), minf(0.1, quer), quer)

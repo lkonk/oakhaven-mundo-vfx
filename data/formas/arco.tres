@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="WeaponFormData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/WeaponFormData.gd" id="1_m6jua"]
+
+[resource]
+script = ExtResource("1_m6jua")
+nome = "Arco de lâminas"
+frase = "O arco fecha em ferro curvo, para quem chega perto."
+pescoco = 0.12
+haste = 1.0
+cauda = 1.0
+cabeca = 1.18
+largura = 2.2
+junta = false
+rasto = Color(0, 0, 0, 0)
+ritmo = 0.84
+dano = 1.38
+alcance = 0.7
+arco = 1.15
+folego = 1.35
+abala = 0.5
+firme = false
+golpes = {
+"chega": 5.2,
+"combo": [{
+"a": "golpe_1",
+"arco": 150.0,
+"bate": 0.21,
+"dano": 19.0,
+"fim": 0.45,
+"passo": 1.1,
+"raio": 2.6,
+"ritmo": 0.88,
+"volta": "golpe_1_volta"
+}, {
+"a": "golpe_2",
+"arco": 160.0,
+"bate": 0.25,
+"dano": 21.0,
+"fim": 0.55,
+"passo": 1.1,
+"raio": 2.6,
+"ritmo": 0.88,
+"volta": "golpe_2_volta"
+}, {
+"a": "golpe_3",
+"arco": 200.0,
+"bate": 0.64,
+"dano": 36.0,
+"fim": 1.02,
+"forte": true,
+"lua": true,
+"passo": 1.4,
+"raio": 3.0,
+"ritmo": 1.0
+}],
+"investe": {
+"a": "investida",
+"arco": 100.0,
+"bate": 0.31,
+"dano": 34.0,
+"fim": 0.9,
+"forte": true,
+"passo": 4.8,
+"raio": 2.6,
+"ritmo": 1.05
+},
+"pesado": {
+"a": "golpe_forte",
+"arco": 190.0,
+"bate": 0.48,
+"bate2": 1.15,
+"dano": 27.0,
+"fim": 1.5,
+"forte": true,
+"passo": 1.8,
+"raio": 2.8,
+"ritmo": 1.1
+}
+}
+abre = {
+"a": "golpe_3",
+"arco": 200.0,
+"bate": 0.64,
+"dano": 1.7,
+"fim": 1.0,
+"forte": true,
+"lua": true,
+"passo": 1.5,
+"raio": 0.4,
+"ritmo": 1.12
+}
+fecha = {
+"a": "investida",
+"arco": 90.0,
+"bate": 0.31,
+"dano": 1.35,
+"fim": 0.72,
+"passo": 2.4,
+"raio": 0.0,
+"ritmo": 1.2
+}

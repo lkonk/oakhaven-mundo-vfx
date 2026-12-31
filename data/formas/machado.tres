@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="WeaponFormData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/WeaponFormData.gd" id="1_uvngy"]
+
+[resource]
+script = ExtResource("1_uvngy")
+nome = "Machado de carrasco"
+frase = "Cabo comprido, lâmina de cortar portas."
+pescoco = 0.5
+haste = 1.9
+cauda = 1.4
+cabeca = 1.45
+largura = 1.55
+junta = false
+rasto = Color(0, 0, 0, 0)
+ritmo = 0.84
+dano = 1.38
+alcance = 0.7
+arco = 1.15
+folego = 1.35
+abala = 0.7
+firme = true
+golpes = {}
+abre = {
+"a": "golpe_3",
+"arco": 200.0,
+"bate": 0.64,
+"dano": 1.7,
+"fim": 1.0,
+"forte": true,
+"lua": true,
+"passo": 1.5,
+"raio": 0.4,
+"ritmo": 1.12
+}
+fecha = {
+"a": "investida",
+"arco": 90.0,
+"bate": 0.31,
+"dano": 1.35,
+"fim": 0.72,
+"passo": 2.4,
+"raio": 0.0,
+"ritmo": 1.2
+}

@@ -1,0 +1,91 @@
+[gd_resource type="Resource" script_class="WeaponFormData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/WeaponFormData.gd" id="1_adree"]
+
+[resource]
+script = ExtResource("1_adree")
+nome = "Maça de lume"
+frase = "O cajado fecha-se em maça: Frei Gaspar bate de perto."
+pescoco = 0.68
+haste = 0.92
+cauda = 0.6
+cabeca = 1.35
+largura = 1.9
+junta = false
+rasto = Color(0, 0, 0, 0)
+ritmo = 0.84
+dano = 1.38
+alcance = 0.7
+arco = 1.15
+folego = 1.35
+abala = 0.5
+firme = true
+golpes = {
+"chega": 5.2,
+"combo": [{
+"a": "golpe_1",
+"arco": 150.0,
+"bate": 0.21,
+"dano": 24.0,
+"fim": 0.45,
+"passo": 1.1,
+"raio": 2.7,
+"ritmo": 0.88,
+"volta": "golpe_1_volta"
+}, {
+"a": "golpe_2",
+"arco": 160.0,
+"bate": 0.25,
+"dano": 26.0,
+"fim": 0.55,
+"passo": 1.1,
+"raio": 2.7,
+"ritmo": 0.88,
+"volta": "golpe_2_volta"
+}, {
+"a": "golpe_3",
+"arco": 200.0,
+"bate": 0.64,
+"dano": 42.0,
+"fim": 1.02,
+"forte": true,
+"lua": true,
+"passo": 1.4,
+"raio": 3.1,
+"ritmo": 1.0
+}],
+"pesado": {
+"a": "golpe_forte",
+"arco": 190.0,
+"bate": 0.48,
+"bate2": 1.15,
+"dano": 31.5,
+"fim": 1.5,
+"forte": true,
+"passo": 1.8,
+"raio": 2.9,
+"ritmo": 1.1
+}
+}
+abre = {
+"a": "golpe_3",
+"arco": 200.0,
+"bate": 0.64,
+"dano": 1.7,
+"fim": 1.0,
+"forte": true,
+"lua": true,
+"passo": 1.5,
+"raio": 0.4,
+"ritmo": 1.12
+}
+fecha = {
+"a": "investida",
+"arco": 90.0,
+"bate": 0.31,
+"dano": 1.35,
+"fim": 0.72,
+"passo": 2.4,
+"raio": 0.0,
+"ritmo": 1.2
+}
