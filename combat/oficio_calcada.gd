@@ -27,6 +27,10 @@ var _p: Partida:
 		return h.jogo.partida
 
 
+## O que uma habilidade deixou na arma por uns segundos: {x, efeito}.
+var encanto := {}
+
+
 func _init(de: HeroiCalcada) -> void:
 	h = de
 
@@ -171,6 +175,9 @@ func acerta(i: InimigoCalcada, dano: float, de: Vector3, empurra := 2.5, forte :
 		dano *= 1.33
 	if festim > 0.0:
 		dano *= 1.25
+	if not encanto.is_empty(): # Brasa no Ferro
+		dano *= float(encanto.x)
+		i.sofre(encanto.efeito[0], float(encanto.efeito[1]), float(encanto.efeito[2]) * p.forca(), de)
 	if contra > 0.0:
 		contra = 0.0
 		dano *= 1.6

@@ -34,6 +34,8 @@ var quem := "brites"
 @onready var troca: EstadoTransforma = $StateMachine/Transformacao
 @onready var tempo_aparo: ParryComponent = $Aparo
 @onready var rally: RallyComponent = $Rally
+@onready var caster: SpellCasterComponent = $SpellCaster
+@onready var assinatura: SignatureSkillComponent = $Assinatura
 @onready var forma: WeaponFormComponent = $FormaDaArma
 @export var dados: MeleeCombatData
 var oficio := OficioCalcada.new(self)
@@ -78,7 +80,6 @@ var _t: float:
 var sentido := Vector3.FORWARD
 var _no_ar := 0.0
 var _lancou := false
-var _solta_em := 0.82
 var _some := 0.0 # desfeito em névoa, no Passo de Névoa
 var _pouso := 0.0 # quanto o corpo cede ao cair
 var _pouso_v := 0.0
@@ -101,6 +102,7 @@ var _ica_ate := Vector3.ZERO
 var _sela := CavaleiroPose.new()
 var _braco := "" # o que os braços fazem na sela: golpe, poder, frasco
 var _braco_t := 0.0
+var _casa_na_sela := -1 # feitiço da mão que sai na sela; -1 é o lume básico
 
 
 func prepara(j: JogoCalcada) -> void:
@@ -124,6 +126,9 @@ func prepara(j: JogoCalcada) -> void:
 func veste(q: String) -> void:
 	quem = q
 	ficha = DadosCalcada.HEROIS[q]
+	caster.liga(self, CharacterClassData.de(q))
+	assinatura.liga(self, CharacterClassData.de(q))
+	oficio.encanto = {}
 	if figura:
 		figura.queue_free()
 	figura = Figura.new()
@@ -320,23 +325,6 @@ func _physics_process(delta: float) -> void:
 				_salta()
 			elif no_chao and velocity.y <= 0.1:
 				_aterra()
-		E.CAST:
-			vai = rumo * ANDA * 0.8
-			vira_alvo(delta, 9.0)
-			if not _lancou and _t > 0.30:
-				_lancou = true
-				_solta_em = 0.82
-				var pd := PowersRegistry.de(jogo.partida.poder)
-				if pd.has("segura"): # sopro: fica de braços abertos e pode virar-se
-					_solta_em = 0.3 + float(pd.segura)
-					figura.faz("magia_segura", {"torso": true, "entra": 0.1})
-				else:
-					figura.faz("magia_solta", {"torso": forca > 0.1, "entra": 0.06, "sai": 0.3})
-				jogo.lanca_poder()
-			if _lancou and fsm.corta() or _t > float(_solta_em):
-				estado = E.IDLE
-				figura.solta_acao(0.22)
-				ouve(no_chao)
 		E.DRINK:
 			vai = rumo * ANDA * 0.9
 			if not _lancou and _t > 0.62:
@@ -514,14 +502,17 @@ func ouve(no_chao: bool) -> void:
 		"salto":
 			if no_chao or _no_ar < BEIRA:
 				_salta()
-		"poder":
-			if jogo.pode_lancar():
-				estado = E.CAST
-				_t = 0.0
-				_lancou = false
-				figura.faz("magia_abre", {"ritmo": 1.4, "torso": mover.length() > 0.1, "entra": 0.08})
-				AudioBusManager.toca("magia", global_position)
-			fsm.ordem = ""
+		"poder": # o botão grande: lume básico de quem conjura, consumível de quem não
+			if caster.can_use_magic():
+				caster.basico()
+			else:
+				assinatura.atira_item()
+		"casa1", "casa2", "casa3", "casa4":
+			var casa := CombatFSM.CASAS.find(fsm.ordem)
+			if caster.can_use_magic():
+				caster.conjura(casa)
+			else:
+				assinatura.usa(casa)
 
 
 func _salta() -> void:
@@ -694,6 +685,9 @@ func leva_poder(a: Dictionary, dir: Vector3, ate: Vector3) -> void:
 			_corre_t = t
 			velocity.y = GRAVIDADE * 1.15 * t * 0.5
 			_invencivel = maxf(_invencivel, t + 0.2)
+			if estado == E.CAST: # habilidade: o corpo já leva a arma ao alto, o estado fica até bater no chão
+				_no_ar = 0.0
+				return
 			figura.faz("salto", {"entra": 0.05, "ritmo": 1.1, "sai": 0.2})
 			estado = E.AIR
 		"impulso":
@@ -712,6 +706,7 @@ func cura_tudo() -> void:
 	folego = folego_max
 	aprumo = aprumo_max
 	frascos = jogo.partida.frascos_max()
+	assinatura.repoe()
 	estado = E.IDLE
 	_invencivel = 1.5
 	figura.solta_acao(0.0)
@@ -859,15 +854,9 @@ func _ordens_na_sela(rumo: Vector3) -> void:
 		"golpe", "pesado":
 			if _braco == "" or _braco == "golpe" and _braco_t * float(golpe.atual.get("ritmo", 1.0)) > float(golpe.atual.get("bate2", golpe.atual.bate)) + 0.16:
 				_golpe_na_sela(fsm.ordem == "pesado")
-		"poder":
-			if _braco == "" and jogo.pode_lancar():
-				_braco = "poder"
-				_braco_t = 0.0
-				_lancou = false
-				_mira_na_sela(18.0)
-				figura.faz("magia_abre", {"ritmo": 1.4, "torso": true, "entra": 0.08})
-				AudioBusManager.toca("magia", global_position)
-				fsm.gasta()
+		"poder", "casa1", "casa2", "casa3", "casa4":
+			if _braco == "":
+				_magia_na_sela(CombatFSM.CASAS.find(fsm.ordem))
 		"frasco":
 			if _braco == "":
 				fsm.gasta()
@@ -878,6 +867,28 @@ func _ordens_na_sela(rumo: Vector3) -> void:
 					_braco_t = 0.0
 					_lancou = false
 					figura.faz("beber", {"torso": true, "ritmo": 1.5, "entra": 0.1})
+
+
+## A cavalo só dispara quem conjura: o lume básico (casa -1) ou um feitiço da mão.
+func _magia_na_sela(casa: int) -> void:
+	fsm.gasta()
+	if not caster.can_use_magic():
+		jogo.hud.aviso("A cavalo, só a arma")
+		return
+	if casa >= 0 and not caster.pode(casa):
+		return
+	if casa >= 0:
+		jogo.partida.poder = caster.na_casa(casa)
+	else:
+		caster.passo = 0
+	_braco = "poder"
+	_casa_na_sela = casa
+	_braco_t = 0.0
+	_lancou = false
+	_mira_na_sela(18.0)
+	figura.faz("magia_abre" if casa >= 0 else "magia_solta", {"ritmo": 1.4 if casa >= 0 else 1.8, "torso": true, "entra": 0.08})
+	if casa >= 0:
+		AudioBusManager.toca("magia", global_position)
 
 
 func _mira_na_sela(ate: float) -> void:
@@ -926,11 +937,15 @@ func _bracos(delta: float) -> void:
 			if c < float(golpe.atual.fim):
 				return
 		"poder":
-			if not _lancou and _braco_t > 0.30:
+			var solto := _casa_na_sela < 0
+			if not _lancou and _braco_t > (0.12 if solto else 0.30):
 				_lancou = true
-				figura.faz("magia_solta", {"torso": true, "entra": 0.06, "sai": 0.3})
-				jogo.lanca_poder()
-			if _braco_t < 0.82:
+				if solto:
+					caster.solta_basico()
+				else:
+					figura.faz("magia_solta", {"torso": true, "entra": 0.06, "sai": 0.3})
+					jogo.lanca_poder()
+			if _braco_t < (0.36 if solto else 0.82):
 				return
 		"frasco":
 			if not _lancou and _braco_t > 0.62:

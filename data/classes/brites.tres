@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://data/CharacterClassData.gd" id="1"]
+[ext_resource type="Script" path="res://data/SkillNodeData.gd" id="2"]
+
+[sub_resource type="Resource" id="ceifa_do_portao"]
+script = ExtResource("2")
+tecnica = &"ceifa_do_portao"
+nivel = 1
+animacao = &"golpe_forte"
+ritmo = 1.35
+instante = 0.32
+dura = 0.95
+voltas = 1.0
+
+[sub_resource type="Resource" id="muro_de_hastes"]
+script = ExtResource("2")
+tecnica = &"muro_de_hastes"
+nivel = 3
+animacao = &"empurrar"
+ritmo = 1.4
+instante = 0.22
+dura = 0.75
+
+[sub_resource type="Resource" id="arranque_da_porta_norte"]
+script = ExtResource("2")
+tecnica = &"arranque_da_porta_norte"
+nivel = 6
+animacao = &"investida"
+ritmo = 0.8
+instante = 0.12
+dura = 0.85
+
+[sub_resource type="Resource" id="ultimo_turno"]
+script = ExtResource("2")
+tecnica = &"ultimo_turno"
+nivel = 10
+animacao = &"chamar"
+ritmo = 1.5
+instante = 0.4
+dura = 0.95
+
+[resource]
+script = ExtResource("1")
+id = &"brites"
+nome = "Brites"
+can_use_magic = false
+unique_signature_skills = Array[ExtResource("2")]([SubResource("ceifa_do_portao"), SubResource("muro_de_hastes"), SubResource("arranque_da_porta_norte"), SubResource("ultimo_turno")])
+itens = {
+"punhado_de_sal": 2,
+"rede_de_chumbos": 2,
+"vaso_de_azeite": 3
+}

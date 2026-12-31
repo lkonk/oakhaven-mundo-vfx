@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CharacterClassData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/CharacterClassData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gaspar"
+nome = "Frei Gaspar"
+can_use_magic = true
+mao_inicial = Array[StringName]([&"centelha", &"mao_que_ergue", &"coice_de_ar", &"veu"])
+basico_escola = &"luz"
+basico_dano = 12.0
+basico_serie = 4

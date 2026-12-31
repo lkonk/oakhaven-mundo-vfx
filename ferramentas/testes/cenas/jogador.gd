@@ -14,7 +14,7 @@ func passo():
 		var perigo = a._olho.visible and d.length() < 5.0
 		if perigo and randf() < habil * 0.12: h.pede("esquiva"); vai = d.normalized().cross(Vector3.UP)
 		elif h.vida < h.vida_max * 0.4 and h.frascos > 0: h.pede("frasco")
-		elif h.fulgor >= 1.0 and d.length() < 12 and randf() < 0.05: h.pede("poder")
+		elif d.length() < 12 and randf() < (0.10 if h.caster.can_use_magic() else 0.04): h.pede(["poder", "casa1", "casa2", "casa3", "casa4"].pick_random())
 		elif d.length() < 3.0 + a.ficha.raio and randf() < 0.3: h.pede("golpe" if randf() < 0.85 else "pesado")
 	else:
 		h.preso = false

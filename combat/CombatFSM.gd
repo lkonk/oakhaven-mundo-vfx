@@ -10,18 +10,19 @@ signal enlacou(elos: int)
 
 enum E { IDLE, MOVE, AIR, DODGE, ATTACK, CAST, PARRY, DRINK, STAGGER, SWIM, CLIMB, DEAD, RIDE, QUICKSTEP, EXECUTE, TRANSFORM }
 
+const CASAS: Array[String] = ["casa1", "casa2", "casa3", "casa4"]
 const LACO := 0.07
 const LACO_MAX := 5
 ## Segundos para dar o elo seguinte antes de o laço se desfazer.
 const LACO_SEG := 5.0
 ## Estado -> ordens que o cortam. O instante a partir do qual cortam é do próprio golpe.
 const CORTES := {
-	E.ATTACK: ["esquiva", "salto", "poder", "pesado", "forma"],
-	E.DODGE: ["golpe", "pesado", "esquiva", "salto", "poder", "frasco", "forma"],
-	E.QUICKSTEP: ["golpe", "pesado", "esquiva", "salto", "poder", "frasco", "forma"],
+	E.ATTACK: ["esquiva", "salto", "poder", "pesado", "forma", "casa1", "casa2", "casa3", "casa4"],
+	E.DODGE: ["golpe", "pesado", "esquiva", "salto", "poder", "frasco", "forma", "casa1", "casa2", "casa3", "casa4"],
+	E.QUICKSTEP: ["golpe", "pesado", "esquiva", "salto", "poder", "frasco", "forma", "casa1", "casa2", "casa3", "casa4"],
 	E.TRANSFORM: ["esquiva", "golpe", "pesado", "salto"],
-	E.CAST: ["esquiva", "golpe"],
-	E.PARRY: ["golpe", "pesado", "esquiva", "salto", "poder", "forma"],
+	E.CAST: ["esquiva", "golpe", "pesado", "salto", "poder", "casa1", "casa2", "casa3", "casa4"],
+	E.PARRY: ["golpe", "pesado", "esquiva", "salto", "poder", "forma", "casa1", "casa2", "casa3", "casa4"],
 	E.DRINK: ["esquiva"],
 }
 

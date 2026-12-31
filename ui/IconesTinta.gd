@@ -20,7 +20,7 @@ const ONDE := {
 	"dia": 88, "tarde": 89, "noite": 90, "som_alto": 91, "imagem": 92, "controle": 93, "sair": 94, "alabarda": 95,
 	"lanca": 96, "cajado": 97, "estrela": 98, "corvo": 99, "corrente": 100, "tufao": 101, "cavalo": 102, "machado": 103,
 	"foice": 104, "adagas": 105, "arco": 106, "vara": 107, "elmo": 108, "couraca": 109, "bolsa": 110, "livro": 111,
-	"gruta": 112,
+	"gruta": 112, "sal": 113, "rede": 114, "vaso": 115, "bigorna": 116,
 }
 
 

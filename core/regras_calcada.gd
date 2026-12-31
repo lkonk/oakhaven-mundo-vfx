@@ -79,7 +79,7 @@ static func gera(p: Partida, nv: int, opcoes := {}) -> Dictionary:
 	var onde: String = opcoes.get("casa", ["arma", "seg", "seg", "peito", "peito", "elmo", "elmo", "amuleto"].pick_random())
 	var tipo: String = opcoes.get("tipo", "")
 	if tipo == "":
-		tipo = t("iniciais")[p.heroi][0] if onde == "arma" else ArmasLivres.LISTA.pick_random() if onde == "seg" else (POR_CASA[onde] as Array).pick_random()
+		tipo = t("iniciais")[p.heroi][0] if onde == "arma" else ArmasLivres.LISTA.filter(func(q: String) -> bool: return q != "vara" or p.conjura()).pick_random() if onde == "seg" else (POR_CASA[onde] as Array).pick_random()
 	var i := {"id": p.senha(), "t": tipo, "r": r, "nv": nv, "x": []}
 	var s: String = t("tipos")[tipo].s
 	if s == "arma":

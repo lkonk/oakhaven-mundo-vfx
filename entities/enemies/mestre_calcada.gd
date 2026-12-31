@@ -4,6 +4,8 @@ extends Node3D
 
 signal chefe_mudou(inimigo: InimigoCalcada)
 signal morreu(inimigo: InimigoCalcada)
+## Partiu-se a guarda mágica de alguém.
+signal quebrou(inimigo: InimigoCalcada)
 signal levou(inimigo: InimigoCalcada, dano: float)
 
 const PASTA := "res://data/inimigos/%s.tres"

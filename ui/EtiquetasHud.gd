@@ -45,7 +45,7 @@ func _fraco() -> bool:
 
 
 func _mostra(i: InimigoCalcada) -> bool:
-	return not i.ficha.chefe and i.longe_de(jogo.heroi) < 22.0 and (i.vida < i.vida_cheia or jogo.heroi.alvo == i)
+	return not i.ficha.chefe and i.longe_de(jogo.heroi) < 22.0 and (i.vida < i.vida_cheia or jogo.heroi.alvo == i or i.guarda != "")
 
 
 func _draw() -> void:
@@ -67,6 +67,8 @@ func _draw() -> void:
 		barra(Rect2(q - Vector2(31, 3), Vector2(62, 6)), i.vida / i.vida_cheia, Color(0.80, 0.17, 0.11, forca))
 		if i._abalo > 0.0:
 			barra(Rect2(q + Vector2(-31, 5), Vector2(62, 3)), i._abalo / i.ficha.firmeza, Color(0.92, 0.74, 0.38, forca))
+		if i.guarda != "":
+			_marca_guarda(i, q + Vector2(-46, 0), forca)
 	var h := jogo.heroi
 	if h.preso and h.alvo:
 		var p := h.alvo.global_position + Vector3(0, h.alvo.ficha.altura * 0.6, 0)
@@ -83,6 +85,17 @@ func _draw() -> void:
 		var k: float = n[2] / DURA
 		var q := c.unproject_position(n[0]) - Vector2(0, 40.0 * (1.0 - pow(1.0 - k, 2.0)))
 		escreve(FORTE, n[1], q, int((31.0 if n[3] else 23.0) * (1.0 + 0.35 * smoothstep(0.16, 0.0, k))), Color(BRASA if n[3] else OSSO, smoothstep(1.0, 0.55, k)), 1)
+
+
+const SINAL_GUARDA := {"controle": "prumo", "forca": "vento", "dano": "fogo"}
+
+
+## A guarda mágica: a cor e o sinal dizem que categoria a parte; o arco, quanto lhe resta.
+func _marca_guarda(i: InimigoCalcada, q: Vector2, forca: float) -> void:
+	var cor: Color = InimigoCalcada.COR_GUARDA[i.guarda]
+	disco(q, 13, Color(TINTA, 0.78 * forca))
+	draw_arc(q, 13, -PI * 0.5, -PI * 0.5 + TAU * i.guarda_q, 24, Color(cor, forca), 2.6, true)
+	icone(SINAL_GUARDA[i.guarda], q, 8, Color(cor.lightened(0.35), forca))
 
 
 ## Guarda partida: um losango no peito que se fecha com o tempo que resta. Ao alcance, acende e diz a tecla.

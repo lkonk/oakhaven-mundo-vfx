@@ -145,6 +145,7 @@ func pancada() -> void:
 	if atual.has("lua"):
 		j.efeitos.meia_lua(h.global_position + Vector3(0, 1.05, 0), h.rotation.y, float(atual.raio), h.ficha.rasto)
 	_sentiu = false
+	j.objetos.bate(_centro, float(atual.raio), dir, float(atual.arco) if not atual.has("chao") else 360.0, atual.get("forte", false))
 	var leque := float(atual.arco) if not atual.has("chao") else 360.0
 	if atual.get("atravessa", false): # já passou por quem queria ferir: apanha também quem ficou para trás
 		leque = 360.0

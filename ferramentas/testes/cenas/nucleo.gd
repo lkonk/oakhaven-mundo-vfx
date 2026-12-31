@@ -46,7 +46,7 @@ func corre():
 	j.painel._pausa_em(j.painel.ABAS.find("Opções")); await r.q(2)
 	clica("Ir ao ensaio"); await r.q(2); await corre_livre()
 	var h0 := soma(S.CAMINHO); var h1 := soma(S.COPIA)
-	ve("entrou no ensaio", G.is_training_area and j.partida.poderes.size() == 43)
+	ve("entrou no ensaio", G.is_training_area and j.partida.poderes.size() == range(PowersRegistry.TOTAL).filter(func(i: int) -> bool: return PowersRegistry.serve(i, j.partida.heroi)).size())
 	ve("arca do ensaio fechada", not j.mundo.arcas[0].aberta)
 	j._abre_arca(j.mundo.arcas[1]); j.partida.ganha("moedas", 5000); j.partida.ganha("gente", -3); j.partida.dia = 6
 	ve("gravar no ensaio é recusado", not S.grava())

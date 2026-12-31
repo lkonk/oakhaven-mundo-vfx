@@ -23,6 +23,8 @@ static var _pronto := false
 
 var ficha := {}
 var cores: Array = []
+## Metros entre quem lança e o centro do poder.
+var longe := 0.0
 ## Peças em cena: {no, tipo, p (a receita), nasceu}
 var _pecas: Array[Dictionary] = []
 var _receitas: Array[Dictionary] = []
@@ -149,6 +151,7 @@ func _comeca() -> void:
 	var d := (alvo - origem) * Vector3(1, 0, 1)
 	if d.length() < 0.001 and dono:
 		d = -dono.global_basis.z
+	longe = d.length()
 	rotation = Vector3(0, atan2(-d.x, -d.z), 0)
 	if ficha.mira == "eu" or ficha.mira == "segue":
 		global_position = origem

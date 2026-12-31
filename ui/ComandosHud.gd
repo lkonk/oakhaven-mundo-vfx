@@ -10,8 +10,10 @@ const ARCO := {
 	"golpe": [0.0, 0.0, 58.0],
 	"pesado": [124.0, 188.0, 40.0], "esquiva": [124.0, 140.0, 42.0], "salto": [124.0, 92.0, 38.0],
 	"defesa": [219.0, 184.0, 38.0], "frasco": [219.0, 152.0, 33.0], "poder": [219.0, 122.0, 46.0], "mira": [219.0, 91.0, 29.0],
-	"troca": [292.0, 121.0, 23.0], "cavalo": [292.0, 150.0, 30.0], "arma": [292.0, 178.0, 28.0], "forma": [292.0, 98.0, 29.0],
+	"casa1": [294.0, 147.0, 32.0], "casa2": [294.0, 131.0, 32.0], "casa3": [294.0, 115.0, 32.0], "casa4": [294.0, 99.0, 32.0],
+	"forma": [294.0, 163.0, 28.0], "arma": [294.0, 178.0, 27.0], "cavalo": [366.0, 124.0, 29.0], "troca": [366.0, 107.0, 25.0],
 }
+const COR_CASA := {"controle": Color(0.70, 0.52, 1.0), "forca": Color(0.42, 0.90, 0.70), "dano": Color(1.0, 0.50, 0.26), "guarda": Color(0.80, 0.80, 0.74)}
 const ALCANCE := 41.0 ## meio alvo de 44 pontos num iPhone: nenhum botão se falha por ser pequeno
 const VARA := 74.0
 const LIMPO := 13.0 ## até aqui um dedo que mexe ainda conta como toque
@@ -99,6 +101,8 @@ func _botao_em(p: Vector2) -> String:
 	var melhor := ""
 	var perto := INF
 	for n: String in _botoes:
+		if n == "troca" and not jogo.heroi.assinatura.ativo():
+			continue
 		var d := p.distance_to(_botoes[n][0])
 		if d < maxf(float(_botoes[n][1]) * 1.2, ALCANCE) and d - float(_botoes[n][1]) < perto:
 			perto = d - float(_botoes[n][1])
@@ -177,7 +181,7 @@ func avanca(delta: float) -> void:
 		_pulso[n] += delta * 4.5
 		if _pulso[n] >= 1.0:
 			_pulso.erase(n)
-	assina([vara.snappedf(0.02), base, _apertado.keys(), _pulso.values(), h.defende, h.preso, h.forma.pesada(), hud.etiquetas.executavel != null, h.estado == CombatFSM.E.RIDE, h.frascos, int(h.fulgor * 20.0), int(jogo.descanso() * 60.0), jogo.partida.poder, jogo.partida.outra,
+	assina([vara.snappedf(0.02), base, _apertado.keys(), _pulso.values(), h.defende, h.preso, h.forma.pesada(), hud.etiquetas.executavel != null, h.estado == CombatFSM.E.RIDE, h.frascos, int(h.fulgor * 20.0), _estado_das_casas(), jogo.partida.item, h.assinatura.quantos(), jogo.partida.outra, InputRouter.casas_abertas,
 		int(_usar_k * 20.0), _usar.get("texto", ""), InputRouter.fisico, InputRouter.marca(), InputRouter.disparar, hud.calma > 0.3, margem])
 
 
@@ -201,7 +205,8 @@ func _draw() -> void:
 	if InputRouter.disparar and ativo:
 		icone("correr", q, 15, Color(TINTA, 0.9))
 	for n: String in _botoes:
-		_botao(n)
+		if n != "troca" or jogo.heroi.assinatura.ativo():
+			_botao(n)
 
 
 func _faixa_usar() -> Rect2:
@@ -240,17 +245,16 @@ func _botao(n: String) -> void:
 	var desenho := n
 	match n:
 		"poder":
-			desenho = PowersRegistry.LISTA[jogo.partida.poder].icone
-			_anel_poder(c, r - 5)
-			var gemas: int = PowersRegistry.LISTA[jogo.partida.poder].gemas
-			if h.fulgor < gemas - 0.001 and not GameState.is_training_area:
-				cor = Color(OSSO, 0.36)
-			for i in gemas:
-				var q := c + Vector2((i - (gemas - 1) * 0.5) * 15, r + 1)
-				losango(q, 7.0, TINTA)
-				losango(q, 5.0, BarrasHud.FULGOR if h.fulgor > i + 0.999 or GameState.is_training_area else Color(0.32, 0.44, 0.52))
-			if hud.calma > 0.3 or h.preso:
-				escreve(FORTE, jogo.nome_poder(jogo.partida.poder), c + Vector2(-r - 14, 6), 18, Color(OSSO, 0.92), 2)
+			desenho = _icone_grande()
+			if h.assinatura.ativo():
+				if h.assinatura.quantos() <= 0 and not GameState.is_training_area:
+					cor = Color(OSSO, 0.3)
+				_conta(c + Vector2(r * 0.72, r * 0.68), h.assinatura.quantos())
+			else:
+				anel(c, r - 5, Color(BRASA, 0.62))
+		"casa1", "casa2", "casa3", "casa4":
+			_casa_de_poder(int(n.right(1)) - 1, c, r)
+			return
 		"frasco":
 			if h.frascos <= 0:
 				cor = Color(OSSO, 0.3)
@@ -272,33 +276,74 @@ static func icone_arma(i: Dictionary) -> String:
 	return {"espada": "espada", "montante": "espadas", "martelo": "malho"}.get(i.get("t", "espada"), i.get("t", "espada"))
 
 
-func _anel_poder(c: Vector2, r: float) -> void:
-	var d := jogo.descanso()
-	if d > 0.0:
-		draw_arc(c, r, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - d), 48, BRASA, 4.0, true)
+## O botão grande: o lume da classe, ou o consumível que está à mão.
+func _icone_grande() -> String:
+	var h := jogo.heroi
+	return PowersRegistry.de(h.assinatura.item()).icone if h.assinatura.ativo() else String(h.caster.classe.basico_escola)
+
+
+func _conta(q: Vector2, n: int) -> void:
+	disco(q, 12, Color(TINTA, 0.85))
+	escreve(FORTE, str(n), q + Vector2(0, 7), 20, OSSO, 1, false)
+
+
+## O feitiço ou a habilidade desta casa (0 a 3); -1 se está por aprender.
+func _na_casa(k: int) -> int:
+	var h := jogo.heroi
+	return h.assinatura.na_casa(k) if h.assinatura.ativo() else h.caster.na_casa(k)
+
+
+func _estado_das_casas() -> Array:
+	return range(4).map(func(k: int) -> Array:
+		var i := _na_casa(k)
+		return [i, int(jogo.descanso(i) * 80.0) if i >= 0 else 0])
+
+
+## Uma casa: a cor diz a categoria, a sombra que desce diz quanto falta, e o número os segundos.
+func _casa_de_poder(k: int, c: Vector2, r: float) -> void:
+	var i := _na_casa(k)
+	if i < 0:
+		icone("cadeado", c, r * 0.5, Color(OSSO, 0.34))
+		return
+	var h := jogo.heroi
+	var falta := jogo.descanso(i)
+	var seg := jogo.magia.segundos(i)
+	var cor: Color = COR_CASA[PowersRegistry.categoria(i)]
+	var n := PowersRegistry.custo(i)
+	var paga: bool = h.fulgor >= n - 0.001 or GameState.is_training_area
+	var pronto: bool = falta <= 0.0 and paga
+	icone(PowersRegistry.de(i).icone, c, r * 0.62, Color(OSSO, 0.97 if pronto else 0.34))
+	if falta > 0.0:
+		draw_arc(c, r - 4, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - falta), 40, cor, 3.6, true)
+		if seg > 0.6:
+			escreve(FORTE, str(ceili(seg)), c + Vector2(0, 9), 25, Color(OSSO, 0.98), 1)
 	else:
-		draw_arc(c, r, 0, TAU, 48, Color(BRASA, 0.62), 1.8, true)
+		draw_arc(c, r - 4, 0, TAU, 40, Color(cor, 0.95 if paga else 0.35), 2.6, true)
+	for g in n:
+		var q := c + Vector2((g - (n - 1) * 0.5) * 13, r + 1)
+		losango(q, 6.0, TINTA)
+		losango(q, 4.2, BarrasHud.FULGOR if h.fulgor > g + 0.999 or GameState.is_training_area else Color(0.32, 0.44, 0.52))
 
 
-## Com controle ou teclado, só o que muda: poder, frasco e as letras certas.
+## Com controle ou teclado, só o que muda: as quatro casas, o botão grande, o frasco e as letras certas.
 func _letreiros() -> void:
-	var p: Dictionary = PowersRegistry.LISTA[jogo.partida.poder]
 	var h := jogo.heroi
 	var c := margem.end + Vector2(-52, -70)
 	disco(c, 42, Color(TINTA, 0.62))
-	anel(c, 42, Color(OSSO, 0.45))
-	_anel_poder(c, 37)
-	icone(p.icone, c, 25, Color(OSSO, 0.96 if h.fulgor >= int(p.gemas) - 0.001 or GameState.is_training_area else 0.36))
-	for i in int(p.gemas):
-		var q := c + Vector2((i - (int(p.gemas) - 1) * 0.5) * 15, -43)
-		losango(q, 7.0, TINTA)
-		losango(q, 5.0, BarrasHud.FULGOR if h.fulgor > i + 0.999 or GameState.is_training_area else Color(0.32, 0.44, 0.52))
+	anel(c, 42, Color(BRASA if InputRouter.casas_abertas else OSSO, 0.9 if InputRouter.casas_abertas else 0.45))
+	icone(_icone_grande(), c, 25, Color(OSSO, 0.96 if not h.assinatura.ativo() or h.assinatura.quantos() > 0 or GameState.is_training_area else 0.3))
+	if h.assinatura.ativo():
+		_conta(c + Vector2(31, 28), h.assinatura.quantos())
 	glifo("poder", c + Vector2(0, 54), 14)
-	escreve(FORTE, jogo.nome_poder(jogo.partida.poder), c + Vector2(42, -62), 19, OSSO, 2)
-	c.x -= 104
-	disco(c, 32, Color(TINTA, 0.62))
-	anel(c, 32, Color(OSSO, 0.45))
-	icone("frasco", c, 20, Color(OSSO, 0.96 if h.frascos > 0 else 0.3))
-	disco(c + Vector2(25, 22), 12, Color(TINTA, 0.85))
-	escreve(FORTE, str(h.frascos), c + Vector2(25, 29), 20, OSSO, 1, false)
-	glifo("frasco", c + Vector2(0, 54), 14)
+	var f := c - Vector2(100, 0)
+	disco(f, 32, Color(TINTA, 0.62))
+	anel(f, 32, Color(OSSO, 0.45))
+	icone("frasco", f, 20, Color(OSSO, 0.96 if h.frascos > 0 else 0.3))
+	_conta(f + Vector2(25, 22), h.frascos)
+	glifo("frasco", f + Vector2(0, 54), 14)
+	for k in 4:
+		var q := c + Vector2(-(3 - k) * 78.0 + 8.0, -122)
+		disco(q, 32, Color(TINTA, 0.62))
+		anel(q, 32, Color(BRASA if InputRouter.casas_abertas else OSSO, 0.8 if InputRouter.casas_abertas else 0.35))
+		_casa_de_poder(k, q, 32)
+		glifo("casa%d" % (k + 1), q - Vector2(0, 46), 12)

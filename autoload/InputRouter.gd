@@ -18,6 +18,10 @@ const ACOES := {
 	"defesa": [[KEY_L], [JOY_BUTTON_LEFT_SHOULDER], []],
 	"forma": [[KEY_C], [], [[JOY_AXIS_TRIGGER_LEFT, 1.0]]],
 	"poder": [[KEY_F], [JOY_BUTTON_RIGHT_SHOULDER], []],
+	"casa1": [[KEY_1], [], []],
+	"casa2": [[KEY_2], [], []],
+	"casa3": [[KEY_3], [], []],
+	"casa4": [[KEY_4], [], []],
 	"troca": [[KEY_E], [JOY_BUTTON_DPAD_RIGHT], []],
 	"troca_tras": [[KEY_Q], [], []],
 	"arma": [[KEY_X], [JOY_BUTTON_DPAD_LEFT], []],
@@ -44,7 +48,7 @@ const MENUS := {
 ## teclado, Switch, Xbox, PlayStation. Os símbolos (seta, forma) desenham-se em TracoCalcada.glifo.
 const LETRAS := {
 	"golpe": ["J", "Y", "X", "quadrado"], "pesado": ["K", "X", "Y", "triangulo"], "esquiva": ["Shift", "A", "B", "bola"], "salto": ["Espaço", "B", "A", "cruz"],
-	"defesa": ["L", "L", "LB", "L1"], "forma": ["C", "ZL", "LT", "L2"], "poder": ["F", "R", "RB", "R1"], "troca": ["E", "seta_dir", "seta_dir", "seta_dir"], "troca_tras": ["Q", "", "", ""], "arma": ["X", "seta_esq", "seta_esq", "seta_esq"], "frasco": ["H", "seta_baixo", "seta_baixo", "seta_baixo"],
+	"defesa": ["L", "L", "LB", "L1"], "forma": ["C", "ZL", "LT", "L2"], "poder": ["F", "R", "RB", "R1"], "casa1": ["1", "Y", "X", "quadrado"], "casa2": ["2", "X", "Y", "triangulo"], "casa3": ["3", "A", "B", "bola"], "casa4": ["4", "B", "A", "cruz"], "troca": ["E", "seta_dir", "seta_dir", "seta_dir"], "troca_tras": ["Q", "", "", ""], "arma": ["X", "seta_esq", "seta_esq", "seta_esq"], "frasco": ["H", "seta_baixo", "seta_baixo", "seta_baixo"],
 	"usar": ["R", "seta_cima", "seta_cima", "seta_cima"], "mira": ["Tab", "RS", "RS", "R3"], "correr": ["Ctrl", "LS", "LS", "L3"], "cavalo": ["G", "seta_cima", "seta_cima", "seta_cima"], "menu": ["Esc", "+", "menu", "menu"], "mapa": ["M", "-", "vista", "vista"],
 	"aceita": ["Enter", "A", "A", "cruz"], "volta": ["Esc", "B", "B", "bola"], "aba_tras": ["Q", "L", "LB", "L1"], "aba_frente": ["E", "R", "RB", "R1"]}
 
@@ -57,6 +61,11 @@ var disparar := false
 var fisico := false
 var com_controle := false
 
+## No controle, com R / RB apertado os quatro botões da direita são as quatro casas.
+const COM_R := {"golpe": "casa1", "pesado": "casa2", "esquiva": "casa3", "salto": "casa4"}
+var casas_abertas := false
+
+var _usou_casa := false
 var _corre := false
 var _premido := {}
 var _marca := -2
@@ -172,11 +181,22 @@ func escuta(e: InputEvent) -> void:
 		_premido[nome] = sim
 		if nome == "correr":
 			_corre = sim if not com_controle else (not _corre if sim else _corre)
+		elif nome == "poder" and com_controle: # tocar e largar é o botão grande; segurar abre as casas
+			casas_abertas = sim
+			if sim:
+				_usou_casa = false
+			elif not _usou_casa:
+				acao.emit(nome, true)
+		elif casas_abertas and COM_R.has(nome) and e is InputEventJoypadButton:
+			if sim:
+				_usou_casa = true
+				acao.emit(COM_R[nome], true)
 		else:
 			acao.emit(nome, sim)
 
 
 func limpa() -> void:
+	casas_abertas = false
 	_corre = false
 	vara = Vector2.ZERO
 	olhar = Vector2.ZERO
