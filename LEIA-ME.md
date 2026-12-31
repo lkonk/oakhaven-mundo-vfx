@@ -194,6 +194,8 @@ O rolo da câmera na curva desliga-se com o tremor, em **Opções**.
 
 Prova: `prova.gd -- montaria` (ou só uma parte: `corpo`, `chama`, `luta`, `desce`, `camera`).
 
+**Pernas:** `prova.gd -- pernas HEROI SEMENTE SITIOS` corre ao acaso por encostas, saltos, tombos, água e sela, e acusa quem se desloca com as pernas paradas ou quem pisa o chão na pose de queda.
+
 ## Etapa 5: classes, habilidades e progressão
 ```
 Heroi
