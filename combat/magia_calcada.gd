@@ -160,6 +160,8 @@ func _acerta(i: InimigoCalcada, p: Dictionary, x: float, de: Vector3, a: Diction
 		i.puxa_para(de, float(a.puxa))
 	if x * float(p.dano) <= 0.0:
 		return
+	if a.has("executa") and not i.ficha.chefe and i.vida < i.vida_cheia * float(a.executa): # quem já vai mal não se levanta
+		x = maxf(x, 1.05 * i.vida_cheia / maxf(_dano(p), 1.0))
 	if i.guarda_conta(x * _dano(p)): # preso nas engrenagens: paga no fim
 		return
 	var empurra := float(a.get("empurra", 1.0))
@@ -289,12 +291,15 @@ func _ato(v: Dictionary, p: Dictionary, a: Dictionary, delta: float) -> void:
 			if a.feito:
 				return
 			a.feito = true
-			_fere(p, v.pos, a.raio, a.x, a)
+			var onde: Vector3 = jogo.chao_de((v.pos as Vector3) + (v.dir as Vector3) * float(a.a)) if a.has("a") else v.pos
+			_fere(p, onde, a.raio, a.x, a)
 			if a.get("paga", false):
 				for i in jogo.mestre.vivos():
 					i.paga_conta()
 			jogo.impacto.abana(clampf(float(a.raio) * 0.11 * clampf(float(p.dano) * float(a.x) / 70.0, 0.4, 1.4), 0.1, 0.95))
-			AudioBusManager.impacto_de(p, v.pos, float(p.dano) * float(a.x))
+			AudioBusManager.impacto_de(p, onde, float(p.dano) * float(a.x))
+		"feixe":
+			_feixe(v, p, a, t - float(a.de))
 		"zona":
 			if float(a.get("puxa", 0.0)) > 0.0:
 				for i in jogo.mestre.vivos():
@@ -396,6 +401,10 @@ func _vaga(v: Dictionary, p: Dictionary, a: Dictionary, t: float, delta: float) 
 			v.dir = jogo.heroi.frente()
 			a.onde = jogo.heroi.global_position
 		a.dir = v.dir
+		if a.has("de_lado"): # varre de um lado ao outro: começa à direita e corre para a esquerda
+			var direita := (v.dir as Vector3).cross(Vector3.UP)
+			a.onde = (a.onde as Vector3) + direita * float(a.de_lado)
+			a.dir = -direita
 	var dir: Vector3 = a.dir
 	a.onde = (a.onde as Vector3) + dir * float(a.v) * delta
 	var onde: Vector3 = a.onde
@@ -415,6 +424,22 @@ func _vaga(v: Dictionary, p: Dictionary, a: Dictionary, t: float, delta: float) 
 		jogo.impacto.para(0.05)
 		jogo.impacto.abana(0.35)
 		AudioBusManager.impacto_de(p, i.global_position, float(p.dano) * 0.7)
+
+
+## Dois feixes opostos que rodam a partir do centro (o farol): cada volta apanha cada um uma vez.
+func _feixe(v: Dictionary, p: Dictionary, a: Dictionary, t: float) -> void:
+	var g := float(v.giro) + float(a.v) * t
+	var dir := Vector3(-sin(g), 0, -cos(g))
+	for i in jogo.mestre.vivos():
+		var d: Vector3 = (i.global_position - v.pos) * Vector3(1, 0, 1)
+		if absf(d.dot(dir)) > float(a.longe) or absf(d.dot(Vector3(-dir.z, 0, dir.x))) > float(a.largura) + i.ficha.raio:
+			continue
+		if t - float((a.foi as Dictionary).get(i, -9.0)) < 0.6 * PI / absf(float(a.v)):
+			continue
+		a.foi[i] = t
+		_acerta(i, p, a.x, v.pos, a)
+		jogo.impacto.para(0.03)
+		AudioBusManager.impacto_de(p, i.global_position, float(p.dano) * float(a.x))
 
 
 ## Espadas que rodam com o herói, serpes cravadas no chão: cada uma escolhe quem está perto.

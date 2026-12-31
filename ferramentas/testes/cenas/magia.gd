@@ -108,15 +108,15 @@ func controle():
 	await limpo(); var i = poe(6.0); await lanca("mao_que_ergue")
 	var alto := 0.0
 	for q in 70: await r.physics_frame; alto = maxf(alto, i._alto)
-	ve("Mão que Ergue levita", alto > 1.0, "%.1f m" % alto)
+	ve("Bolha do Fundo levita", alto > 1.0, "%.1f m" % alto)
 	var v0: float = i.vida; h.global_position = j.no_chao(i.global_position - h.frente() * 1.7); await livre(); h.pede("golpe"); await r.seg(0.5)
 	ve("a arma bate em quem está no ar", i.vida < v0, "%d" % (v0 - i.vida))
 	await limpo(); i = poe(9.0); await lanca("arpao_de_mare"); await r.seg(0.9)
-	ve("Arpão de Maré traz à ponta da arma", i.longe_de(h) < 3.6, "de 9.0 para %.1f m" % i.longe_de(h))
+	ve("Âncora de Arrasto traz à ponta da arma", i.longe_de(h) < 3.6, "de 9.0 para %.1f m" % i.longe_de(h))
 
 func forca():
 	await limpo(); var i = poe(4.0); var de: Vector3 = i.global_position; await lanca("coice_de_ar"); await r.seg(1.3)
-	ve("Coice de Ar arremessa", i.global_position.distance_to(de) > 4.0, "%.1f m" % i.global_position.distance_to(de))
+	ve("Aríete de Vento arremessa", i.global_position.distance_to(de) > 4.0, "%.1f m" % i.global_position.distance_to(de))
 	await limpo(); i = poe(3.2); var b = poe(7.5, 0.0, "lanceiro"); await lanca("coice_de_ar"); await r.seg(1.2)
 	ve("quem voa fere quem apanha", b.vida < 9000.0, "o de trás perdeu %d, o que voou %d" % [9000 - b.vida, 9000 - i.vida])
 	# contra uma parede

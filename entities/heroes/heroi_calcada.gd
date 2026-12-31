@@ -17,6 +17,7 @@ const GRAVIDADE := 21.0
 const SALTO := 7.4
 ## Segundos em que ainda se salta depois de sair da beira.
 const BEIRA := 0.16
+const SO_FORA_DO_CHAO: Array[String] = ["no_ar", "boiar", "nadar"]
 var jogo: JogoCalcada
 var ficha := {}
 var figura: Figura
@@ -311,6 +312,9 @@ func _physics_process(delta: float) -> void:
 					figura.faz("no_ar", {"entra": 0.22})
 			else:
 				_no_ar = 0.0
+				# de pés no chão não há pose de voo nem de nado, venha donde vier; e quem anda não espera pelo fim do pouso
+				if figura.acao in SO_FORA_DO_CHAO or figura.acao == "pousa" and forca > 0.3:
+					figura.solta_acao(0.14)
 			# preso numa ribanceira do rio: iça-se
 			_parado = _parado + delta if forca > 0.5 and Vector2(get_real_velocity().x, get_real_velocity().z).length() < 0.8 else 0.0
 			if _parado > 0.3 and global_position.y < agua + 4.6 and _acha_margem(rumo.normalized()):

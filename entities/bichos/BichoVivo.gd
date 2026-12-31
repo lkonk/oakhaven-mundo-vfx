@@ -124,7 +124,8 @@ func _poe_olhos() -> void:
 			b.add_child(n)
 
 
-## Um gesto por cima da marcha: "empina", "trava", "sobe", "desce", "morde"… Os que giram ficam até `larga()`.
+## Um gesto por cima da marcha: "empina", "trava", "sobe", "desce", "morde"… Só os de `fixa` ficam até `larga()`;
+## os outros dão uma volta e devolvem as pernas à marcha, mesmo os que giram.
 func faz(nome: String, ritmo := 1.0, entra := 0.12, fixa := false) -> void:
 	if not dados.clipes.has(nome):
 		return
@@ -179,7 +180,7 @@ func anima(delta: float) -> void:
 	if gesto != "":
 		var g: Dictionary = dados.clipes[gesto]
 		_g_t += delta * _g_ritmo
-		var fim: bool = not g.gira and _g_t >= float(g.dur)
+		var fim := _g_t >= float(g.dur)
 		if fim and not _g_fixa:
 			_g_sai = true
 		_g_peso = move_toward(_g_peso, 0.0 if _g_sai else 1.0, delta / maxf(0.2 if _g_sai else _g_entra, 0.01))

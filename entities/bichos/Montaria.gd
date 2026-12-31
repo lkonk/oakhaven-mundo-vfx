@@ -711,6 +711,9 @@ func _process(delta: float) -> void:
 ## Inclinação do corpo pela ladeira e pela curva, a animação e as patas. Montado, quem chama é o herói.
 func imagem(delta: float) -> void:
 	corpo.velocidade = v
+	# travar e saltar são poses presas: quem deixou de o fazer larga-as, seja qual for a razão (descer da sela, viajar…)
+	if corpo.gesto == "trava" and not derrapa or corpo.gesto == "sobe" and not no_ar:
+		corpo.larga()
 	var chao: Callable = _chao if global_position.distance_to(jogo.camara.lente.global_position) < 26.0 else jogo.mundo.altura
 	apoio.le(delta, global_position, frente(), chao)
 	var quer := 0.0

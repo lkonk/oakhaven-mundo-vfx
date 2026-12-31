@@ -220,6 +220,8 @@ func poder(p: Dictionary, de: Vector3, ate: Vector3) -> void:
 	var fases: Array = p.fases
 	if float(fases[1]) > 0.3 and p.mira in ["alvo", "frente"]:
 		get_tree().create_timer(float(fases[0]), false, true).timeout.connect(func() -> void: toca("aviso", ate, -9.0, clampf(0.55 / float(fases[1]), 0.6, 1.2)))
+	for q: Array in p.get("sons", []): # o que é só deste poder: cascos, um sino, o portão
+		get_tree().create_timer(maxf(float(q[1]), 0.02), false, true).timeout.connect(func() -> void: toca(q[0], ate, q[2], q[3]))
 
 
 func impacto_de(p: Dictionary, onde: Vector3, dano: float) -> void:

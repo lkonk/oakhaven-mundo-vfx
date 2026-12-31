@@ -17,13 +17,15 @@ var _livres := {}
 @export var peso := 0
 ## Faz os poderes sem cena (índices acima da lista): func(indice) -> VfxPoder.
 var fabrica: Callable
+## Índices com cena própria que o jogo já desenha pela `fabrica`.
+var refeitos: Array[int] = []
 
 
 ## `quem` é quem lança: os poderes que andam com o herói seguem-no.
 func lanca(indice: int, de: Vector3, ate: Vector3, quem: Node3D = null) -> VfxPoder:
 	var p := _tira(indice)
 	p.dono = quem
-	if indice < poderes.size() and peso > 0:
+	if _tem_cena(indice) and peso > 0:
 		p.lugares = PoolManager.reserva_lugares(peso)
 	var chao := altura_do_chao
 	if not chao.is_valid():
@@ -39,6 +41,8 @@ func aquece() -> void:
 	if c == null:
 		return
 	for i in poderes.size():
+		if not _tem_cena(i):
+			continue
 		var em := c.global_position - c.global_basis.z * 60.0 - c.global_basis.y * 80.0
 		var p := lanca(i, em, em)
 		await get_tree().process_frame
@@ -46,12 +50,16 @@ func aquece() -> void:
 		p.para()
 
 
+func _tem_cena(indice: int) -> bool:
+	return indice < poderes.size() and indice not in refeitos
+
+
 func _tira(indice: int) -> VfxPoder:
 	var l: Array = _livres.get_or_add(indice, [])
 	for p: VfxPoder in l:
 		if not p.ativo:
 			return p
-	var novo: VfxPoder = poderes[indice].instantiate() if indice < poderes.size() else fabrica.call(indice)
+	var novo: VfxPoder = poderes[indice].instantiate() if _tem_cena(indice) else fabrica.call(indice)
 	novo.indice = indice
 	add_child(novo)
 	novo.terminou.connect(func() -> void:

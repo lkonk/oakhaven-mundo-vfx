@@ -57,16 +57,21 @@ void fragment() {
 	float n = textureLod(ruido, q * raio * 0.10 + 0.3, 1.5).r;
 	float e = 0.0;
 	float brilho = 0.0;
+	float chao = 1.0; // onde o véu pinta: a faixa apaga-se nas quatro beiras
 	if (modo == 1) {
 		q.y *= comprido;
 		float x = abs(q.x);
 		float y = (1.0 * comprido - q.y) / (2.0 * comprido); // 0 no herói, 1 ao fundo
-		e = traco(x - 0.93, w, px) * step(y, nasce);
-		e = max(e, traco(x - 0.82, w * 0.45, px) * step(y, nasce));
-		float seta = fract(q.y * 1.1 + x * 0.7 + t * 1.4);
-		e = max(e, step(abs(seta - 0.5), 0.09) * step(x, 0.72) * step(y, cheio));
-		brilho = smoothstep(0.12, 0.0, abs(y - cheio)) * step(x, 0.93);
-		e = max(e, traco(y - cheio, w * 1.4, px) * step(x, 0.93));
+		// duas beiras finas que se apagam ao longe e um sopro que corre até ao fim: sem degraus nem barras
+		float ponta = smoothstep(1.0, 0.72, y) * smoothstep(0.0, 0.05, y);
+		float antes = t < bate ? 1.0 : pulso;
+		chao = smoothstep(0.98, 0.45, x) * smoothstep(1.0, 0.65, y) * smoothstep(0.0, 0.25, y);
+		e = traco(x - 0.95, w * 0.55, px) * step(y, nasce) * ponta;
+		float longo = q.y * 0.42 + x * 0.55 + t * 1.1;
+		float seta = abs(fract(longo) - 0.5);
+		e = max(e, smoothstep(0.045, 0.02, seta) * smoothstep(0.62, 0.10, x) * step(y, cheio) * ponta * 0.35 * antes);
+		brilho = smoothstep(0.30, 0.0, cheio - y) * step(y, cheio) * chao * antes;
+		brilho *= 0.55 + 0.45 * smoothstep(0.35, 0.65, textureLod(ruido, vec2(q.x * raio * 0.16, q.y * raio * 0.03 + t * 0.6), 1.5).r);
 	} else {
 		float r = length(q);
 		float a = atan(q.x, -q.y);
@@ -116,7 +121,7 @@ void fragment() {
 		}
 	}
 	float gasto = n + 0.35 - vai * 1.4;
-	float veu = (0.10 + 0.22 * cheio) * step(t, bate) * nasce + pulso * 0.55 + brilho * 0.45;
+	float veu = (0.10 + 0.22 * cheio) * step(t, bate) * nasce * (modo == 1 ? 0.30 * chao : 1.0) + pulso * (modo == 1 ? 0.16 * chao : 0.55) + brilho * 0.45;
 	float fica = smoothstep(0.30, 0.34, gasto);
 	if (max(e, veu) * fica < 0.02) {
 		discard;

@@ -132,6 +132,7 @@ func _ready() -> void:
 	await mestre.enche()
 	vfx = LANCADOR.instantiate()
 	vfx.peso = PowersRegistry.PESO_CENA
+	vfx.refeitos = PowersRegistry.REFEITOS
 	vfx.fabrica = func(_i: int) -> VfxPoder: return VfxRig3D.new()
 	add_child(vfx)
 	vfx.altura_do_chao = func(x: float, z: float) -> float: return maxf(mundo.altura(x, z), MapaMundo.MAR)

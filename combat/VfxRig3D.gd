@@ -1,6 +1,6 @@
 class_name VfxRig3D
 extends VfxPoder
-## A imagem dos poderes 12 a 42. Quatro fases, três camadas, tudo emprestado pelo PoolManager:
+## A imagem dos poderes sem cena própria. Quatro fases, três camadas, tudo emprestado pelo PoolManager:
 ##   geometria   cachos (MultiMesh) com matéria recortada, animados na placa gráfica
 ##   partículas  faíscas, fumo e lascas de vida curta
 ##   halo        um clarão macio virado para a lente, com raios de luz se se pedirem
@@ -12,7 +12,7 @@ const POR_CACHO := 40
 const NASCE := {"aviso": PoolManager.AVISO, "chao": PoolManager.GEOMETRIA, "corpo": PoolManager.GEOMETRIA, "energia": PoolManager.GEOMETRIA, "veu": PoolManager.GEOMETRIA, "halo": PoolManager.LUZ, "faiscas": PoolManager.PARTICULAS, "fumo": PoolManager.PARTICULAS, "lascas": PoolManager.PARTICULAS, "luz": PoolManager.LUZ}
 const PADRAO := {
 	"energia": {"de": 0.0, "entra": 0.3, "ate": 99.0, "sai": 0.5, "cresce": Vector3.ONE, "salto": 1.2, "fecha": Vector3.ZERO, "voa": Vector3.ZERO, "trava": 0.0, "cai": 0.0, "gira": 0.0, "ondula": 0.0, "ondula_n": 3.0, "ondula_v": 5.0, "escala": Vector2(1.0, 0.6), "corre": Vector2(0.0, -0.8), "come": 0.35, "ponta": 0.0, "beira": 0.0, "casca": 0.0, "claro": 0.5, "forca": 1.0},
-	"corpo": {"de": 0.0, "entra": 0.3, "ate": 99.0, "sai": 0.6, "cresce": Vector3.ONE, "salto": 1.2, "fecha": Vector3.ZERO, "voa": Vector3.ZERO, "trava": 0.0, "cai": 0.0, "gira": 0.0, "ondula": 0.0, "ondula_n": 3.0, "ondula_v": 5.0, "metal": 0.0, "rugoso": 0.5, "veios": 0.0, "silhueta": 0.5, "miolo": 0.0, "corre": Vector2.ZERO, "escala": 0.45},
+	"corpo": {"de": 0.0, "entra": 0.3, "ate": 99.0, "sai": 0.6, "cresce": Vector3.ONE, "salto": 1.2, "fecha": Vector3.ZERO, "voa": Vector3.ZERO, "trava": 0.0, "cai": 0.0, "gira": 0.0, "ondula": 0.0, "ondula_n": 3.0, "ondula_v": 5.0, "metal": 0.0, "rugoso": 0.5, "veios": 0.0, "silhueta": 0.5, "miolo": 0.0, "corre": Vector2.ZERO, "escala": 0.45, "tinta": 0.0},
 	"aviso": {"entra": 0.35, "bate": 1.0, "ate": 1.4, "sai": 0.5, "modo": 0, "comprido": 1.0, "abre": 0.8, "lados": 0.0, "dentes": 0.0, "voltas": 0.0, "runas": 18.0, "gira": 0.3, "so_beira": 0.0},
 	"chao": {"de": 0.0, "entra": 0.5, "ate": 5.0, "sai": 0.8, "comprido": 1.0, "racha": 1.0, "onda": 0.0, "roda": 0.0, "tapa": 0.75, "lume": 1.0},
 }
@@ -231,7 +231,7 @@ func _poe(p: Dictionary) -> void:
 	match tipo:
 		"corpo", "energia", "veu":
 			var mm: MultiMesh = (no as MultiMeshInstance3D).multimesh
-			mm.mesh = FormasPoder.da(p.f)
+			mm.mesh = FormasPoder.da(p.f) if not p.has("quadros") else FormasPoder.da("%s_0" % p.f)
 			var n := mini(int(p.get("n", 1)), POR_CACHO)
 			mm.visible_instance_count = n
 			var rng := RandomNumberGenerator.new()
@@ -323,6 +323,8 @@ func _afina(m: ShaderMaterial, tipo: String, p: Dictionary, c: Array) -> void:
 	var base: Dictionary = PADRAO["energia" if tipo == "veu" else tipo]
 	for k: String in base:
 		m.set_shader_parameter(k, p.get(k, base[k]))
+	if tipo == "corpo" and not p.has("tinta") and FormasPoder.esculpida(p.f):
+		m.set_shader_parameter("tinta", 1.0)
 
 
 func _sopra(g: GPUParticles3D, tipo: String, p: Dictionary, c: Array) -> void:
@@ -371,6 +373,11 @@ func _anima(q: Dictionary) -> void:
 			(q.mat as ShaderMaterial).set_shader_parameter("t", t)
 			if q.has("traco"):
 				(q.traco as ShaderMaterial).set_shader_parameter("t", t)
+			if p.has("quadros"): # bicho a galope: uma malha por pose
+				var pose := posmod(int(t * float(p.quadros)) + int(p.get("fase", 0)), FormasPoder.QUADROS)
+				if int(q.get("pose", 0)) != pose:
+					q.pose = pose
+					(no as MultiMeshInstance3D).multimesh.mesh = FormasPoder.da("%s_%d" % [p.f, pose])
 			if p.has("cada"):
 				var mm: MultiMesh = (no as MultiMeshInstance3D).multimesh
 				for k in mm.visible_instance_count:

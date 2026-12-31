@@ -3,6 +3,12 @@ extends RefCounted
 ## As malhas dos poderes, feitas por conta uma só vez. Pivô na base, frente em -Z, tamanho de 1 m salvo nota.
 ## Todas com o mesmo formato (posição, normal, uv): a placa só compila cada matéria uma vez.
 
+## Aparições esculpidas por ferramentas/poderes/vultos.gd: trazem o tom e a sombra na própria malha.
+const VULTOS: Array[String] = ["proa", "vela", "leviata_cabeca", "leviata_corpo", "leviata_cauda", "corvo", "corvo_asa", "corvo_asa_e", "manopla", "farol", "feixe", "cadafalso", "lamina", "pendulo", "arco_se", "grade", "lanterna", "carneiro", "ancora", "elo", "andorinha", "vagalhao", "gelo"]
+## Bichos a galope, uma malha por pose: pede-se `nome` com `quadros` e o VfxRig3D vai trocando.
+const GALOPES: Array[String] = ["cavalo", "loba"]
+const QUADROS := 8
+
 static var _livro := {}
 
 
@@ -13,7 +19,23 @@ static func da(nome: String) -> Mesh:
 
 
 static func todas() -> Array[String]:
-	return ["petala", "chama", "crescente", "cristal", "cristal_b", "espinho", "costela", "bola", "anel", "coluna", "onda", "asa", "helice", "engrenagem", "olho", "iris", "espada", "mao", "serpe", "lanca", "cogumelo", "sino", "guerreiro", "cortina", "parapeito", "gota", "laje", "calice", "malho", "vaso", "rede"]
+	var l: Array[String] = ["petala", "chama", "crescente", "cristal", "cristal_b", "espinho", "costela", "bola", "anel", "coluna", "onda", "asa", "helice", "engrenagem", "olho", "iris", "espada", "mao", "serpe", "lanca", "cogumelo", "sino", "guerreiro", "cortina", "parapeito", "gota", "laje", "calice", "malho", "vaso", "rede"]
+	l.append_array(VULTOS)
+	for g in GALOPES:
+		l.append_array(galope(g))
+	return l
+
+
+static func galope(nome: String) -> Array[String]:
+	var l: Array[String] = []
+	for q in QUADROS:
+		l.append("%s_%d" % [nome, q])
+	return l
+
+
+## Veio de vultos.gd? Então pinta-se pelo tom que traz.
+static func esculpida(nome: String) -> bool:
+	return nome in VULTOS or nome in GALOPES
 
 
 static func solta() -> void:
@@ -112,6 +134,9 @@ static func _faz(n: String) -> Mesh:
 			return _laje()
 		"calice":
 			return _torno([Vector2(0.24, 0.0), Vector2(0.22, 0.05), Vector2(0.06, 0.12), Vector2(0.05, 0.40), Vector2(0.09, 0.45), Vector2(0.27, 0.58), Vector2(0.36, 0.78), Vector2(0.38, 1.0), Vector2(0.33, 1.0), Vector2(0.28, 0.76), Vector2(0.0, 0.62)], 18)
+	var ficheiro := "res://assets/vultos/%s.res" % n
+	if ResourceLoader.exists(ficheiro):
+		return load(ficheiro)
 	push_error("FormasPoder: não sei fazer '%s'" % n)
 	return BoxMesh.new()
 

@@ -1,6 +1,6 @@
 class_name ProjetilCalcada
 extends Node3D
-## Chama ou lança (herói), virote (balista) ou alma (inimigos). Curva para o alvo.
+## Chama, andorinha ou lança (herói), virote (balista) ou alma (inimigos). Curva para o alvo.
 
 var jogo: JogoCalcada
 var ativo := false
@@ -13,6 +13,7 @@ var _t := 0.0
 var _dano := 0.0
 var _efeito: Array = []
 var _bola: MeshInstance3D
+var _ave: MeshInstance3D # o corpo dos tiros de magia
 var _cauda: GPUParticles3D
 var _luz: OmniLight3D
 var _feridos: Array[InimigoCalcada] = [] # quem já levou deste tiro, se atravessa
@@ -28,6 +29,16 @@ func prepara(j: JogoCalcada) -> void:
 	_cauda = VfxForja.faiscas(self, 40, 0.45, Color(1.0, 0.4, 0.1), Vector2(0.2, 1.2), {"raio": 0.08, "espalha": 180.0, "gravidade": 0.6, "explosao": 0.0, "sempre": true, "largo": 0.05, "longo": 0.16})
 	_cauda.local_coords = false
 	_luz = VfxForja.luz(self, Color(1.0, 0.45, 0.15), 6.0, 0.0)
+	_ave = MeshInstance3D.new()
+	_ave.mesh = FormasPoder.da("andorinha")
+	_ave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pena := ShaderMaterial.new()
+	pena.shader = preload("res://shaders/poder_corpo.gdshader")
+	var como := {"ruido": VfxForja.RUIDO, "t": 5.0, "tinta": 1.0, "miolo": 0.9, "silhueta": 1.2}
+	for k: String in como:
+		pena.set_shader_parameter(k, como[k])
+	_ave.material_override = pena
+	add_child(_ave)
 	_haste = MeshInstance3D.new()
 	_haste.mesh = PecasCalcada.da("virote")
 	add_child(_haste)
@@ -49,7 +60,8 @@ func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3, efe
 		_haste.mesh = PecasCalcada.da("machado" if tipo == "machado" else "seta" if tipo.begins_with("seta") else "virote")
 		_haste.rotation = Vector3.ZERO
 	_haste.visible = haste
-	_bola.visible = not haste
+	_ave.visible = tipo == "magia"
+	_bola.visible = not haste and not _ave.visible
 	_luz.visible = not haste
 	global_position = de
 	_alvo = alvo
@@ -69,6 +81,10 @@ func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3, efe
 	m.set_shader_parameter("cor_borda", cores[0])
 	m.set_shader_parameter("cor_meio", cores[1])
 	m.set_shader_parameter("cor_centro", cores[2])
+	var pena: ShaderMaterial = _ave.material_override
+	pena.set_shader_parameter("cor_funda", cores[0])
+	pena.set_shader_parameter("cor_meia", cores[1])
+	pena.set_shader_parameter("cor_clara", cores[2])
 	(_cauda.process_material as ParticleProcessMaterial).color_ramp = VfxForja.rampa([Color.WHITE, cores[1], cores[1].lerp(cores[0], 0.5), Color(cores[0], 0.0)], [0.0, 0.2, 0.7, 1.0])
 	_luz.light_color = cores[1]
 	_luz.light_energy = 0.8
@@ -102,6 +118,8 @@ func _physics_process(delta: float) -> void:
 	elif _alvo and is_instance_valid(_alvo) and _t < 1.3:
 		var quer := (_mira() - global_position).normalized() * _v.length()
 		_v = _v.lerp(quer, 1.0 - exp(-(6.0 if _amigo else 2.0) * delta)).normalized() * _v.length()
+	if _ave.visible: # vira-se para onde vai e bate as asas
+		_ave.global_basis = Coreografias.rumo(_v) * Basis(Vector3.BACK, 0.35 * sin(_t * 9.0)) * Basis.from_scale(Vector3(1.0, 1.0 + 1.6 * sin(_t * 34.0), 1.0) * 2.1)
 	var antes := global_position
 	global_position += _v * delta
 	var bateu := global_position.y < maxf(jogo.mundo.altura(global_position.x, global_position.z), MapaMundo.MAR) or _t > 3.0
