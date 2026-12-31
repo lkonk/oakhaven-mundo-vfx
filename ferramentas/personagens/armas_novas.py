@@ -152,6 +152,74 @@ def labareda(a):
         a.pua(math.cos(t) * 0.14, 0.29 + math.sin(t) * 0.14, math.cos(t) * 0.27, 0.29 + math.sin(t) * 0.27, 0.02, 'ferro_negro')
 
 
+def espada_lago(a):
+    a.haste(-0.20, 0.06, 0.02, 'folha', (-0.2,), 'latao')
+    a.aro(0, -0.26, 0.05, 0.014, 'latao', 14)
+    a.chapa(espelho([(0, 0.05), (0.22, 0.02), (0.20, 0.09), (0.05, 0.12)]), 'latao')
+    a.chapa(espelho([(0.04, 0.11), (0.032, 1.20), (0, 1.40)]), 'ferro_negro', esp=0.02, fio='luz_verde')
+
+
+def lamina_gelo(a):
+    a.haste(-0.20, 0.14, 0.035, 'breu', (-0.18, 0.1), 'gelo_vivo')
+    a.chapa([(-0.08, 0.14), (0.10, 0.20), (0.07, 0.70), (0.16, 0.95), (0.12, 1.25), (0.30, 1.15), (0.16, 1.55), (-0.06, 1.75), (-0.04, 1.20), (-0.13, 0.95), (-0.07, 0.60)], 'gelo_vivo', esp=0.07, fio='espuma')
+    a.cano([(0, 0.2), (0.02, 1.0), (-0.02, 1.55)], [0.03, 0.04, 0.004], 'luz_ciano', 4)
+
+
+def machado_gelo(a):
+    a.haste(-0.30, 0.62, 0.022, 'ferro_negro', (-0.2, 0.3), 'jade')
+    a.aro(0, -0.35, 0.05, 0.016, 'ferro_negro', 12)
+    a.chapa([(0.02, 0.42), (0.14, 0.46), (0.27, 0.30), (0.30, 0.55), (0.24, 0.78), (0.10, 0.70), (0.02, 0.66)], 'gelo_pele', esp=0.035, fio='espuma')
+    a.pua(0, 0.60, -0.14, 0.72, 0.035, 'gelo_pele')
+    a.pua(0, 0.62, 0.02, 0.84, 0.03, 'gelo_pele')
+
+
+def martelo_rubi(a):
+    a.haste(-0.60, 0.80, 0.026, 'ferro_negro', (-0.58, -0.2, 0.4))
+    a.chapa([(-0.20, 0.80), (0.16, 0.80), (0.18, 1.14), (-0.18, 1.14)], 'ferro_negro', esp=0.22, fio='couro')
+    a.aro(0, 0.97, 0.07, 0.02, 'brasa_viva', 16)
+    for x, h, t in ((-0.14, 0.22, -0.06), (-0.04, 0.30, -0.02), (0.07, 0.26, 0.03), (0.15, 0.18, 0.07)):
+        a.cano([(x, 1.12), (x + t * 0.5, 1.12 + h * 0.6), (x + t, 1.12 + h)], [0.06, 0.045, 0.001], 'sangue_vivo', 5)
+        a.cano([(x, 1.14), (x + t * 0.8, 1.14 + h * 0.6)], [0.02, 0.001], 'brasa_viva', 4)
+
+
+def foice_gelo(a):
+    a.cano([(0, -0.6), (0.05, -0.1), (-0.04, 0.4), (0, 0.85)], 0.028, 'gelo_vivo', 6)
+    a.chapa([(-0.05, 0.75), (0.08, 0.78), (0.14, 0.98), (0.04, 1.14), (-0.10, 0.98)], 'ouro', esp=0.07)
+    a.chapa([(0.02, 1.10), (0.22, 1.14), (0.46, 1.02), (0.68, 0.72), (0.80, 0.34), (0.58, 0.68), (0.36, 0.86), (0.10, 0.90)], 'gelo_vivo', esp=0.035, fio='espuma')
+    a.gema(0.01, 0.95, 0.03, 0.04, 'luz_vermelha', ry=0.05)
+
+
+def foice_cera(a):
+    a.haste(-0.90, 0.90, 0.02, 'faixa', (-0.6, -0.1, 0.5), 'sangue')
+    a.pua(0, 0.90, 0, 1.20, 0.035, 'faixa')
+    a.cano([(0, -0.80), (0.25, -0.98), (0.52, -0.90), (0.68, -0.66), (0.70, -0.40)], [0.09, 0.10, 0.07, 0.04, 0.001], 'cera', 6)
+    for i in range(6):
+        x = 0.08 + i * 0.09
+        a.pua(x, -0.99 + (i - 2) ** 2 * 0.012, x, -1.14 + (i % 2) * 0.05, 0.025, 'cera')
+    a.gema(0, -0.82, 0.08, 0.11, 'luz_amarela', sub=1, rugoso=0.2)
+
+
+def cetro_sol(a):
+    a.haste(-0.95, 0.90, 0.018, 'ouro', (-0.6, 0.0, 0.6), 'latao')
+    a.pua(0, -0.95, 0, -1.10, 0.03, 'ouro')
+    a.aro(0, 1.05, 0.11, 0.024, 'ouro', 24)
+    a.gema(0, 1.05, 0.075, 0.075, 'purpura_viva', ry=0.04)
+    for d in (-1, 1):
+        a.cano([(d * 0.02, 0.90), (d * 0.19, 1.02), (d * 0.18, 1.20), (d * 0.09, 1.38)], [0.022, 0.03, 0.022, 0.001], 'ouro', 6)
+    a.pua(0, 1.16, 0, 1.42, 0.03, 'ouro')
+
+
+def khopesh(a):
+    a.haste(-0.18, 0.08, 0.022, 'couro', (-0.18, 0.08), 'ouro')
+    a.chapa([(-0.035, 0.08), (0.035, 0.08), (0.035, 0.42), (0.13, 0.54), (0.19, 0.72), (0.14, 0.90), (0.02, 1.02), (0.08, 0.84), (0.09, 0.70), (0.03, 0.58), (-0.035, 0.48)], 'latao', esp=0.022, fio='ouro')
+
+
+def alfanje_areia(a):
+    a.haste(-0.75, 0.70, 0.022, 'vinho', (-0.72, -0.35, 0.25, 0.66), 'ouro')
+    a.chapa([(-0.03, 0.70), (0.05, 0.70), (0.13, 0.95), (0.16, 1.22), (0.06, 1.42), (-0.10, 1.52), (-0.02, 1.25), (-0.04, 0.98)], 'latao', esp=0.025, fio='ouro')
+    a.pua(0, -0.75, 0, -0.95, 0.035, 'ouro')
+
+
 # ----- hastes -----
 def dragao_mare(a):
     a.haste(-1.0, 0.95, 0.022, 'sangue', (-0.9, -0.55, -0.15, 0.55, 0.92))
@@ -441,7 +509,8 @@ def correntes_lua(a):  # lâmina em meia-lua presa a uma corrente
 
 TODAS = [maresia, vigilante, espinha_gelada, glaciar, espinhos, delicado, aurora, dragao_mare, trama, espinho_roxo, brasa_negra,
          relampago, ossada, realeza, solar, meteoro, lua_carmim, ametista, raiz_viva, pedreira, forja_runas, graviton, foice_lua,
-         ceifeira, olho_ametista, cristal_frio, portal, correntes_lua, labareda]
+         ceifeira, olho_ametista, cristal_frio, portal, correntes_lua, labareda,
+         espada_lago, lamina_gelo, machado_gelo, martelo_rubi, foice_gelo, foice_cera, cetro_sol, khopesh, alfanje_areia]
 
 if __name__ == '__main__':
     for f in TODAS:

@@ -24,6 +24,26 @@ const LISTA := {
 	"gaspar": {"modelo": "anciao", "campones": "b", "pele": "m", "cabelo": Color(0.42, 0.39, 0.35), "arma": "cajado", "capa": Color(0.16, 0.125, 0.09)},
 	"soldado": {"modelo": "guarda", "ranger": "vigia", "pele": "m", "cabelo": Color(0.12, 0.08, 0.05), "arma": "lanca"},
 	"bruxa": {"modelo": "bruxa", "ranger": "vigia", "pele": "f", "cabelo": Color(0.22, 0.09, 0.04), "arma": "lua_carmim"},
+	"ceifador_alado": {"modelo": "ceifador_alado", "ranger": "morto", "pele": "morta", "escala": 1.3},
+	"vazio_roxo": {"modelo": "vazio_roxo", "ranger": "morto", "pele": "morta", "escala": 1.2},
+	"cornuda": {"modelo": "cornuda", "ranger": "morto", "pele": "morta"},
+	"forjadeira": {"modelo": "forjadeira", "ranger": "morto", "pele": "morta", "arma": "martelo_rubi"},
+	"dama_lago": {"modelo": "dama_lago", "ranger": "morto", "pele": "morta", "arma": "espada_lago"},
+	"aurea": {"modelo": "aurea", "ranger": "morto", "pele": "morta"},
+	"senhor_geada": {"modelo": "senhor_geada", "ranger": "morto", "pele": "morta", "arma": "foice_gelo", "escala": 1.45},
+	"mare_viva": {"modelo": "mare_viva", "ranger": "morto", "pele": "morta", "escala": 1.55},
+	"abissal": {"modelo": "abissal", "ranger": "morto", "pele": "morta", "escala": 1.35},
+	"sentinela_gelo": {"modelo": "sentinela_gelo", "ranger": "morto", "pele": "morta", "arma": "lamina_gelo", "escala": 1.45},
+	"glacia": {"modelo": "glacia", "ranger": "morto", "pele": "morta"},
+	"guizo": {"modelo": "guizo", "ranger": "morto", "pele": "morta", "escala": 1.3},
+	"colosso_gelo": {"modelo": "colosso_gelo", "ranger": "morto", "pele": "morta", "escala": 1.65},
+	"rimado": {"modelo": "rimado", "ranger": "morto", "pele": "morta"},
+	"palido": {"modelo": "palido", "ranger": "morto", "pele": "morta", "arma": "machado_gelo", "escala": 1.2},
+	"vela": {"modelo": "vela", "ranger": "morto", "pele": "morta", "arma": "foice_cera", "escala": 1.25},
+	"farao_fogo": {"modelo": "farao_fogo", "ranger": "morto", "pele": "morta", "escala": 1.3},
+	"rainha_areia": {"modelo": "rainha_areia", "ranger": "morto", "pele": "morta", "arma": "cetro_sol"},
+	"guarda_areia": {"modelo": "guarda_areia", "ranger": "morto", "pele": "morta", "arma": "khopesh"},
+	"muralha_areia": {"modelo": "muralha_areia", "ranger": "morto", "pele": "morta", "arma": "alfanje_areia"},
 	"afogado": {"modelo": "afogado", "campones": "a", "pele": "morta", "olhos": Color(0.35, 0.95, 0.85)},
 	"rastejo": {"modelo": "rastejo", "campones": "b", "pele": "bruto", "olhos": Color(1.0, 0.75, 0.2), "escala": 0.82},
 	"lanceiro": {"modelo": "lanceiro", "ranger": "morto", "pele": "morta", "olhos": Color(0.35, 0.95, 0.85), "arma": "brasa_negra", "escala": 1.02},
@@ -186,6 +206,46 @@ static func materia(quem: String, parte: String) -> ShaderMaterial:
 			v = {"normal_tex": "aco_n.png", "tinta": Color(0.42, 0.34, 0.21), "rugoso": 0.9, "relevo": 0.35, "lama": 0.0}
 		"jade_vivo":
 			v = {"normal_tex": "aco_n.png", "tinta": Color(0.02, 0.36, 0.38), "rugoso": 0.4, "relevo": 0.35, "lama": 0.0}
+		"noite":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.07, 0.11, 0.24), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"asa":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.04, 0.05, 0.13), "rugoso": 0.8, "relevo": 0.35, "lama": 0.0}
+		"pano":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.025, 0.022, 0.035), "rugoso": 0.9, "relevo": 0.35, "lama": 0.0}
+		"carvao":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.035, 0.025, 0.025), "rugoso": 0.7, "relevo": 0.35, "lama": 0.0}
+		"loiro":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.90, 0.74, 0.36), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"ardosia":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.09, 0.10, 0.16), "rugoso": 0.4, "relevo": 0.35, "lama": 0.0}
+		"cinza_galho":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.3, 0.28, 0.25), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"prata_cabelo":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.66, 0.70, 0.76), "rugoso": 0.6, "relevo": 0.35, "lama": 0.0}
+		"palido_pele":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.48, 0.64, 0.60), "rugoso": 0.5, "relevo": 0.35, "lama": 0.0}
+		"faixa_clara":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.60, 0.56, 0.45), "rugoso": 0.9, "relevo": 0.35, "lama": 0.0}
+		"pano_claro":
+			v = {"normal_tex": "aco_n.png", "tinta": Color(0.68, 0.66, 0.56), "rugoso": 0.9, "relevo": 0.35, "lama": 0.0}
+		"roxo_claro":
+			v = {"tinta": Color(0.3, 0.2, 0.5), "cor_brilho": Color(0.72, 0.55, 1.0), "brilho": 1.3, "relevo": 0.0, "lama": 0.0}
+		"vazio_vivo":
+			v = {"tinta": Color(0.14, 0.03, 0.32), "cor_brilho": Color(0.45, 0.15, 1.0), "brilho": 0.55, "relevo": 0.0, "lama": 0.0}
+		"lava":
+			v = {"tinta": Color(0.50, 0.10, 0.02), "cor_brilho": Color(1.0, 0.32, 0.03), "brilho": 0.4, "relevo": 0.0, "lama": 0.0}
+		"espirito":
+			v = {"tinta": Color(0.05, 0.35, 0.16), "cor_brilho": Color(0.25, 1.0, 0.45), "brilho": 0.5, "relevo": 0.0, "lama": 0.0}
+		"ouro_vivo":
+			v = {"tinta": Color(0.75, 0.34, 0.06), "cor_brilho": Color(1.0, 0.60, 0.10), "brilho": 0.5, "relevo": 0.0, "lama": 0.0}
+		"agua":
+			v = {"tinta": Color(0.02, 0.22, 0.25), "cor_brilho": Color(0.10, 0.75, 0.80), "brilho": 0.35, "relevo": 0.0, "lama": 0.0}
+		"abismo":
+			v = {"tinta": Color(0.06, 0.09, 0.17), "cor_brilho": Color(0.15, 0.35, 0.8), "brilho": 0.08, "relevo": 0.0, "lama": 0.0}
+		"gelo_carne":
+			v = {"tinta": Color(0.12, 0.50, 0.75), "cor_brilho": Color(0.15, 0.65, 1.0), "brilho": 0.3, "relevo": 0.0, "lama": 0.0}
+		"cera":
+			v = {"tinta": Color(0.85, 0.62, 0.30), "cor_brilho": Color(1.0, 0.60, 0.20), "brilho": 0.35, "relevo": 0.0, "lama": 0.0}
 		_:
 			v = {"tinta": Color(0.2, 0.2, 0.2)}
 	if d.has("tom") and parte in ["ranger", "campones", "trapo"]:
