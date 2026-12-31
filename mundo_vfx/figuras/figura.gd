@@ -35,6 +35,9 @@ var arma: MeshInstance3D
 var mao: BoneAttachment3D
 var mao_e: BoneAttachment3D
 var outra: MeshInstance3D # segunda lâmina, na mão esquerda
+var escudo: MeshInstance3D
+## O escudo vai preso ao antebraço, virado para a frente na pose de guarda ("aparar_segura").
+static var ESCUDO := Transform3D(Basis.from_euler(Vector3(-0.18, -1.58, -1.70)), Vector3(-0.055, 0.15, 0.0))
 var _forma_d: WeaponFormData
 var _forma_k := 0.0
 var _forma_t: Tween
@@ -56,6 +59,7 @@ var _ritmo_passo := 1.0
 var _vez := 0
 var _acao_t := 0.0
 var _acao_fim := 0.0
+var _acao_ritmo := 1.0
 var _fixa := false
 var _clarao := 0.0
 var _pe_alto: Array[bool] = [false, false]
@@ -96,12 +100,26 @@ func _monta() -> void:
 	mao.bone_name = "hand_r"
 	if d.has("arma"):
 		empunha(d.arma)
+	if d.has("escudo"):
+		_poe_escudo(d.escudo)
 	if d.has("capa"):
 		capa = CapaTecido.new()
 		capa.cor = d.capa
 		capa.layers = CAMADAS
 		add_child(capa)
 		capa.prende(self)
+
+
+func _poe_escudo(nome: String) -> void:
+	var braco := BoneAttachment3D.new()
+	esqueleto.add_child(braco)
+	braco.bone_name = "lowerarm_l"
+	escudo = Elenco.arma(nome)
+	Elenco.veste(escudo, quem)
+	escudo.layers = CAMADAS
+	malhas.append(escudo)
+	braco.add_child(escudo)
+	escudo.transform = ESCUDO
 
 
 func empunha(nome: String, par := false) -> void:
@@ -362,7 +380,18 @@ func faz(nome: String, opcoes := {}) -> void:
 	_acao_t = 0.0
 	var a := _livro.get_animation(nome)
 	_acao_fim = INF if a.loop_mode != Animation.LOOP_NONE else a.length / ritmo
+	_acao_ritmo = ritmo
 	_fixa = opcoes.get("fixa", false)
+
+
+## Muda a pressa do gesto que está a correr, sem o recomeçar: arma devagar, bate depressa.
+func apressa(ritmo: float) -> void:
+	if acao == "":
+		return
+	arvore.set("parameters/tempo_%s/scale" % ("b" if _vez % 2 else "a"), ritmo)
+	if _acao_fim < INF:
+		_acao_fim = _acao_t + (_acao_fim - _acao_t) * _acao_ritmo / maxf(ritmo, 0.001)
+	_acao_ritmo = ritmo
 
 
 func solta_acao(sai := 0.2) -> void:

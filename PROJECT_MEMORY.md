@@ -13,6 +13,7 @@ Ler antes de mexer. Se este ficheiro e o código disserem coisas diferentes, man
 | `world_size_m` | `6000.0` |
 | manifesto | `res://world/manifest.tres` (blocos de 256 m, `chunk_0_0` = Ilha do Desembarque) |
 | construções | assentes em `world/dados/alicerces.res`; mudou uma, corre `ferramentas/mundo/alicerces.gd` e a prova `integridade` |
+| golpes dos inimigos | `data/movesets/<inimigo>.tres` (contratos em `ai/`); nunca por nome no código do corpo |
 | `spawn_transform` | (-338, 0.6, -288), virado a sul |
 
 **Campanha:** exploração aberta. Marcos da calçada, fogueiras de regresso, terras que abrem aos poucos (nível, badalos, fogueiras), masmorras, três badalos da Sé e Ausenda no fim da calçada. Dois fins, e o mundo continua depois deles.
@@ -38,8 +39,8 @@ Ficam, por não serem prazo de campanha: o tempo das provas dos colégios (desaf
 ## Inventário (não se perde nada disto)
 `MELHORAR:` para o que existe, `NOVO:` só para o inédito.
 
-- `MELHORAR:` 4 heróis com arma fixa, segunda arma, montarias (cavalo e loba), 43 poderes com 4 fases, 18 terras, 82 lugares, 10 masmorras, 13 colégios, 12 histórias, 32 inimigos, clima, companheiros, árvore de talentos, 5 perfis de desempenho.
-- `NOVO:` Cripta da Sé, Hoste da Ferrugem.
+- `MELHORAR:` 4 heróis com arma fixa, segunda arma, montarias (cavalo e loba), 43 poderes com 4 fases, 18 terras, 82 lugares, 10 masmorras, 13 colégios, 12 histórias, 33 inimigos, cada um com os seus golpes, clima, companheiros, árvore de talentos, 5 perfis de desempenho.
+- `NOVO:` Hoste da Ferrugem (feita). Falta a Cripta da Sé.
 
 ## Regras de feitura
 - Godot 4 (Xogot no iPhone), GDScript 4.3 a 4.7, renderizador Mobile.
@@ -51,5 +52,5 @@ Ficam, por não serem prazo de campanha: o tempo das provas dos colégios (desaf
 1. Memória, modo aberto e fim do cerco (feito).
 2. `WorldManifest`, cena de entrada e zona inicial (`chunk_0_0`) (feito).
 3. Alicerces, encaixe das muralhas, colisão do terreno e `WorldIntegrityValidator` (feito).
-4. `res://ai/`: padrões, arquétipos e um jogo de golpes próprio para cada inimigo.
+4. `res://ai/`: padrões, arquétipos e um jogo de golpes próprio para cada inimigo (feito).
 5. Densidade do mundo e shaders de terreno e de pedra.

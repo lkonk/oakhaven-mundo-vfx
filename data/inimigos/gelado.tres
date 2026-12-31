@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+[ext_resource type="Resource" path="res://data/movesets/gelado.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -11,12 +12,10 @@ dano = 18.0
 velocidade = 2.9
 andar = 1.0
 vista = 17.0
-alcance = 2.1
 raio = 0.48
 altura = 2.05
 firmeza = 38.0
-espera = Vector2(1.2, 2.4)
 trocas = {"parado": "z_parado", "andar": "z_andar"}
 materia = "metal"
 xp = 20
-golpes = Array[Dictionary]([{"a": "z_garra", "ritmo": 1.0, "bate": [0.57], "alc": 2.4, "arco": 80.0, "passo": 1.5, "forca": 1.0, "fim": 1.35}, {"a": "golpe_3", "ritmo": 0.62, "bate": [0.67], "alc": 3.0, "arco": 110.0, "passo": 1.6, "forca": 1.2, "fim": 1.4, "chao": true}])
+arquetipo = ExtResource("2")

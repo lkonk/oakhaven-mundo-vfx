@@ -136,6 +136,10 @@ func faz(nome: String, ritmo := 1.0, entra := 0.12, fixa := false) -> void:
 	_g_sai = false
 
 
+func apressa(ritmo: float) -> void:
+	_g_ritmo = ritmo
+
+
 func larga() -> void:
 	_g_sai = true
 

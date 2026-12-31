@@ -677,7 +677,8 @@ func _quadro_corre(delta: float) -> void:
 				_falha("Saíste antes de acabar.")
 				return
 			_corre.t -= delta
-			if _corre.t > 0.0 or jogo.mestre.vivos().any(func(i: InimigoCalcada) -> bool: return i.lugar == "cronica"):
+			# só contam os daqui: os que sobraram de outra história, longe, não prendem esta
+			if _corre.t > 0.0 or jogo.mestre.vivos().any(func(i: InimigoCalcada) -> bool: return i.lugar == "cronica" and Vector2(i.global_position.x, i.global_position.z).distance_to(o) < float(s.r) + 40.0):
 				return
 			if _corre.grupo >= s.grupos.size():
 				_larga()

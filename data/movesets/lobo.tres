@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://ai/EnemyArchetype.gd" id="1"]
+[ext_resource type="Script" path="res://ai/EnemyPattern.gd" id="2"]
+
+[sub_resource type="Resource" id="dentada"]
+script = ExtResource("2")
+id = &"dentada"
+max_range = 2.6
+base_weight = 1.1
+telegraph_sec = 0.46
+punishable_recovery_sec = 0.45
+combo_steps = Array[Dictionary]([{"a": "morde", "ritmo": 1.1, "bate": [0.34], "fim": 0.62, "alc": 2.1, "arco": 80.0, "passo": 1.5, "forca": 1.0}])
+
+[sub_resource type="Resource" id="salto"]
+script = ExtResource("2")
+id = &"salto"
+kind = 2
+min_range = 2.5
+max_range = 6.2
+base_weight = 1.3
+cooldown_sec = 3.0
+telegraph_sec = 0.58
+lock_rotation_during_telegraph = true
+punishable_recovery_sec = 0.85
+combo_steps = Array[Dictionary]([{"a": "salta", "ritmo": 1.0, "bate": [0.42], "fim": 0.8, "alc": 2.2, "arco": 70.0, "passo": 4.8, "forca": 1.2, "arco_y": 0.35}])
+
+[sub_resource type="Resource" id="dentada_e_puxa"]
+script = ExtResource("2")
+id = &"dentada_e_puxa"
+kind = 1
+max_range = 2.4
+base_weight = 0.7
+cooldown_sec = 5.0
+telegraph_sec = 0.5
+punishable_recovery_sec = 0.8
+combo_steps = Array[Dictionary]([{"a": "morde", "ritmo": 1.1, "bate": [0.34], "fim": 0.62, "alc": 2.1, "arco": 80.0, "passo": 1.2, "forca": 0.7},
+{"a": "morde", "ritmo": 1.0, "bate": [0.34], "fim": 0.62, "alc": 2.1, "arco": 90.0, "passo": 0.6, "forca": 0.7, "depois": 0.45}])
+
+[sub_resource type="Resource" id="passo_atras"]
+script = ExtResource("2")
+id = &"passo_atras"
+kind = 8
+max_range = 2.2
+base_weight = 1.1
+cooldown_sec = 4.5
+telegraph_sec = 0.14
+punishable_recovery_sec = 0.15
+combo_steps = Array[Dictionary]([{"a": "salta", "ritmo": 1.0, "bate": [0.42], "fim": 0.8, "passo": -3.8, "forca": 0.0}])
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"lobo"
+role_tag = &"matilha"
+preferred_distance = 3.4
+strafe_speed_mult = 1.6
+footsies_m = 0.8
+flank_bias = 0.8
+pause_sec = Vector2(0.6, 1.5)
+turn_rate = 6.0
+react_to_heal_or_whiff = 0.5
+patterns = Array[ExtResource("2")]([SubResource("dentada"), SubResource("salto"), SubResource("dentada_e_puxa"), SubResource("passo_atras")])

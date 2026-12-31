@@ -25,7 +25,7 @@
       "masmorras": 10,
       "colegios": 13,
       "historias": 12,
-      "inimigos": 32,
+      "inimigos": 33, "golpes_de_inimigos": 165,
       "perfis_mobile": 5
     }
   },

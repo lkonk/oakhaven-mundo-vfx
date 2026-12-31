@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+[ext_resource type="Resource" path="res://data/movesets/escudeiro.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -11,11 +12,9 @@ dano = 19.0
 velocidade = 3.1
 andar = 1.2
 vista = 18.0
-alcance = 2.6
 raio = 0.45
 altura = 1.9
 firmeza = 48.0
-espera = Vector2(1.1, 2.1)
 materia = "metal"
 xp = 22
-golpes = Array[Dictionary]([{"a": "golpe_1", "ritmo": 0.55, "bate": [0.23], "alc": 2.9, "arco": 130.0, "passo": 1.2, "forca": 0.8, "fim": 0.43, "segue": 1}, {"a": "golpe_2", "ritmo": 0.55, "bate": [0.27], "alc": 2.9, "arco": 150.0, "passo": 1.2, "forca": 0.9, "fim": 0.53}, {"a": "investida", "ritmo": 0.6, "bate": [0.33], "alc": 3.2, "arco": 70.0, "passo": 5.0, "forca": 1.1, "fim": 1.1, "longe": true}])
+arquetipo = ExtResource("2")

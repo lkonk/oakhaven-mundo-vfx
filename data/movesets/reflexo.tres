@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://ai/EnemyArchetype.gd" id="1"]
+[ext_resource type="Script" path="res://ai/EnemyPattern.gd" id="2"]
+
+[sub_resource type="Resource" id="toque"]
+script = ExtResource("2")
+id = &"toque"
+max_range = 3.2
+base_weight = 1.1
+telegraph_sec = 0.45
+cancel_window_sec = 0.25
+punishable_recovery_sec = 0.4
+combo_steps = Array[Dictionary]([{"a": "golpe_1", "ritmo": 1.1, "bate": [0.23], "fim": 0.43, "alc": 3.0, "arco": 120.0, "passo": 1.2, "forca": 0.75}])
+
+[sub_resource type="Resource" id="tres_reflexos"]
+script = ExtResource("2")
+id = &"tres_reflexos"
+kind = 1
+max_range = 3.3
+base_weight = 1.1
+cooldown_sec = 3.0
+telegraph_sec = 0.5
+punishable_recovery_sec = 0.95
+combo_steps = Array[Dictionary]([{"a": "golpe_1", "ritmo": 1.1, "bate": [0.23], "fim": 0.43, "alc": 3.0, "arco": 130.0, "passo": 1.1, "forca": 0.6},
+{"a": "golpe_2", "ritmo": 1.1, "bate": [0.27], "fim": 0.53, "alc": 3.0, "arco": 150.0, "passo": 1.1, "forca": 0.65},
+{"a": "investida", "ritmo": 1.1, "bate": [0.33], "fim": 1.05, "alc": 3.1, "arco": 60.0, "passo": 2.2, "forca": 0.9, "depois": 0.55}])
+
+[sub_resource type="Resource" id="atravessa"]
+script = ExtResource("2")
+id = &"atravessa"
+kind = 2
+min_range = 3.6
+max_range = 10.0
+base_weight = 1.4
+cooldown_sec = 3.5
+telegraph_sec = 0.5
+lock_rotation_during_telegraph = true
+punishable_recovery_sec = 0.85
+combo_steps = Array[Dictionary]([{"a": "investida", "ritmo": 1.1, "bate": [0.33], "fim": 1.05, "alc": 3.2, "arco": 60.0, "passo": 7.6, "forca": 1.0}])
+
+[sub_resource type="Resource" id="por_tras_do_vidro"]
+script = ExtResource("2")
+id = &"por_tras_do_vidro"
+kind = 9
+min_range = 2.5
+max_range = 10.0
+base_weight = 0.9
+cooldown_sec = 9.0
+phase_min = 2
+telegraph_sec = 0.44
+punishable_recovery_sec = 1.1
+combo_steps = Array[Dictionary]([{"a": "magia_abre", "ritmo": 1.2, "bate": [0.5], "fim": 0.53, "forca": 0.0, "some": "costas"},
+{"a": "golpe_2", "ritmo": 0.8, "bate": [0.27], "fim": 0.53, "alc": 3.1, "arco": 160.0, "passo": 1.0, "forca": 1.0, "depois": 0.62}])
+
+[sub_resource type="Resource" id="passo_atras"]
+script = ExtResource("2")
+id = &"passo_atras"
+kind = 8
+max_range = 3.2
+base_weight = 0.8
+cooldown_sec = 5.5
+telegraph_sec = 0.14
+punishable_recovery_sec = 0.15
+combo_steps = Array[Dictionary]([{"a": "passo_b", "ritmo": 1.0, "bate": [0.1], "fim": 0.42, "passo": -4.6, "forca": 0.0}])
+
+[sub_resource type="Resource" id="danca_das_mil_aguas"]
+script = ExtResource("2")
+id = &"danca_das_mil_aguas"
+kind = 10
+min_range = 1.0
+max_range = 8.0
+base_weight = 1.6
+cooldown_sec = 18.0
+phase_min = 2
+telegraph_sec = 1.0
+poise_damage_reduction = 0.75
+punishable_recovery_sec = 2.6
+combo_steps = Array[Dictionary]([{"a": "golpe_3", "ritmo": 1.2, "bate": [0.67], "fim": 1.4, "alc": 3.0, "arco": 120.0, "passo": 5.0, "forca": 0.7, "arco_y": 1.4},
+{"a": "golpe_forte", "ritmo": 1.25, "bate": [0.5, 1.17, 1.87, 2.6], "fim": 3.3, "alc": 3.2, "arco": 170.0, "passo": 5.0, "forca": 0.5, "vira": true, "sempre": true},
+{"a": "investida", "ritmo": 1.0, "bate": [0.33], "fim": 1.05, "alc": 3.2, "arco": 60.0, "passo": 4.0, "forca": 0.8, "depois": 0.7, "sempre": true},
+{"a": "golpe_2", "ritmo": 0.9, "bate": [0.27], "fim": 0.53, "alc": 3.4, "arco": 360.0, "passo": 0.6, "forca": 0.9, "depois": 0.75, "sempre": true}])
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"reflexo"
+role_tag = &"duelista"
+preferred_distance = 4.0
+strafe_speed_mult = 1.5
+footsies_m = 1.4
+flank_bias = 0.35
+phase_hp_thresholds = PackedFloat32Array(0.66, 0.33)
+pause_sec = Vector2(0.4, 1.0)
+turn_rate = 7.0
+repeat_penalty = 0.12
+react_to_heal_or_whiff = 0.85
+warning_color = Color(0.7, 0.95, 1.0, 1)
+patterns = Array[ExtResource("2")]([SubResource("toque"), SubResource("tres_reflexos"), SubResource("atravessa"), SubResource("por_tras_do_vidro"), SubResource("passo_atras"), SubResource("danca_das_mil_aguas")])

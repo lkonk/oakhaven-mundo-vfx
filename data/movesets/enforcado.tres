@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://ai/EnemyArchetype.gd" id="1"]
+[ext_resource type="Script" path="res://ai/EnemyPattern.gd" id="2"]
+
+[sub_resource type="Resource" id="garra_comprida"]
+script = ExtResource("2")
+id = &"garra_comprida"
+max_range = 2.9
+base_weight = 1.1
+telegraph_sec = 0.62
+punishable_recovery_sec = 0.7
+combo_steps = Array[Dictionary]([{"a": "z_garra", "ritmo": 1.1, "bate": [0.57], "fim": 1.3, "alc": 2.5, "arco": 80.0, "passo": 1.4, "forca": 1.0}])
+
+[sub_resource type="Resource" id="balanco"]
+script = ExtResource("2")
+id = &"balanco"
+max_range = 2.6
+base_weight = 0.8
+cooldown_sec = 4.0
+telegraph_sec = 0.82
+punishable_recovery_sec = 0.95
+combo_steps = Array[Dictionary]([{"a": "golpe_2", "ritmo": 0.9, "bate": [0.27], "fim": 0.53, "alc": 2.5, "arco": 360.0, "passo": 0.4, "forca": 1.0}])
+
+[sub_resource type="Resource" id="pendulo"]
+script = ExtResource("2")
+id = &"pendulo"
+kind = 2
+min_range = 3.0
+max_range = 6.6
+base_weight = 1.3
+cooldown_sec = 5.0
+telegraph_sec = 0.78
+lock_rotation_during_telegraph = true
+punishable_recovery_sec = 1.1
+combo_steps = Array[Dictionary]([{"a": "z_garra", "ritmo": 1.2, "bate": [0.57], "fim": 1.3, "alc": 2.4, "arco": 80.0, "passo": 4.8, "forca": 1.2, "arco_y": 1.5}])
+
+[sub_resource type="Resource" id="aperta"]
+script = ExtResource("2")
+id = &"aperta"
+kind = 1
+max_range = 2.3
+base_weight = 0.8
+cooldown_sec = 6.0
+hp_ratio_max = 0.7
+telegraph_sec = 0.5
+punishable_recovery_sec = 1.2
+combo_steps = Array[Dictionary]([{"a": "soco", "ritmo": 1.0, "bate": [0.25], "fim": 0.5, "alc": 2.0, "arco": 80.0, "passo": 1.0, "forca": 0.5},
+{"a": "gancho", "ritmo": 0.9, "bate": [0.27], "fim": 0.47, "alc": 2.1, "arco": 80.0, "passo": 0.8, "forca": 0.6},
+{"a": "z_garra", "ritmo": 1.1, "bate": [0.57], "fim": 1.3, "alc": 2.3, "arco": 90.0, "passo": 1.0, "forca": 0.9, "depois": 0.6}])
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"enforcado"
+role_tag = &"flanco"
+preferred_distance = 2.4
+strafe_speed_mult = 1.25
+footsies_m = 0.7
+flank_bias = 0.4
+pause_sec = Vector2(0.8, 1.7)
+turn_rate = 4.5
+patterns = Array[ExtResource("2")]([SubResource("garra_comprida"), SubResource("balanco"), SubResource("pendulo"), SubResource("aperta")])

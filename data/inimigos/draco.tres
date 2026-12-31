@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+[ext_resource type="Resource" path="res://data/movesets/draco.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -11,12 +12,10 @@ dano = 17.0
 velocidade = 5.4
 andar = 1.5
 vista = 24.0
-alcance = 2.2
 raio = 0.55
 altura = 1.4
 firmeza = 22.0
-espera = Vector2(0.9, 1.9)
 fera = "draco"
 materia = "carne"
 xp = 24
-golpes = Array[Dictionary]([{"a": "morde", "ritmo": 0.9, "bate": [0.34], "alc": 2.5, "arco": 80.0, "passo": 1.5, "forca": 1.0, "fim": 0.62}, {"a": "sopra", "ritmo": 1.0, "bate": [0.45], "alc": 15.0, "arco": 360.0, "passo": 0.0, "forca": 0.9, "fim": 0.9, "projetil": true}])
+arquetipo = ExtResource("2")

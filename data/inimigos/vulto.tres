@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+[ext_resource type="Resource" path="res://data/movesets/vulto.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -11,11 +12,9 @@ dano = 13.0
 velocidade = 3.2
 andar = 1.4
 vista = 22.0
-alcance = 9.0
 firmeza = 10.0
 flutua = true
 materia = "alma"
-espera = Vector2(1.8, 3.0)
 trocas = {"andar": "parado", "correr": "parado", "disparar": "parado"}
 xp = 18
-golpes = Array[Dictionary]([{"a": "magia_abre", "ritmo": 0.55, "bate": [0.5], "alc": 16.0, "arco": 360.0, "passo": 0.0, "forca": 1.0, "fim": 0.53, "projetil": true}])
+arquetipo = ExtResource("2")

@@ -31,6 +31,10 @@ func faz(nome: String, opcoes := {}) -> void:
 	bicho.faz(n, opcoes.get("ritmo", 1.0), opcoes.get("entra", 0.12), opcoes.get("fixa", false))
 
 
+func apressa(ritmo: float) -> void:
+	bicho.apressa(ritmo)
+
+
 func solta_acao(_sai := 0.2) -> void:
 	acao = ""
 	bicho.larga()

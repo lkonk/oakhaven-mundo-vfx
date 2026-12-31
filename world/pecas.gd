@@ -547,6 +547,68 @@ static func _nome(q: String) -> StandardMaterial3D:
 	return m
 
 
+## Escudo de mão: tábua curva com aro, umbigo e travessas de ferro. Frente para +z, punho na origem.
+## `perfil` devolve a meia largura à altura t (0 em baixo, 1 em cima).
+static func _tabua(alto: float, baixo: float, curva: float, perfil: Callable) -> ArrayMesh:
+	var m := _st()
+	var a := _st()
+	var c := _st()
+	const N := 9
+	const L := 6
+	var ponto := func(i: int, k: int, dz: float) -> Vector3:
+		var t := float(i) / N
+		var u := float(k) / L * 2.0 - 1.0
+		var w: float = perfil.call(t)
+		return Vector3(u * w, lerpf(-baixo, alto, t), 0.075 - curva * u * u * w * w * 9.0 + dz)
+	for i in N:
+		for k in L:
+			FormasMundo._quad(m, ponto.call(i, k, 0.0), ponto.call(i, k + 1, 0.0), ponto.call(i + 1, k + 1, 0.0), ponto.call(i + 1, k, 0.0))
+			FormasMundo._quad(m, ponto.call(i + 1, k, -0.02), ponto.call(i + 1, k + 1, -0.02), ponto.call(i, k + 1, -0.02), ponto.call(i, k, -0.02))
+	# aro à volta
+	var volta: Array[Vector3] = []
+	for i in N + 1:
+		volta.append(ponto.call(i, L, -0.008))
+	for k in range(L - 1, -1, -1):
+		volta.append(ponto.call(N, k, -0.008))
+	for i in range(N - 1, -1, -1):
+		volta.append(ponto.call(i, 0, -0.008))
+	for k in range(1, L + 1):
+		volta.append(ponto.call(0, k, -0.008))
+	for i in volta.size() - 1:
+		if volta[i].distance_to(volta[i + 1]) > 0.004:
+			tubo(a, volta[i], volta[i + 1], 0.016, 0.016, 5, false)
+	# travessas, rebites e umbigo
+	for t: int in [2, 6]:
+		for k in L:
+			var p: Vector3 = ponto.call(t, k, 0.006)
+			var q: Vector3 = ponto.call(t, k + 1, 0.006)
+			tubo(a, p, q, 0.014, 0.014, 4, false)
+	roda_z(a, Vector3(0, 0.0, 0.075), [[0.0, 0.085], [0.03, 0.08], [0.065, 0.045], [0.08, 0.0]])
+	tubo(c, Vector3(0, -0.09, 0.0), Vector3(0, 0.09, 0.0), 0.014, 0.014, 6)
+	return _fecha([m, _nome("tabua"), a, _nome("ferro"), c, _nome("couro")])
+
+
+## Uma calote virada para +z: `perfil` é [avanço, raio].
+static func roda_z(st: SurfaceTool, c: Vector3, perfil: Array, lados := 10) -> void:
+	for i in perfil.size() - 1:
+		for k in lados:
+			var q: Array[Vector3] = []
+			for e: Array in [[i, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]]:
+				var g := TAU * float(e[1]) / lados
+				q.append(c + Vector3(cos(g) * float(perfil[e[0]][1]), sin(g) * float(perfil[e[0]][1]), float(perfil[e[0]][0])))
+			FormasMundo._quad(st, q[0], q[1], q[2], q[3])
+
+
+## O de cavaleiro, em bico.
+static func _escudo() -> ArrayMesh:
+	return _tabua(0.36, 0.52, 0.10, func(t: float) -> float: return 0.27 * pow(clampf(t * 1.55, 0.02, 1.0), 0.62))
+
+
+## O pavês: quase uma porta, para quem anda em muro.
+static func _paves() -> ArrayMesh:
+	return _tabua(0.44, 0.78, 0.12, func(t: float) -> float: return 0.31 * (0.90 + 0.10 * sin(t * PI)))
+
+
 static func _alabarda() -> ArrayMesh:
 	var h := _st()
 	var a := _st()

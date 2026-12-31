@@ -261,6 +261,20 @@ Prova: `prova.gd -- classes HEROI`.
 - Ligação: nada a ligar à mão. `main_scene` e `spawn_transform`: iguais ao PR 2.
 - Prova: `prova.gd -- integridade mundo PARTE PARTES` e `integridade chao`. Último registo: `ferramentas/mundo/integridade.txt`.
 
+## Mundo aberto, PR 4: cada inimigo luta à sua maneira
+- `NOVO:` `ai/EnemyPattern.gd` (um golpe), `ai/EnemyArchetype.gd` (o jeito de lutar), `ai/PatternSelector.gd` (escolhe por distância, peso, descanso, fase, repetição e distração do herói), `ai/EnemyBrainFSM.gd` (`NEUTRAL`, `TELEGRAPH`, `EXECUTING`, `RECOVERY`), `ai/ArenaDirector.gd` (lugares para atacar; um colosso ocupa dois) e `ai/EnemyAreas.gd` (marcas no chão, da reserva).
+- `NOVO:` 33 tabelas em `data/movesets/<inimigo>.tres`, 165 golpes. A ficha em `data/inimigos/` aponta para a sua em `arquetipo`. `inimigo_calcada.gd` não sabe nomes: um golpe novo é um recurso novo na lista `patterns`.
+- `NOVO:` Hoste da Ferrugem (`ferrugem`), com pavês: na mina, na corrente, na porta, nos salões, no campo de espadas e no brasal, e nas rondas da penedia e das brasas.
+- `NOVO:` escudos de verdade (`escudo` e `paves`, em `world/pecas.gd`) no Escudeiro, no Centurião e na Ferrugem. De frente aparam a arma; um golpe pesado, um aparo ou as costas abrem-nos.
+- `MELHORAR:` o aviso arma a pose, segura-se nela e só então dispara. Nunca há menos de 0,42 s para ler o primeiro golpe nem 0,33 s entre dois. Depois de bater ficam parados e levam mais 20 %.
+- `MELHORAR:` `mestre_calcada.gd` conta aos inimigos quando o herói bebe o frasco ou falha um golpe; cada um tem a sua hipótese de o castigar (`react_to_heal_or_whiff`).
+- `MELHORAR:` a emboscada da história do sal ficava presa quando sobravam vultos de outra história longe dali.
+- `SUPERSEDED:` `golpes`, `alcance` e `espera` de `FichaInimigo`; só o teste antigo de `mundo_vfx/jogo/` os lê.
+- Já existiam e ficaram: memória de comandos, mira opcional e laço de 7 % (`CombatFSM`), pausa e tremor (`HitstopController`), reservas (`PoolManager`), limite de vozes (`AudioBusManager`), ensaio que não grava.
+- Para afinar no Xogot: abrir o `.tres` do inimigo. `pause_sec` é o fôlego entre golpes, `telegraph_sec` o aviso, `punishable_recovery_sec` o tempo aberto, `base_weight` a frequência.
+- Ligação: nada a ligar à mão. `main_scene` e `spawn_transform`: iguais ao PR 2.
+- Prova: `prova.gd -- inimigos` (ou só partes: `tabelas escolha relogio lugares corpo todos`). `todos` corre os 165 golpes um a um.
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
@@ -283,6 +297,11 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Lugar com muitos inimigos: ligar e desligar o contorno (perfil Mínima e Média) e comparar os quadros por segundo.
 - [ ] Carvalho-Rei: a árvore vê-se de longe, sem saltos ao trocar de perto para longe, e a porta do tronco fica à mostra.
 - [ ] Galope de Oakhaven ao Passo dos Corvos: os quadros por segundo descem ao entrar num bloco novo?
+- [ ] Escudeiro ou Hoste da Ferrugem: percebe-se que o escudo apara e que o golpe pesado o abre?
+- [ ] Reflexo, abaixo de dois terços da vida: a série longa lê-se e dá para castigar no fim?
+- [ ] Semeador, Fundidor ou Abade: as marcas no chão veem-se na relva, na pedra e na neve, no perfil Baixa?
+- [ ] Beber o frasco à frente do Cavaleiro sem Senhor: ele vem para cima, mas dá para fugir?
+- [ ] Quatro inimigos à volta (perfis Baixa e Média, iPhone e Android): quantos quadros por segundo, no pior momento?
 - [ ] Encostar às muralhas da torre do alcaide e às casas em encosta: não se atravessa nem se fica preso.
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
 - [ ] Dez minutos a galope por terras diferentes: sem paragens, sem buracos no chão, sem árvores a aparecer em cima.

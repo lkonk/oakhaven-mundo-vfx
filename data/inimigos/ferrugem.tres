@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+[ext_resource type="Resource" path="res://data/movesets/ferrugem.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+quem = "ferrugem"
+nome = "Hoste da Ferrugem"
+vida = 165.0
+dano = 18.0
+velocidade = 2.9
+andar = 1.1
+raio = 0.45
+firmeza = 46.0
+materia = "metal"
+xp = 26
+arquetipo = ExtResource("2")

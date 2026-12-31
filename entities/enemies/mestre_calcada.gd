@@ -13,11 +13,15 @@ const PASTA := "res://data/inimigos/%s.tres"
 @export var vagas := 2
 @export var intervalo := 0.45
 ## Tempo mínimo entre o aviso e a pancada, e entre duas pancadas de inimigos diferentes (s).
-const LEITURA := 0.42
+const LEITURA := EnemyBrainFSM.LEITURA
 ## Quantos corpos se guardam prontos, entre todas as espécies.
 const GUARDA := 46
 ## Quantos de pé ao mesmo tempo (perfil de desempenho).
 @export var lotacao := 12
+
+## Quem tem lugar para atacar, e as marcas no chão.
+var arena := ArenaDirector.new()
+var areas := EnemyAreas.new()
 
 var jogo: JogoCalcada
 var todos: Array[InimigoCalcada] = []
@@ -25,13 +29,29 @@ var todos: Array[InimigoCalcada] = []
 var lentos: Array[Dictionary] = []
 var _vez := 0
 var _por_nascer: Array[String] = []
-var _folga := 0.0
-var _marcadas: Array[Array] = [] # [instante da pancada, quem]
 var _t := 0.0
+var _bebia := false
+var _ouve_heroi := false
 
 
 func prepara(j: JogoCalcada) -> void:
 	jogo = j
+	areas.name = "Areas"
+	areas.jogo = j
+	add_child(areas)
+	arena.lugares = vagas
+	arena.intervalo = intervalo
+
+
+## Relógio do mestre, em segundos.
+func agora() -> float:
+	return _t
+
+
+## Uma distração do herói, contada a quem está perto.
+func _conta_a_todos(que: StringName) -> void:
+	for i in vivos():
+		i.repara(que)
 
 
 ## Cria a reserva aos poucos, um por quadro, começando pelos que fazem falta primeiro.
@@ -86,12 +106,11 @@ func _cria(quem: String) -> InimigoCalcada:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	_folga = maxf(_folga - delta, 0.0)
+	arena.passa(delta)
+	_ve_heroi()
 	if not _por_nascer.is_empty():
 		_cria(_por_nascer.pop_front())
 		_alivia()
-	while not _marcadas.is_empty() and float(_marcadas[0][0]) < _t - LEITURA:
-		_marcadas.pop_front()
 	for i in 2: # duas decisões por quadro, à vez
 		if todos.is_empty():
 			return
@@ -100,23 +119,24 @@ func _physics_process(delta: float) -> void:
 			todos[_vez].decide()
 
 
-## `em` é daqui a quantos segundos bate. Recusa se cair em cima da pancada de outro.
-func pede_vez(quem: InimigoCalcada, em := 0.5) -> bool:
-	if _folga > 0.0 or jogo.heroi.morto:
+## Bebeu o frasco agora mesmo?
+func _ve_heroi() -> void:
+	var bebe: bool = jogo.heroi.fsm.estado == CombatFSM.E.DRINK
+	if bebe and not _bebia:
+		_conta_a_todos(PatternSelector.CURA)
+	_bebia = bebe
+	if not _ouve_heroi:
+		_ouve_heroi = true
+		jogo.heroi.hitbox.fechou.connect(func(tocados: int) -> void:
+			if tocados == 0:
+				_conta_a_todos(PatternSelector.FALHA))
+
+
+## Pode começar um golpe que bate daqui a `em` segundos? De longe não se ocupa lugar à volta do herói.
+func pede_vez(quem: InimigoCalcada, em := 0.5, custo := 1) -> bool:
+	if jogo.heroi.morto:
 		return false
-	for m in _marcadas:
-		if m[1] != quem and absf(float(m[0]) - _t - em) < LEITURA:
-			return false
-	var n := 0
-	for i in todos:
-		if i.ativo and i != quem and i.a_atacar() and i.longe_de(jogo.heroi) < 9.0:
-			n += 1
-	if n >= (vagas if not quem.senhor else 9):
-		return false
-	_folga = intervalo
-	_marcadas.append([_t + em, quem])
-	_marcadas.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	return true
+	return arena.pede(quem, em, custo if quem.longe_de(jogo.heroi) < 9.0 else 0, quem.senhor)
 
 
 ## A que velocidade corre o tempo neste ponto, para inimigos e tiros deles.
@@ -151,6 +171,8 @@ func solta(quem: String, onde: Vector3, olha := 0.0, extra := {}) -> InimigoCalc
 
 
 func recolhe_tudo() -> void:
+	arena.limpa()
+	areas.limpa()
 	for i in todos:
 		i.recolhe()
 	chefe_mudou.emit(null)
