@@ -43,7 +43,7 @@ func corre():
 	S.grava()
 	var antes = p.para_dicionario()
 	var onde: Vector3 = j.heroi.global_position
-	j.painel._pausa_em(4); await r.q(2)
+	j.painel._pausa_em(j.painel.ABAS.find("Opções")); await r.q(2)
 	clica("Ir ao ensaio"); await r.q(2); await corre_livre()
 	var h0 := soma(S.CAMINHO); var h1 := soma(S.COPIA)
 	ve("entrou no ensaio", G.is_training_area and j.partida.poderes.size() == 43)
@@ -60,7 +60,7 @@ func corre():
 	j.notification(Node.NOTIFICATION_APPLICATION_PAUSED); await r.q(3)
 	ve("save_campaign.json igual", soma(S.CAMINHO) == h0, h0.left(12))
 	ve("cópia igual", soma(S.COPIA) == h1)
-	j.painel._pausa_em(4); await r.q(2)
+	j.painel._pausa_em(j.painel.ABAS.find("Opções")); await r.q(2)
 	clica("Voltar à campanha"); await r.q(2); await corre_livre()
 	ve("voltou", not G.is_training_area and G.em_campanha)
 	var agora = j.partida.para_dicionario()
