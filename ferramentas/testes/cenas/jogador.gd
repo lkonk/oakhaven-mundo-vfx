@@ -1,6 +1,6 @@
 extends RefCounted
 # joga sozinho: um passo por quadro
-var j; var r; var habil := 0.6; var posto := Vector3(0,0,146); var pr := 0; var lad := 1.0; var dv := 0; var dvd := Vector3.ZERO
+var j; var r; var habil := 0.6; var posto := Vector3(0,0,14); var pr := 0; var lad := 1.0; var dv := 0; var dvd := Vector3.ZERO
 func passo():
 	var h = j.heroi
 	if h.morto or not j.a_correr: j.hud.comandos.vara = Vector2.ZERO; return

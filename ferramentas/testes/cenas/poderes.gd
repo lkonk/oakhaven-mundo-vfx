@@ -23,7 +23,7 @@ func corre():
 	while not j.a_correr: await r.process_frame
 	j.aplica_opcoes()
 	j.mundo.atmosfera.muda({"dia":0,"tarde":1,"noite":2}[hora], 0.0)
-	var onde := Vector3(0,0,205)
+	var onde := Vector3(0,0,95)
 	if a.size() > 6: var s: PackedStringArray = a[6].split(","); onde = Vector3(float(s[0]),0,float(s[1]))
 	await j.muda_para(onde, float(a[7]) if a.size() > 7 else 0.0)
 	j.hud.esquece()

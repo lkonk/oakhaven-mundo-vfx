@@ -99,7 +99,7 @@ func estrada(x: float, z: float) -> float:
 	return 1.0 - smoothstep(1.8, 3.6, ate_estrada(x, z))
 
 
-func dentro(p: Vector3) -> bool:
+func dentro(p: Vector3) -> bool: # x e z
 	return absf(p.x) < FIM and p.z > -560.0 and p.z < Z0 + LADO - 60.0
 
 
@@ -126,6 +126,11 @@ func ocupado(x: float, z: float, folga := 0.5) -> bool:
 
 
 ## Sítio firme e seco perto de `p`, para pôr alguém.
+## Onde este ponto cai no mapa pintado, de 0 a 1.
+static func uv(q: Vector2) -> Vector2:
+	return (q - Vector2(X0, Z0)) / LADO
+
+
 func livre_perto(p: Vector2, folga := 0.8, ate := 24.0) -> Vector3:
 	for i in 60:
 		var r := ate * sqrt(i / 60.0)

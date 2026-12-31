@@ -4,7 +4,7 @@ extends PecaHud
 ## Fica por baixo do minimapa, fora do centro. Só conta um toque limpo dentro do botão desenhado:
 ## um dedo que arrasta por cima dele continua a virar a câmera.
 
-const MURO := Vector3(0, 0, 131)
+const MURO := Vector3(0, 0, 9)
 const PERTO := 16.0 ## metros a que já se pode decidir
 const ALTO := 46.0
 

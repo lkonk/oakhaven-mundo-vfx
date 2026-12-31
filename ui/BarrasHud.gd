@@ -115,7 +115,7 @@ func _barra_chefe() -> void:
 	var w := minf(520.0, size.x * 0.44) if not de_pe() else margem.size.x - 90.0
 	var c := Vector2(size.x * 0.5, margem.position.y + (46.0 if not de_pe() else 228.0))
 	mancha(c + Vector2(0, -8), Vector2(w * 0.62, 60), Color(TINTA, 0.50))
-	escreve(TITULO, _chefe.ficha.nome, c - Vector2(0, 12), cabe(TITULO, _chefe.ficha.nome, 31, w), OSSO, 1)
+	escreve(TITULO, _chefe.chama_se(), c - Vector2(0, 12), cabe(TITULO, _chefe.chama_se(), 31, w), OSSO, 1)
 	barra(Rect2(c - Vector2(w * 0.5, 0), Vector2(w, 9)), _chefe.vida / _chefe.vida_cheia, MAR, _chefe_lento)
 	for s: float in [-1.0, 1.0]:
 		losango(c + Vector2(s * (w * 0.5 + 9), 4.5), 4.5, Color(BRASA, 0.9))

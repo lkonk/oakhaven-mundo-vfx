@@ -303,7 +303,7 @@ func rodela_do_mapa(c: Vector2, r: float, meio: Vector2, raio_mundo: float) -> v
 	for i in 48:
 		var d := Vector2.from_angle(TAU * i / 48)
 		p.append(c + d * r)
-		uv.append((meio + d * raio_mundo) / TerrainGenerator.LADO + Vector2(0.5, 0.5))
+		uv.append(MapaMundo.uv(meio + d * raio_mundo))
 	draw_colored_polygon(p, Color(0.90, 0.87, 0.82), uv, MAPA)
 
 

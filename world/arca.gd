@@ -3,13 +3,13 @@ extends StaticBody3D
 ## Arca com prémio. Abre-se uma vez por campanha; o que lá está decide-se no jogo.
 
 var id := ""
-var premio := ""
+var premio := {}
 var aberta := false
 var _tampa: MeshInstance3D
 var _brilho: MeshInstance3D
 
 
-func _init(qual: String, o_que: String) -> void:
+func _init(qual: String, o_que: Dictionary) -> void:
 	id = qual
 	premio = o_que
 	collision_layer = 1

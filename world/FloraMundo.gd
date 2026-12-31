@@ -205,7 +205,7 @@ func _le(k: Vector2i) -> Dictionary:
 				ez.y = -(gx * ez.x + gz * ez.z) * deita
 		if not r.has(t):
 			r[t] = PackedFloat32Array()
-		(r[t] as PackedFloat32Array).append_array(PackedFloat32Array([ex.x, 0, ez.x, x, ex.y, h, ez.y, y, ex.z, 0, ez.z, z]))
+		r[t].append_array(PackedFloat32Array([ex.x, 0, ez.x, x, ex.y, h, ez.y, y, ex.z, 0, ez.z, z]))
 	return r
 
 

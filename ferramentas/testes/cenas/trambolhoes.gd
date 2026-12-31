@@ -17,6 +17,5 @@ func corre():
 		var a = j.mundo.altura(h.global_position.x, h.global_position.z)
 		if h.global_position.y < a - 0.3 or not h.is_on_floor():
 			maus += 1
-			var b = j.mundo.blocos._blocos[ChunkStreamer.chave(h.global_position)]
-			print("LOG caiu em ", q.id, " y0 %.2f y %.2f chao %.2f mapa %.2f est %d lod %d corpo %s vel %s" % [y0, h.global_position.y, a, j.mundo.mapa.altura(h.global_position.x, h.global_position.z), h.estado, b.lod, b.corpo.is_valid(), h.velocity])
+			print("LOG caiu em ", q.id, " y0 %.2f y %.2f chao %.2f est %d vel %s" % [y0, h.global_position.y, a, h.estado, h.velocity])
 	print("LOG viagens ", n, " quedas ", maus)

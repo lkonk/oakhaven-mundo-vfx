@@ -19,7 +19,7 @@ func corre():
 	print("LOG entrou dia %d fase %s gente %d obras %s arma %d xp %d poderes %s nos %d" % [p.dia, p.fase, p.gente, p.obras, p.arma, p.xp, p.poderes, r.get_node_count()])
 	while p.dia <= ate and not p.acabou:
 		var d0 = p.dia
-		j.vigilia.entardece(); await r.q(5); j.poe_heroi(Vector3(0,0,150), 3.14)
+		j.vigilia.entardece(); await r.q(5); j.poe_heroi(Vector3(0,0,14), 3.14)
 		if p.dia >= 2: p.badalos = ["abade","alcaide","mae"].slice(0, p.dia - 1)
 		for f in j.mundo.fogos: j._acende_fogo(f)
 		p.relogio = 9999.0; var n = 0

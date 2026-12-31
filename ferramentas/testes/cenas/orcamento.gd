@@ -7,7 +7,7 @@ func corre():
 	j.painel._deixa_a_cena(); j.ensaia(p)
 	while not j.a_correr: await r.process_frame
 	var PM = j.get_node("/root/PoolManager"); var AB = j.get_node("/root/AudioBusManager")
-	await j.muda_para(Vector3(0,0,205), 0.0)
+	await j.muda_para(Vector3(0,0,95), 0.0)
 	j.mundo.atmosfera.muda(2, 0.0); j.mundo.atmosfera.chove(1.0); await r.seg(0.5)
 	var falhas := 0
 	for perfil in [0,1,2,3,4,4]:

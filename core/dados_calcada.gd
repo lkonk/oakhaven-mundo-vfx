@@ -76,7 +76,7 @@ const AMULETOS := {
 	"lia": {"nome": "Fita da Lia", "frase": "Regenera vida mesmo em luta."},
 }
 
-const ESPECIES := {"afogado": 8, "rastejo": 4, "lanceiro": 3, "casco": 2, "vulto": 3, "sineiro": 1, "abade": 1, "alcaide": 1, "mae": 1, "cantora": 1}
+const ESPECIES := {"afogado": 8, "rastejo": 4, "lanceiro": 3, "casco": 2, "vulto": 2, "sineiro": 1}
 
 # ---------- Noites ----------
 ## vagas: [segundos desde o início, espécie, quantos]
@@ -117,15 +117,15 @@ const OBRAS: Array[Dictionary] = [
 # ---------- Gente da cidade ----------
 ## rotina: [x, z, clipe, segundos, olha (graus)]
 const GENTE: Array[Dictionary] = [
-	{"id": "bento", "quem": "ferreiro", "nome": "Bento, o ferreiro", "servico": "forja", "rotina": [[17.5, 73.5, "lenha", 14.0, -90.0], [16.5, 77.5, "bracos_cruzados", 7.0, 70.0]],
+	{"id": "bento", "quem": "ferreiro", "nome": "Bento, o ferreiro", "servico": "forja", "rotina": [[10.5, -60.0, "lenha", 14.0, -90.0], [9.0, -57.5, "bracos_cruzados", 7.0, 70.0]],
 		"falas": ["Traz-me ferro da serra e eu dou-te fio.", "Três golpes seguidos: o terceiro parte ossos.", "Quando um deles brilhar na cara, rola. Não apares por orgulho."]},
-	{"id": "anselmo", "quem": "anciao", "nome": "Anselmo, o deão", "servico": "livro", "rotina": [[-13.5, 57.0, "ajoelhado", 30.0, 90.0]],
+	{"id": "anselmo", "quem": "anciao", "nome": "Anselmo, o deão", "servico": "livro", "rotina": [[-5.5, -77.0, "ajoelhado", 30.0, 180.0]],
 		"falas": ["A Sé perdeu os três badalos. Sem sino, eles não se lembram que morreram.", "Um está com o abade, outro com o alcaide. O terceiro, no breu.", "Ausenda não é má. É mãe. É pior."]},
-	{"id": "dulce", "quem": "taberneira", "nome": "Dulce, a taberneira", "servico": "loja", "rotina": [[12.0, 48.5, "falar", 10.0, 60.0], [9.5, 57.0, "bracos_cruzados", 8.0, -40.0]],
+	{"id": "dulce", "quem": "taberneira", "nome": "Dulce, a taberneira", "servico": "loja", "rotina": [[-10.0, -64.0, "falar", 10.0, 60.0], [-8.5, -57.0, "bracos_cruzados", 8.0, -40.0]],
 		"falas": ["Ainda há sopa. Ninguém pergunta de quê.", "Vendo turfa. Um fogo aceso vale mais do que uma espada."]},
-	{"id": "ines", "quem": "moca", "nome": "Inês", "servico": "recado", "rotina": [[5.8, 56.2, "colher", 9.0, -140.0], [3.0, 71.0, "parado", 4.0, 40.0], [-9.5, 76.0, "regar", 9.0, -60.0], [3.0, 71.0, "parado", 3.0, 150.0]],
+	{"id": "ines", "quem": "moca", "nome": "Inês", "servico": "recado", "rotina": [[4.0, -56.0, "colher", 9.0, -140.0], [3.0, -47.0, "parado", 4.0, 40.0], [-9.0, -46.0, "regar", 9.0, -60.0], [3.0, -47.0, "parado", 3.0, 150.0]],
 		"falas": ["O poço devolve vozes à noite. Finjo que não ouço.", "Preciso de um favor. Pago com o que tenho."]},
-	{"id": "rui", "quem": "guarda", "nome": "Rui, da ronda", "servico": "portao", "rotina": [[4.6, 114.5, "parado", 9.0, 180.0], [4.0, 98.0, "parado", 7.0, 0.0]],
+	{"id": "rui", "quem": "guarda", "nome": "Rui, da ronda", "servico": "portao", "rotina": [[3.5, -4.5, "parado", 9.0, 180.0], [3.0, -8.0, "parado", 7.0, 0.0]],
 		"falas": ["Alto. Ah, és tu. Passa.", "Acende os cinco fogos ao entardecer. No escuro, eles sobem em cima de nós.", "Com ferro, remendo a grade."]},
 ]
 
@@ -141,11 +141,6 @@ const RECADOS: Array[Dictionary] = [
 
 # ---------- Mundo ----------
 ## Turfa e minério: [o quê, x, z]. Voltam a cada manhã.
-const COLHEITAS: Array[Array] = [
-	["turfa", 26, 138], ["turfa", -30, 142], ["turfa", -90, 250], ["turfa", -200, 291], ["turfa", 130, 304], ["turfa", 196, 296], ["turfa", 100, 20], ["turfa", -90, 40], ["turfa", 228, 10], ["turfa", -286, 84], ["turfa", 26, -196], ["turfa", 60, -30], ["turfa", -60, -20], ["turfa", 18, -120],
-	["minerio", 152, -124], ["minerio", -10, -318], ["minerio", -60, -330], ["minerio", 266, -270], ["minerio", -326, -46], ["minerio", -200, -96], ["minerio", 300, 40], ["minerio", -340, 100], ["minerio", 60, -160], ["minerio", 210, -150],
-]
-
 const FINAIS := {
 	"triste": ["A calçada cala-se", "Restam %d pessoas. Demasiado poucas para manter cinco fogos. No inverno, a Portagem fecha as portas por dentro."],
 	"bom": ["Sete noites", "%d pessoas viram nascer o sol. Ausenda voltou ao mar sem a filha, e há de cantar outra vez. Mas não este ano."],

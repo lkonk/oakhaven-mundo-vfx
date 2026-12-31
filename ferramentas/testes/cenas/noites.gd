@@ -15,7 +15,7 @@ func corre():
 		var d0 = p.dia
 		j.painel.fecha(); j.vigilia.entardece()
 		await r.q(10)
-		j.poe_heroi(Vector3(0,0,146), 3.14)
+		j.poe_heroi(Vector3(0,0,14), 3.14)
 		for f in j.mundo.fogos: j._acende_fogo(f)
 		p.relogio = 60.0
 		var q0 = 0; var caiu = 0; var menor = 1.0; var fr = 0; var morto = false; var marca = 0.0

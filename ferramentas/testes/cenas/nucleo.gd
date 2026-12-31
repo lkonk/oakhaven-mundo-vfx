@@ -38,7 +38,7 @@ func corre():
 	var p = j.partida
 	p.ganha("xp", 260); p.ganha("moedas", 77); p.ganha("ferro", 9); p.arcas.append(j.mundo.arcas[0].id); j.mundo.arcas[0].abre(true)
 	p.relogio = 60.0
-	j.poe_heroi(Vector3(40, 0, 150), 1.2); await r.seg(0.6)
+	j.poe_heroi(Vector3(6, 0, 95), 1.2); await r.seg(0.6)
 	j.heroi.vida = 41.0; j.heroi.frascos = 1; j.heroi.fulgor = 1.5; j.heroi._repouso = 0.0
 	S.grava()
 	var antes = p.para_dicionario()

@@ -33,6 +33,25 @@ const LISTA := {
 	"abade": {"modelo": "espectro", "ranger": "morto", "pele": "morta", "olhos": Color(1.0, 0.72, 0.35), "fantasma": true, "arma": "cajado", "capa": Color(0.20, 0.18, 0.15), "escala": 1.4},
 	"mae": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "morta", "brasa": Color(0.55, 1.0, 0.25), "capa": Color(0.06, 0.09, 0.04), "escala": 1.55},
 	"cantora": {"modelo": "cinzeira", "ranger": "morto", "pele": "morta", "cabelo": Color(0.05, 0.10, 0.10), "olhos": Color(0.55, 1.0, 0.95), "arma": "cajado", "capa": Color(0.035, 0.09, 0.10), "escala": 1.45},
+	# As terras de fora. "tom" pinta a roupa.
+	"arqueiro": {"modelo": "vigia", "ranger": "guarda", "pele": "morta", "olhos": Color(1.0, 0.86, 0.5), "tom": Color(0.72, 0.85, 0.55), "capa": Color(0.12, 0.19, 0.10)},
+	"escudeiro": {"modelo": "guarda", "ranger": "morto", "pele": "morta", "olhos": Color(0.6, 1.0, 0.92), "arma": "espada", "tom": Color(1.15, 0.95, 0.75), "capa": Color(0.30, 0.09, 0.07), "escala": 1.08},
+	"brasido": {"modelo": "carnical", "campones": "a", "pele": "bruto", "olhos": Color(1.0, 0.55, 0.12), "tom": Color(1.35, 0.62, 0.38), "escala": 0.98},
+	"gelado": {"modelo": "carnical", "campones": "b", "pele": "morta", "olhos": Color(0.65, 0.95, 1.0), "tom": Color(0.75, 1.05, 1.4), "escala": 1.16},
+	"enforcado": {"modelo": "carnical", "campones": "a", "pele": "bruto", "olhos": Color(1.0, 0.8, 0.35), "tom": Color(1.0, 0.86, 0.66), "escala": 1.06},
+	"carpideira": {"modelo": "cinzeira", "ranger": "morto", "pele": "morta", "cabelo": Color(0.10, 0.09, 0.13), "olhos": Color(0.78, 0.6, 1.0), "arma": "cajado", "tom": Color(0.7, 0.62, 0.95), "capa": Color(0.13, 0.10, 0.20), "escala": 1.06},
+	"semeador": {"modelo": "anciao", "campones": "b", "pele": "bruto", "cabelo": Color(0.20, 0.26, 0.08), "olhos": Color(0.75, 1.0, 0.3), "tom": Color(0.85, 1.1, 0.5), "capa": Color(0.14, 0.18, 0.05), "escala": 1.08},
+	"alferes": {"modelo": "guarda", "ranger": "vigia", "pele": "morta", "olhos": Color(1.0, 0.45, 0.3), "arma": "lanca", "tom": Color(1.5, 0.6, 0.5), "capa": Color(0.42, 0.06, 0.05), "escala": 1.1},
+	"ramudo": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "bruto", "brasa": Color(0.65, 1.0, 0.25), "tom": Color(0.7, 0.95, 0.45), "capa": Color(0.10, 0.17, 0.05), "escala": 1.42},
+	"cavaleiro_negro": {"modelo": "cavaleiro", "ranger": "morto", "pele": "morta", "brasa": Color(1.0, 0.3, 0.15), "arma": "montante", "capa": Color(0.36, 0.06, 0.05), "escala": 1.14},
+	"viuva": {"modelo": "cinzeira", "ranger": "guarda", "pele": "morta", "cabelo": Color(0.85, 0.92, 0.96), "olhos": Color(0.55, 0.9, 1.0), "arma": "cajado", "tom": Color(1.7, 1.95, 2.2), "capa": Color(0.55, 0.68, 0.76), "escala": 1.6},
+	"bispo": {"modelo": "espectro", "ranger": "morto", "pele": "morta", "olhos": Color(0.85, 0.6, 1.0), "fantasma": true, "arma": "cajado", "capa": Color(0.24, 0.10, 0.32), "escala": 1.6},
+	"fundidor": {"modelo": "bruto", "ranger": "morto", "campones": "a", "pele": "bruto", "brasa": Color(1.0, 0.45, 0.08), "arma": "martelo", "tom": Color(1.2, 0.7, 0.45), "escala": 1.78},
+	"rei": {"modelo": "cavaleiro", "ranger": "guarda", "pele": "morta", "brasa": Color(0.45, 0.75, 1.0), "arma": "montante", "tom": Color(0.75, 0.8, 1.3), "capa": Color(0.10, 0.12, 0.34), "escala": 1.75},
+	"centuriao": {"modelo": "cavaleiro", "ranger": "vigia", "pele": "morta", "brasa": Color(1.0, 0.35, 0.2), "arma": "espada", "tom": Color(1.4, 0.6, 0.5), "capa": Color(0.50, 0.06, 0.05), "escala": 1.45},
+	"lenhador": {"modelo": "bruto", "ranger": "morto", "campones": "b", "pele": "bruto", "brasa": Color(0.55, 1.0, 0.3), "arma": "martelo", "tom": Color(0.8, 0.7, 0.42), "capa": Color(0.13, 0.19, 0.07), "escala": 1.86},
+	"reflexo": {"modelo": "vigia", "ranger": "morto", "pele": "morta", "olhos": Color(0.7, 0.95, 1.0), "fantasma": true, "arma": "espada", "capa": Color(0.20, 0.30, 0.38), "escala": 1.0},
+	"lobo": {"escala": 1.12}, "tecedeira": {"escala": 1.3}, "draco": {"escala": 1.35}, "gargula": {"escala": 1.5}, "serpe": {"escala": 3.1},
 }
 
 static var _feitos := {}
@@ -76,6 +95,8 @@ static func materia(quem: String, parte: String) -> ShaderMaterial:
 			v = {"tinta": Color(0.004, 0.008, 0.01), "relevo": 0.0, "lama": 0.0, "borda": 0.0}
 		_:
 			v = {"tinta": Color(0.2, 0.2, 0.2)}
+	if d.has("tom") and parte in ["ranger", "campones", "trapo"]:
+		v.tinta = d.tom
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://mundo_vfx/shaders/figura.gdshader")
 	if d.get("fantasma", false) and parte in ["ranger", "trapo"]:

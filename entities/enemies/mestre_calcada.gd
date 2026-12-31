@@ -12,15 +12,17 @@ const PASTA := "res://data/inimigos/%s.tres"
 @export var intervalo := 0.45
 ## Tempo mínimo entre o aviso e a pancada, e entre duas pancadas de inimigos diferentes (s).
 const LEITURA := 0.42
+## Quantos corpos se guardam prontos, entre todas as espécies.
+const GUARDA := 46
 ## Quantos de pé ao mesmo tempo (perfil de desempenho).
 @export var lotacao := 12
 
 var jogo: JogoCalcada
-var fichas: Array[FichaInimigo] = []
 var todos: Array[InimigoCalcada] = []
 ## Zonas onde o tempo quase para: atos com {pos, raio, lento, guarda?}, postos por MagiaCalcada.
 var lentos: Array[Dictionary] = []
 var _vez := 0
+var _por_nascer: Array[String] = []
 var _folga := 0.0
 var _marcadas: Array[Array] = [] # [instante da pancada, quem]
 var _t := 0.0
@@ -28,21 +30,51 @@ var _t := 0.0
 
 func prepara(j: JogoCalcada) -> void:
 	jogo = j
-	for q: String in DadosCalcada.ESPECIES:
-		fichas.append(load(PASTA % q))
 
 
 ## Cria a reserva aos poucos, um por quadro, começando pelos que fazem falta primeiro.
 func enche() -> void:
-	for f in fichas:
-		for i in int(DadosCalcada.ESPECIES[f.quem]):
-			_cria(f)
+	for q: String in DadosCalcada.ESPECIES:
+		for i in int(DadosCalcada.ESPECIES[q]):
+			_cria(q)
 			await get_tree().process_frame
 
 
-func _cria(f: FichaInimigo) -> InimigoCalcada:
+static func ficha(quem: String) -> FichaInimigo:
+	return load(PASTA % quem)
+
+
+## Avisa que vai fazer falta esta gente: os que não houver nascem um por quadro, antes de se verem.
+func pede(lista: Array) -> void:
+	var conta := {}
+	for q: String in lista:
+		conta[q] = int(conta.get(q, 0)) + 1
+	for q: String in conta:
+		var ha: int = todos.reduce(func(n: int, i: InimigoCalcada) -> int: return n + int(not i.ativo and i.ficha.quem == q), 0) + _por_nascer.count(q)
+		for k in range(ha, int(conta[q])):
+			_por_nascer.append(q)
+
+
+## Solta da memória quem já não faz falta há mais tempo.
+func _alivia() -> void:
+	while todos.size() > GUARDA:
+		var velho: InimigoCalcada = null
+		for i in todos:
+			if not i.ativo and not (DadosCalcada.ESPECIES.has(i.ficha.quem) and _quantos(i.ficha.quem) <= int(DadosCalcada.ESPECIES[i.ficha.quem])) and (velho == null or i.usado < velho.usado):
+				velho = i
+		if velho == null:
+			return
+		todos.erase(velho)
+		velho.queue_free()
+
+
+func _quantos(quem: String) -> int:
+	return todos.reduce(func(n: int, i: InimigoCalcada) -> int: return n + int(i.ficha.quem == quem), 0)
+
+
+func _cria(quem: String) -> InimigoCalcada:
 	var n := InimigoCalcada.new()
-	n.ficha = f
+	n.ficha = ficha(quem)
 	n.mestre = self
 	add_child(n)
 	n.recolhe()
@@ -53,6 +85,9 @@ func _cria(f: FichaInimigo) -> InimigoCalcada:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_folga = maxf(_folga - delta, 0.0)
+	if not _por_nascer.is_empty():
+		_cria(_por_nascer.pop_front())
+		_alivia()
 	while not _marcadas.is_empty() and float(_marcadas[0][0]) < _t - LEITURA:
 		_marcadas.pop_front()
 	for i in 2: # duas decisões por quadro, à vez
@@ -74,7 +109,7 @@ func pede_vez(quem: InimigoCalcada, em := 0.5) -> bool:
 	for i in todos:
 		if i.ativo and i != quem and i.a_atacar() and i.longe_de(jogo.heroi) < 9.0:
 			n += 1
-	if n >= (vagas if not quem.ficha.chefe else 9):
+	if n >= (vagas if not quem.senhor else 9):
 		return false
 	_folga = intervalo
 	_marcadas.append([_t + em, quem])
@@ -99,14 +134,18 @@ func conta_em(onde: Vector3) -> float:
 	return 0.0
 
 
-func solta(quem: String, onde: Vector3, olha := 0.0) -> InimigoCalcada:
-	if vivos().size() >= lotacao + (4 if quem in ["abade", "alcaide", "mae", "cantora"] else 0):
+func solta(quem: String, onde: Vector3, olha := 0.0, extra := {}) -> InimigoCalcada:
+	if vivos().size() >= lotacao + (4 if ficha(quem).chefe else 0):
 		return null
 	for i in todos:
 		if not i.ativo and i.ficha.quem == quem:
-			i.nasce(onde, olha)
+			i.nasce(onde, olha, extra)
+			i.usado = _t
 			return i
-	return null
+	var n := _cria(quem)
+	n.nasce(onde, olha, extra)
+	n.usado = _t
+	return n
 
 
 func recolhe_tudo() -> void:

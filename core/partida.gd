@@ -9,7 +9,7 @@ signal subiu_nivel(n: int)
 
 const VERSAO := 1
 ## Campos guardados. Um campo novo com valor por omissão não estraga partidas antigas.
-const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos"]
+const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos", "caidos", "salvos", "pao", "ervas", "livre"]
 
 var heroi := "brites"
 var dificuldade := 1
@@ -47,6 +47,19 @@ var acabou := false
 var azar := 0
 var corda := 0
 var vistos: Array = ["portagem"] # lugares com nome no mapa
+
+
+## Senhores e veteranos vencidos, como "lugar:quem". Não voltam.
+var caidos: Array = []
+var salvos: Array = [] # lugares de onde já se trouxe a gente presa
+var pao := 1
+var ervas := 1
+## Depois da sétima noite o mundo continua aberto.
+var livre := false
+
+
+func caiu_senhor(lugar: String, quem: String) -> bool:
+	return lugar + ":" + quem in caidos or quem in badalos
 
 
 ## Um lugar tem nome no mapa depois de lá se ter posto o pé.
@@ -109,6 +122,10 @@ func ganha(o_que: String, n: int) -> void:
 				anda_recado("ferro", "", n)
 		"turfa":
 			turfa += n
+		"pao":
+			pao = maxi(pao + n, 0)
+		"ervas":
+			ervas = maxi(ervas + n, 0)
 		"gente":
 			gente = maxi(gente + n, 0)
 		"xp":

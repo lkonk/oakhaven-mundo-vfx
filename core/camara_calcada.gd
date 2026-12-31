@@ -56,7 +56,7 @@ func prepara(j: JogoCalcada) -> void:
 	_braco.top_level = true
 	_braco.shape = _raio
 	_braco.margin = 0.06
-	_braco.collision_mask = ChunkStreamer.CAMADA_CAMARA
+	_braco.collision_mask = RelevoMundo.CAMADA_CAMARA
 	_braco.spring_length = distancia
 	add_child(_braco)
 
@@ -127,7 +127,7 @@ func _process(delta: float) -> void:
 	_dist = livre if livre < _dist else lerpf(_dist, livre, 1.0 - exp(-4.0 * delta))
 	var c := de + b.z * _dist
 	c.y = maxf(c.y, jogo.mundo.altura(c.x, c.z) + 0.3)
-	c.y = maxf(c.y, MapaRelevo.NIVEL_AGUA + 0.35)
+	c.y = maxf(c.y, MapaMundo.MAR + 0.35)
 	var s := jogo.impacto.tremor()
 	_coice = _coice.lerp(Vector3.ZERO, 1.0 - exp(-11.0 * delta))
 	c += _coice
@@ -212,6 +212,6 @@ func _livre(de: Vector3, dir: Vector3, d: float) -> float:
 	q.shape = _raio
 	q.transform = Transform3D(Basis.IDENTITY, de)
 	q.motion = dir * d
-	q.collision_mask = ChunkStreamer.CAMADA_CAMARA
+	q.collision_mask = RelevoMundo.CAMADA_CAMARA
 	var r := get_world_3d().direct_space_state.cast_motion(q)
 	return maxf(d * r[0], minf(0.1, d)) if r.size() > 0 else d

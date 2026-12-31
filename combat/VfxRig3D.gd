@@ -237,7 +237,7 @@ func _poe(p: Dictionary) -> void:
 			var r: float = p.get("raio", raio)
 			_afina(mat, tipo, p, c)
 			mat.set_shader_parameter("raio", r)
-			mat.set_shader_parameter("nivel_agua", MapaRelevo.NIVEL_AGUA)
+			mat.set_shader_parameter("nivel_agua", MapaMundo.MAR)
 			(no as MeshInstance3D).material_override = mat
 			q.mat = mat
 			q.medida = Vector3(r, 2.6, r * float(p.get("comprido", 1.0)))

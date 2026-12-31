@@ -4,7 +4,7 @@ extends Node3D
 ## Os números estão em DadosCalcada; o estado, em Partida; o relógio, em VigiliaCalcada.
 
 const LANCADOR := preload("res://mundo_vfx/vfx/vfx_lancador.tscn")
-const ALTAR := Vector2(3.0, 66.0) # onde se escolhe o herói
+const ALTAR := Vector2(3.0, -50.0) # onde se escolhe o herói
 
 ## A partida em curso vive no GameState: a da campanha ou a de brincar, no ensaio.
 var partida: Partida:
@@ -29,6 +29,7 @@ var _lento := 0.0
 var _colheitas: Array[Node3D] = []
 var _viajantes: Array[MoradorCalcada] = []
 var _lugares_vivos := {}
+var _avisados := {} # lugares cuja gente já está a ser feita
 var _ondas: Array[Dictionary] = []
 var _circulo := {}
 var _vista := 0.0
@@ -56,7 +57,7 @@ func _ready() -> void:
 	mundo = MundoCalcada.new()
 	add_child(mundo)
 	mundo.andou.connect(func(q: float) -> void: painel.carrega("A assentar as pedras…", q * 0.55))
-	await mundo.ergue(Vector3(0, 6, 80))
+	await mundo.ergue(Vector3(0, 0, -48))
 	AudioBusManager.prepara()
 	ManchaContacto.normal = mundo.mapa.normal
 	efeitos = EfeitosCalcada.new()
@@ -102,7 +103,7 @@ func _ready() -> void:
 	vfx.peso = PowersRegistry.PESO_CENA
 	vfx.fabrica = func(_i: int) -> VfxPoder: return VfxRig3D.new()
 	add_child(vfx)
-	vfx.altura_do_chao = func(x: float, z: float) -> float: return maxf(mundo.altura(x, z), MapaRelevo.NIVEL_AGUA)
+	vfx.altura_do_chao = func(x: float, z: float) -> float: return maxf(mundo.altura(x, z), MapaMundo.MAR)
 	painel.carrega("A acender os poderes…", 0.92)
 	poe_heroi(Vector3(ALTAR.x, 0, ALTAR.y), 0.0)
 	await _quadros(2)
@@ -140,7 +141,7 @@ func aplica_opcoes() -> void:
 	var f := QualityProfiles.agora()
 	QualityProfiles.aplica(get_viewport(), mundo.atmosfera.get_node("Astro"))
 	mestre.lotacao = f.lotacao
-	mundo.blocos.muda_relva(f.densidade, f.relva)
+	mundo.ajusta()
 	ManchaContacto.muda(get_tree(), int(f.sombra) == 0)
 	camara.sensivel = OpcoesCalcada.sensivel
 	impacto.com_tremor = OpcoesCalcada.tremor
@@ -207,7 +208,7 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 	vigilia.retoma()
 	AudioBusManager.musica("tarde" if p.fase == "tarde" else "dia")
 	if sitio.is_empty():
-		var o: Vector2 = _lugar(p.onde).get("fogueira", Vector2(-5, 66))
+		var o: Vector2 = _lugar(p.onde).get("fogueira", Vector2(-5.5, -49.5))
 		await _firma(Vector3(o.x + 2.2, 0, o.y + 1.2), 0.0)
 	else:
 		await _firma(sitio.pos, sitio.olha)
@@ -257,10 +258,7 @@ func viaja(id: String) -> void:
 
 
 func _lugar(id: String) -> Dictionary:
-	for l in LugaresCalcada.LISTA:
-		if l.id == id:
-			return l
-	return {}
+	return LugaresCalcada.de(id)
 
 
 func caiu_heroi() -> void:
@@ -271,14 +269,14 @@ func caiu_heroi() -> void:
 		vigilia.heroi_caiu()
 		if partida.acabou:
 			return
-		await muda_para(Vector3(0, 0, 131), PI, heroi.cura_tudo)
+		await muda_para(Vector3(0, 0, 9), PI, heroi.cura_tudo)
 		return
 	var perde := mini(partida.moedas, 5 + partida.moedas / 4)
 	partida.moedas -= perde
 	if partida.fase == "dia":
 		partida.relogio = minf(partida.relogio + 35.0, DadosCalcada.DIA_SEG - 10.0)
 	_recolhe_dia()
-	var o: Vector2 = _lugar(partida.onde).get("fogueira", Vector2(-5, 66))
+	var o: Vector2 = _lugar(partida.onde).get("fogueira", Vector2(-5.5, -49.5))
 	await muda_para(Vector3(o.x + 2.0, 0, o.y + 1.0), 0.0, heroi.cura_tudo)
 	hud.nota("Perdeste %d moedas e algum tempo" % perde, "moedas")
 
@@ -352,7 +350,7 @@ func _process(delta: float) -> void:
 	_ve_fluidez(delta)
 	_quadro_ondas(delta)
 	_quadro_circulo(delta)
-	var mar := 1.0 - smoothstep(20.0, 170.0, Vector2(heroi.global_position.x, minf(heroi.global_position.z - 150.0, 0.0)).length())
+	var mar := 1.0 - smoothstep(20.0, 170.0, Vector2(heroi.global_position.x, heroi.global_position.z - 30.0).length())
 	AudioBusManager.fundo("mar", 0.02 + 0.22 * mar)
 	AudioBusManager.fundo("chuva", 0.20 * mundo.chuva)
 	if not a_correr:
@@ -397,13 +395,17 @@ func _ve_lugares() -> void:
 	if partida.fase == "noite" or GameState.is_training_area:
 		return
 	for q in LugaresCalcada.LISTA:
-		if (q.bando as Array).is_empty():
+		var d := (q.em as Vector2).distance_to(Vector2(h.x, h.z)) - float(q.raio)
+		if d > 160.0 and not _lugares_vivos.has(q.id):
 			continue
-		var d := (q.em as Vector2).distance_to(Vector2(h.x, h.z))
-		if d < 72.0 and not _lugares_vivos.has(q.id):
+		if d < 120.0 and not _lugares_vivos.has(q.id) and not _avisados.has(q.id):
+			_avisados[q.id] = true
+			mestre.pede(quem_guarda(q).map(func(b: Dictionary) -> String: return b.quem))
+		if d < 42.0 and not _lugares_vivos.has(q.id):
 			_povoa(q)
-		elif d > 105.0 and _lugares_vivos.has(q.id):
+		elif d > 78.0 and _lugares_vivos.has(q.id):
 			_lugares_vivos.erase(q.id)
+			_avisados.erase(q.id)
 			for i in mestre.vivos():
 				if i.lugar == q.id:
 					i.recolhe()
@@ -425,17 +427,38 @@ func _entra_no_lugar(l: Dictionary) -> void:
 
 func _povoa(q: Dictionary) -> void:
 	_lugares_vivos[q.id] = true
-	if int(partida.limpos.get(q.id, 0)) != partida.dia:
-		for b: Array in q.bando:
-			_nasce(b[0], b[1], b[2], q.id)
-	if q.has("senhor") and q.senhor[0] not in partida.badalos:
-		_nasce(q.senhor[0], q.senhor[1], q.senhor[2], q.id)
+	for b in quem_guarda(q):
+		_nasce(b.quem, b.x, b.z, q.id, b)
 
 
-func _nasce(quem: String, x: float, z: float, lugar := "") -> InimigoCalcada:
-	var q := Vector3(x, mundo.altura(x, z) + 0.1, z)
+## Quem está hoje neste lugar: o bando, se não foi limpo, o veterano e os senhores ainda de pé.
+func quem_guarda(q: Dictionary) -> Array[Dictionary]:
+	var l: Array[Dictionary] = []
+	var limpo := int(partida.limpos.get(q.id, 0)) == partida.dia
+	for s: Dictionary in q.get("senhores", []):
+		if partida.caiu_senhor(q.id, s.quem):
+			continue
+		var d := s.duplicate()
+		d.perigo = q.perigo
+		d.escala = s.get("k", 1.0)
+		if not s.has("nome"):
+			d.erase("nome")
+		l.append(d)
+	if limpo:
+		return l
+	for i in (q.bando as Array).size():
+		var b: Array = q.bando[i]
+		var d := {"quem": b[0], "x": b[1], "z": b[2], "perigo": q.perigo}
+		if i == 0 and q.has("veterano") and not partida.caiu_senhor(q.id, "veterano"):
+			d.merge({"nome": q.veterano, "vida": 2.6, "escala": 1.18})
+		l.append(d)
+	return l
+
+
+func _nasce(quem: String, x: float, z: float, lugar := "", extra := {}) -> InimigoCalcada:
+	var q := mundo.pousa(x, z, 0.6) + Vector3(0, 0.1, 0)
 	var d := heroi.global_position - q
-	var i := mestre.solta(quem, q, atan2(-d.x, -d.z))
+	var i := mestre.solta(quem, q, atan2(-d.x, -d.z), extra)
 	if i:
 		i.lugar = lugar
 	return i
@@ -449,15 +472,31 @@ func _recolhe_dia() -> void:
 ## De vez em quando, longe de tudo, alguém sai do nevoeiro.
 func _encontro() -> void:
 	var h := heroi.global_position
-	if Vector2(h.x, h.z - 60.0).length() < 125.0 or _no_lugar != "" or mestre.vivos().size() > 3 or randf() > 0.45:
+	if Vector2(h.x, h.z + 60.0).length() < 170.0 or _no_lugar != "" or mestre.vivos().size() > 3 or randf() > 0.45:
 		return
 	var a := randf() * TAU
-	var par: Array = [["afogado", "afogado"], ["rastejo", "rastejo"], ["vulto"], ["lanceiro"]].pick_random()
+	var ronda: Array = LugaresCalcada.RONDA.get(String(mundo.mapa.terra(h.x, h.z)).trim_prefix("m_"), ["afogado", "rastejo"])
+	var par: Array = []
+	for k in randi_range(1, 3):
+		par.append(ronda.pick_random())
+	var perigo := perigo_em(Vector2(h.x, h.z))
 	for k in par.size():
 		var x := h.x + cos(a + k * 0.09) * 30.0
 		var z := h.z + sin(a + k * 0.09) * 30.0
-		if absf(x) < 460.0 and absf(z) < 460.0 and mundo.altura(x, z) > MapaRelevo.NIVEL_AGUA + 0.3 and mundo.mapa.normal(x, z).y > 0.75:
-			_nasce(par[k], x, z, "acaso")
+		if mundo.mapa.dentro(Vector3(x, 0, z)) and mundo.altura(x, z) > MapaMundo.MAR + 0.3 and mundo.mapa.normal(x, z).y > 0.75:
+			_nasce(par[k], x, z, "acaso", {"perigo": perigo})
+
+
+## Quão dura é a terra aqui: a do lugar mais próximo.
+func perigo_em(q: Vector2) -> int:
+	var melhor := 1
+	var n := INF
+	for l in LugaresCalcada.LISTA:
+		var d := (l.em as Vector2).distance_squared_to(q)
+		if d < n:
+			n = d
+			melhor = maxi(int(l.perigo), 1)
+	return melhor
 
 
 func invoca(quem: String) -> void:
@@ -474,8 +513,9 @@ func _morreu(i: InimigoCalcada) -> void:
 	if GameState.is_training_area:
 		return
 	var onde := i.ficha.quem
-	partida.ganha("xp", i.ficha.xp)
-	partida.ganha("moedas", randi_range(1, 3) + i.ficha.xp / 12)
+	var peso := (1.0 + 0.3 * (i.nivel - 1)) * (2.4 if i.nome != "" and not i.ficha.chefe else 1.0)
+	partida.ganha("xp", int(i.ficha.xp * peso))
+	partida.ganha("moedas", int((randi_range(1, 3) + i.ficha.xp / 12) * peso))
 	partida.anda_recado("mata", onde)
 	partida.azar += 1
 	if randf() < DadosCalcada.SAQUE.acaso or partida.azar >= int(DadosCalcada.SAQUE.piedade):
@@ -483,9 +523,9 @@ func _morreu(i: InimigoCalcada) -> void:
 		var q := "ferro" if randf() < 0.4 else "turfa"
 		partida.ganha(q, 1)
 		hud.nota("+1 " + q, q)
-	if i.ficha.chefe:
+	if i.ficha.chefe or i.nome != "":
 		_caiu_senhor(i)
-	elif not _lugar(i.lugar).is_empty():
+	if not i.ficha.chefe and not _lugar(i.lugar).is_empty():
 		if not mestre.vivos().any(func(o: InimigoCalcada) -> bool: return o != i and o.lugar == i.lugar and not o.ficha.chefe):
 			partida.limpos[i.lugar] = partida.dia
 			partida.ganha("xp", 25)
@@ -498,13 +538,27 @@ func _caiu_senhor(i: InimigoCalcada) -> void:
 		partida.aprende_de("senhor", "cantora")
 		hud.titulo("Ausenda calou-se", "O mar ficou à escuta.")
 		return
-	if i.ficha.quem not in partida.badalos:
+	AudioBusManager.diz("badalada", 3.0)
+	if not i.ficha.chefe: # veterano de um lugar
+		partida.caidos.append(i.lugar + ":veterano")
+		partida.ganha("ferro", 1 + i.nivel / 2)
+		hud.titulo(i.nome, "Não volta a levantar-se.")
+	elif i.ficha.quem in ["abade", "alcaide", "mae"]:
 		partida.badalos.append(i.ficha.quem)
 		partida.aprende_de("senhor", i.ficha.quem)
-	AudioBusManager.diz("badalada", 3.0)
-	partida.ganha("moedas", 60)
-	partida.ganha("ferro", 5)
-	hud.titulo("Badalo recuperado", "%d de 3. A Sé vai lembrar-se." % partida.badalos.size())
+		partida.ganha("moedas", 60)
+		partida.ganha("ferro", 5)
+		hud.titulo("Badalo recuperado", "%d de 3. A Sé vai lembrar-se." % partida.badalos.size())
+	else:
+		partida.caidos.append(i.lugar + ":" + i.ficha.quem)
+		partida.ganha("moedas", 90)
+		partida.ganha("ferro", 6)
+		partida.pontos += 1
+		var novo := partida.poder_novo()
+		if novo >= 0:
+			partida.aprende(novo)
+		else:
+			hud.titulo(i.chama_se() + " caiu", "Um ponto para gastar no Menu, em Herói.")
 	SaveManager.grava()
 
 
@@ -537,6 +591,12 @@ func _procura_usavel() -> Dictionary:
 		var f: FogoCalcada = mundo.fogueiras[id]
 		if partida.fase != "noite":
 			prova.call(f.global_position, "Descansar" if f.aceso else "Acender a fogueira (1 turfa, tens %d)" % partida.turfa, _fogueira.bind(id), 2.6)
+	var aqui := _lugar(_no_lugar)
+	if aqui.has("perdidos") and aqui.id not in partida.salvos and not GameState.is_training_area:
+		var preso: Dictionary = aqui.perdidos
+		var onde := mundo.pousa(preso.x, preso.z, 0.8)
+		if int(partida.limpos.get(aqui.id, 0)) > 0 or not mestre.vivos().any(func(i: InimigoCalcada) -> bool: return i.lugar == aqui.id):
+			prova.call(onde, "Soltar quem ficou preso", _solta_gente.bind(aqui), 3.2)
 	for a in mundo.arcas:
 		if not a.aberta:
 			prova.call(a.global_position, "Abrir a arca", _abre_arca.bind(a), 2.3)
@@ -545,8 +605,19 @@ func _procura_usavel() -> Dictionary:
 			prova.call(mundo.folhas[i].global_position, "Ler a folha", _le_folha.bind(i), 2.2)
 	for i in _colheitas.size():
 		if _colheitas[i].visible:
-			prova.call(_colheitas[i].global_position, "Apanhar " + ("turfa" if DadosCalcada.COLHEITAS[i][0] == "turfa" else "ferro"), _colhe.bind(i), 2.3)
+			prova.call(_colheitas[i].global_position, "Apanhar " + ("turfa" if LugaresCalcada.COLHEITAS[i][0] == "turfa" else "ferro"), _colhe.bind(i), 2.3)
 	return g.m
+
+
+## Quem estava preso num lugar que se limpou segue para a Portagem.
+func _solta_gente(l: Dictionary) -> void:
+	var g: Dictionary = l.perdidos
+	partida.salvos.append(l.id)
+	partida.ganha("gente", int(g.n))
+	partida.ganha("xp", 35)
+	hud.titulo("+%d pessoas a caminho" % int(g.n) if int(g.n) > 1 else "Mais uma pessoa a caminho", g.diz)
+	AudioBusManager.diz("badalada", -4.0)
+	SaveManager.grava()
 
 
 func _acende_fogo(f: FogoCalcada) -> void:
@@ -609,8 +680,30 @@ func _abre_arca(a: ArcaCalcada) -> void:
 		return
 	partida.arcas.append(a.id)
 	partida.anda_recado("arca")
-	partida.ganha("moedas", 12)
-	match a.premio:
+	_premio(a.premio)
+	SaveManager.grava()
+
+
+## Dá o que vem numa arca: {coisa: quantos}.
+func _premio(p: Dictionary) -> void:
+	var disse := PackedStringArray()
+	for q: String in p:
+		var n := int(p[q])
+		match q:
+			"ouro":
+				partida.ganha("moedas", n)
+				disse.append("+%d moedas" % n)
+			"poder", "fulgor":
+				_premio_raro(q)
+			_:
+				partida.ganha(q, n)
+				disse.append("+%d %s" % [n, {"pao": "pão"}.get(q, q)])
+	if not disse.is_empty():
+		hud.nota(", ".join(disse), "ferro" if p.has("ferro") else "arca")
+
+
+func _premio_raro(qual: String) -> void:
+	match qual:
 		"poder":
 			var i := partida.poder_novo()
 			if i >= 0:
@@ -619,25 +712,10 @@ func _abre_arca(a: ArcaCalcada) -> void:
 			else:
 				partida.ganha("ferro", 4)
 				hud.nota("+4 ferro", "ferro")
-		"arma":
-			var id := partida.ganha_amuleto()
-			if id != "":
-				hud.titulo(DadosCalcada.AMULETOS[id].nome, DadosCalcada.AMULETOS[id].frase)
-			else:
-				partida.ganha("ferro", 4)
-		"ferro":
-			partida.ganha("ferro", 3)
-			partida.ganha("turfa", 1)
-			hud.nota("+3 ferro, +1 turfa", "ferro")
-		"pocao":
-			heroi.frascos = partida.frascos_max()
-			partida.ganha("turfa", 3)
-			hud.nota("Frasco cheio, +3 turfa", "turfa")
 		"fulgor":
 			heroi.fulgor = 3.0
 			partida.ganha("xp", 60)
 			hud.nota("O fulgor encheu", "xp")
-	SaveManager.grava()
 
 
 func _le_folha(i: int) -> void:
@@ -652,7 +730,7 @@ func _le_folha(i: int) -> void:
 
 
 func _poe_colheitas() -> void:
-	for c in DadosCalcada.COLHEITAS:
+	for c in LugaresCalcada.COLHEITAS:
 		var m := MeshInstance3D.new()
 		m.mesh = PecasCalcada.da(c[0])
 		add_child(m)
@@ -676,7 +754,7 @@ func _colhe(i: int) -> void:
 	_colheitas[i].visible = false
 	partida.colhidos.append(i)
 	heroi.figura.faz("apanhar", {"ritmo": 1.6, "sai": 0.3})
-	var turfa: bool = DadosCalcada.COLHEITAS[i][0] == "turfa"
+	var turfa: bool = LugaresCalcada.COLHEITAS[i][0] == "turfa"
 	partida.ganha("turfa" if turfa else "ferro", 2)
 	AudioBusManager.toca("passo_terra" if turfa else "metal", heroi.global_position, -4.0)
 	hud.nota("+2 turfa" if turfa else "+2 ferro", "turfa" if turfa else "ferro")
@@ -708,7 +786,7 @@ func _poe_viajantes(i: int) -> void:
 	var c := DadosCalcada.CARAVANAS[i]
 	for k in (c.quem as Array).size():
 		var x := -1.2 + k * 1.7
-		_viajantes.append(_gente({"quem": c.quem[k], "nome": c.nome, "rotina": [[x, 131.5 + k * 0.5, "parado" if k == 0 else "bracos_cruzados", 60.0, 0.0]], "falas": [c.fala]}))
+		_viajantes.append(_gente({"quem": c.quem[k], "nome": c.nome, "rotina": [[x, 8.9 + k * 0.5, "parado" if k == 0 else "bracos_cruzados", 60.0, 0.0]], "falas": [c.fala]}))
 
 
 func _tira_viajantes() -> void:
@@ -745,7 +823,7 @@ func no_chao(p: Vector3) -> Vector3:
 ## O piso onde um poder assenta: ponte, chão ou o espelho da água.
 func chao_de(p: Vector3) -> Vector3:
 	var q := no_chao(p)
-	q.y = maxf(q.y, MapaRelevo.NIVEL_AGUA)
+	q.y = maxf(q.y, MapaMundo.MAR)
 	return q
 
 

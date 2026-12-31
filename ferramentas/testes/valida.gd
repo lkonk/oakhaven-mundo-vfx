@@ -1,10 +1,10 @@
 extends SceneTree
-## Corre o SceneValidator no jogo montado. Sem nomes, corre todas as provas; "beiras" e "camara" repetem-se
+## Corre o SceneValidator no jogo montado. Sem nomes, corre todas as provas; "camara" repete-se
 ## em vários sítios do mapa.
-##   godot --headless --path . --fixed-fps 60 -s ferramentas/testes/valida.gd [-- assentes colados ...]
+##   godot --headless --path . --fixed-fps 60 -s ferramentas/testes/valida.gd [-- estradas sitios ...]
 ## Sai com 0 se tudo passou, 1 se houver algum problema.
 
-const SITIOS: Array[Vector3] = [Vector3(-370, 0, -100), Vector3(-30, 0, -380), Vector3(300, 0, -320), Vector3(0, 0, 250)]
+const SITIOS: Array[Vector3] = [Vector3(0, 0, -52), Vector3(30, 0, 330), Vector3(-880, 0, 570), Vector3(320, 0, 690)]
 
 
 func _initialize() -> void:
@@ -23,14 +23,14 @@ func _corre() -> void:
 	if quais.is_empty():
 		quais = PackedStringArray(provador.PROVAS)
 	var maus := 0
-	if "camara" in quais or "beiras" in quais:
+	if "camara" in quais:
 		j.painel._ensaio("mecia") # no ensaio nada se grava
 		while not j.a_correr:
 			await process_frame
 	for prova in quais:
 		var t := Time.get_ticks_msec()
 		var l: PackedStringArray = provador.prova(prova, j)
-		if prova in ["camara", "beiras"]:
+		if prova == "camara":
 			for s in SITIOS:
 				await j.muda_para(s, 0.0)
 				for i in 4:

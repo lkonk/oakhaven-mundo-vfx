@@ -18,6 +18,8 @@ extends Resource
 @export var espera := Vector2(0.9, 2.0)
 @export var chefe := false
 @export var flutua := false
+## Bicho de quatro patas ou de asas, com esqueleto próprio (ver FiguraFera). Vazio = figura de gente.
+@export var fera := ""
 ## Som e faísca ao levar: carne, metal ou alma.
 @export_enum("carne", "metal", "alma") var materia := "carne"
 @export var xp := 12

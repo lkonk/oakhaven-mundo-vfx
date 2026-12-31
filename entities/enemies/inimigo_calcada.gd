@@ -19,6 +19,12 @@ var furia := false
 var marcha := false
 var fila := 0.0
 var lugar := ""
+## Dureza da terra de onde vem (1 a 7) e, se for um veterano ou senhor, o nome próprio.
+var nivel := 1
+var nome := ""
+var senhor := false
+## Quando foi chamado pela última vez (relógio do mestre).
+var usado := 0.0
 var sobe := 0.0 # segundos a sair da água
 var aberto := 0.0 # aparado ou sem aprumo: leva o dobro
 
@@ -46,6 +52,8 @@ var _conta := 0.0 # dano guardado enquanto as engrenagens o prendem
 var _arde := 0.0
 var _puxao := Vector3.ZERO
 var _alto := 0.0
+var _tamanho := 1.0
+var _escala := 1.0 # da figura, sem o tamanho de cada um
 
 
 func _ready() -> void:
@@ -61,10 +69,11 @@ func _ready() -> void:
 	s.shape = c
 	s.position.y = ficha.altura * 0.5
 	add_child(s)
-	figura = Figura.new()
+	figura = FiguraFera.new() if ficha.fera != "" else Figura.new()
 	figura.quem = ficha.quem
 	figura.trocas = ficha.trocas
 	add_child(figura)
+	_escala = figura.scale.x
 	ManchaContacto.junta(figura, ficha.raio * 1.15)
 	figura.passo.connect(func(_p: int, onde: Vector3) -> void:
 		if ficha.raio > 0.45:
@@ -74,11 +83,19 @@ func _ready() -> void:
 	_olho.visible = false
 
 
-func nasce(onde: Vector3, olha := 0.0) -> void:
+## `extra`: {perigo, nome, vida (vezes), escala}. É assim que um lugar mais longe tem gente mais dura.
+func nasce(onde: Vector3, olha := 0.0, extra := {}) -> void:
+	nivel = maxi(int(extra.get("perigo", 1)), 1)
+	nome = extra.get("nome", "")
+	senhor = ficha.chefe or extra.has("nome")
+	var tam: float = extra.get("escala", 1.0)
+	if tam != _tamanho:
+		_tamanho = tam
+		figura.scale = Vector3.ONE * _escala * tam
 	casa = onde
 	global_position = onde
 	rotation.y = olha
-	vida_cheia = ficha.vida * float(dificil().vida)
+	vida_cheia = ficha.vida * float(dificil().vida) * float(extra.get("vida", 1.0)) * (1.0 + 0.26 * (nivel - 1))
 	vida = vida_cheia
 	morto = false
 	ativo = true
@@ -112,6 +129,14 @@ func nasce(onde: Vector3, olha := 0.0) -> void:
 	if figura.capa:
 		figura.capa.visible = true
 		figura.capa.arruma()
+
+
+func dano() -> float:
+	return ficha.dano * (1.0 + 0.16 * (nivel - 1))
+
+
+func chama_se() -> String:
+	return nome if nome != "" else ficha.nome
 
 
 func recolhe() -> void:
@@ -492,7 +517,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = lerpf(velocity.x, vai.x + _empurra.x, acel)
 	velocity.z = lerpf(velocity.z, vai.z + _empurra.z, acel)
 	velocity.y = velocity.y - 22.0 * real if not is_on_floor() else -1.0
-	if longe < 55.0 and mestre.jogo.mundo.blocos.firme(global_position, 4.0):
+	if longe < 55.0 and mestre.jogo.mundo.firme(global_position):
 		move_and_slide()
 	elif estado != E.MORTO:
 		# longe do herói não há colisões: anda pela altura do mapa
@@ -542,7 +567,7 @@ func _quadro_golpe(_d: float, h: HeroiCalcada) -> void:
 		if c >= float(b[_batidas]):
 			_batidas += 1
 			if marcha and _no_portao and _ate_heroi().length() > float(_golpe.alc) + 0.6:
-				mestre.jogo.bate_portao(ficha.dano * float(_golpe.forca), self)
+				mestre.jogo.bate_portao(dano() * float(_golpe.forca), self)
 			else:
 				_bate(h)
 	elif c > float(_golpe.fim):
@@ -576,14 +601,14 @@ func _bate(h: HeroiCalcada) -> void:
 				j.apaga_fogo(f)
 		return
 	if _golpe.has("onda"):
-		j.solta_onda(global_position, float(_golpe.onda), ficha.dano * float(_golpe.forca), self)
+		j.solta_onda(global_position, float(_golpe.onda), dano() * float(_golpe.forca), self)
 		return
 	if _golpe.get("projetil", false):
 		figura.faz("magia_solta", {"entra": 0.05, "sai": 0.3})
 		var de := figura.osso("hand_l") + Vector3(0, 0.1, 0)
 		for i in int(_golpe.get("tiros", 1)):
 			var lado := (float(i) - (float(_golpe.get("tiros", 1)) - 1.0) * 0.5) * 0.8
-			j.atira(de + global_basis.x * lado, h, ficha.dano, "alma", -global_basis.z)
+			j.atira(de + global_basis.x * lado, h, dano(), "alma", -global_basis.z)
 		return
 	AudioBusManager.toca("corta", global_position, 0.0 if ficha.raio < 0.45 else 3.0)
 	var frente := -global_basis.z
@@ -596,7 +621,7 @@ func _bate(h: HeroiCalcada) -> void:
 		return # bateu no reflexo
 	var d := _ate_heroi()
 	if d.length() < float(_golpe.alc) and absf(h.global_position.y - global_position.y) < 2.0 and rad_to_deg(d.angle_to(frente)) < float(_golpe.arco) * 0.5:
-		h.leva(ficha.dano * float(_golpe.forca), global_position, ficha.raio > 0.45, self)
+		h.leva(dano() * float(_golpe.forca), global_position, ficha.raio > 0.45, self)
 
 
 func longe_de(n: Node3D) -> float:

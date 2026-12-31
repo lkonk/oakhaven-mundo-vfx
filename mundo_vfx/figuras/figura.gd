@@ -47,6 +47,10 @@ var _pe_alto: Array[bool] = [false, false]
 
 
 func _ready() -> void:
+	_monta()
+
+
+func _monta() -> void:
 	var d: Dictionary = Elenco.LISTA[quem]
 	var novo := ProxyContract.corpo(quem)
 	var m: Node3D = (novo if novo else load(Elenco.M + d.modelo + ".glb") as PackedScene).instantiate()

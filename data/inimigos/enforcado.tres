@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+quem = "enforcado"
+nome = "Enforcado"
+vida = 78.0
+dano = 13.0
+velocidade = 4.3
+andar = 1.3
+vista = 19.0
+alcance = 1.8
+raio = 0.38
+altura = 1.9
+firmeza = 12.0
+espera = Vector2(0.8, 1.7)
+trocas = {"parado": "z_parado", "andar": "z_andar"}
+materia = "carne"
+xp = 13
+golpes = Array[Dictionary]([{"a": "z_garra", "ritmo": 1.0, "bate": [0.57], "alc": 2.3, "arco": 80.0, "passo": 1.5, "forca": 1.0, "fim": 1.35}, {"a": "gancho", "ritmo": 0.62, "bate": [0.27], "alc": 2.2, "arco": 80.0, "passo": 1.3, "forca": 0.8, "fim": 0.47}])

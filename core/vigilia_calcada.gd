@@ -4,8 +4,8 @@ extends Node
 
 signal amanheceu(livro: Array)
 
-const PORTAO_Z := 124.6
-const POSTOS: Array[Vector3] = [Vector3(-2.3, 0, 130.5), Vector3(2.3, 0, 130.5), Vector3(0.0, 0, 128.0)]
+const PORTAO_Z := 0.4
+const POSTOS: Array[Vector3] = [Vector3(-2.3, 0, 7.9), Vector3(2.3, 0, 7.9), Vector3(0.0, 0, 5.4)]
 
 var jogo: JogoCalcada
 ## Segundos de noite já passados.
@@ -100,9 +100,9 @@ func anoitece() -> void:
 	_fila.clear()
 	AudioBusManager.diz("trompa")
 	AudioBusManager.musica("noite")
-	var longe := Vector2(jogo.heroi.global_position.x, jogo.heroi.global_position.z - 170.0).length() > 95.0
+	var longe := Vector2(jogo.heroi.global_position.x, jogo.heroi.global_position.z - 40.0).length() > 95.0
 	if longe:
-		await jogo.muda_para(Vector3(0, 0, 134), PI, func() -> void: _cai_noite(n, 0.0))
+		await jogo.muda_para(Vector3(0, 0, 11.4), PI, func() -> void: _cai_noite(n, 0.0))
 	else:
 		_cai_noite(n, 8.0)
 	jogo.hud.titulo("Noite %d: %s" % [p().dia, n.nome], n.frase)
@@ -121,7 +121,7 @@ func _cai_noite(n: Dictionary, seg: float) -> void:
 	jogo.mundo.atmosfera.muda(3 if n.get("lua", false) else 2, seg)
 	jogo.mundo.chove(n.chuva)
 	jogo.mundo.grade(true)
-	AudioBusManager.toca("portao", Vector3(0, 6, 122))
+	AudioBusManager.toca("portao", Vector3(0, 2, -0.5))
 	jogo.mestre.recolhe_tudo()
 
 
@@ -143,7 +143,7 @@ func _sobe(quem: String) -> bool:
 	var seguidos := 0
 	while seguidos < 5 and jogo.mundo.fogos[seguidos].aceso:
 		seguidos += 1
-	var z := 184.0 + 15.0 * seguidos + randf() * 14.0
+	var z := 36.0 + 6.0 * seguidos + randf() * 12.0
 	var h := jogo.heroi.global_position.z
 	if absf(z - h) < 13.0: # nunca em cima do herói
 		z = h + 16.0
@@ -158,7 +158,7 @@ func _sobe(quem: String) -> bool:
 	if i.ficha.chefe:
 		AudioBusManager.diz("canto", 2.0)
 		AudioBusManager.musica("chefe")
-		jogo.hud.titulo(i.ficha.nome, "Canta um nome, sempre o mesmo.")
+		jogo.hud.titulo(i.chama_se(), "Canta um nome, sempre o mesmo.")
 	return true
 
 
@@ -172,8 +172,8 @@ func passo(i: InimigoCalcada) -> Vector3:
 		i.chegou_ao_portao(true)
 		return q
 	i.chegou_ao_portao(false)
-	if q.z > 100.0:
-		return Vector3(clampf(i.fila, -0.8, 0.8), 0, 98.0)
+	if q.z > -8.0:
+		return Vector3(clampf(i.fila, -0.8, 0.8), 0, -9.5)
 	_leva_gente(i)
 	return q
 
@@ -183,7 +183,7 @@ func _leva_gente(i: InimigoCalcada) -> void:
 	AudioBusManager.toca("geme", i.global_position)
 	if i.ficha.chefe:
 		_perde(3, "")
-		i.global_position = Vector3(0, jogo.mundo.altura(0, 128) + 0.1, 128)
+		i.global_position = Vector3(0, jogo.mundo.altura(0, 6) + 0.1, 6)
 		return
 	i.recolhe()
 	_perde(1, "Levaram alguém da praça")
@@ -201,12 +201,12 @@ func bate_portao(dano: float) -> void:
 	if p().portao <= 0.0:
 		return
 	p().portao = maxf(p().portao - dano * float(DadosCalcada.DIFICULDADES[p().dificuldade].dano), 0.0)
-	AudioBusManager.toca("portao", Vector3(0, 6, 123), -2.0)
-	jogo.efeitos.poeira(Vector3(randf_range(-2, 2), 6.5, 123.2), 1.0)
+	AudioBusManager.toca("portao", Vector3(0, 2, 0.2), -2.0)
+	jogo.efeitos.poeira(Vector3(randf_range(-2, 2), 0.6, 0.3), 1.0)
 	if p().portao <= 0.0:
 		jogo.mundo.grade(false, 0.35)
 		jogo.camara.treme(0.8)
-		jogo.efeitos.pancada(Vector3(0, 6.1, 123.5), 2.2)
+		jogo.efeitos.pancada(Vector3(0, 0.1, 0.8), 2.2)
 		jogo.hud.titulo("O portão cedeu", "Não os deixes chegar à praça.")
 
 
@@ -225,11 +225,11 @@ func arma_defesas() -> void:
 		_soldados.append(s)
 	for i in p().obra("estacas") * 2:
 		var x := -2.5 if i % 2 == 0 else 2.5
-		var z := 140.0 + (i / 2) * 9.0
+		var z := 17.4 + (i / 2) * 9.0
 		_estacas.append(_peca("estacas", Vector3(x, jogo.mundo.altura(x, z), z), 0.55))
 		_estacas[-1].rotation.y = PI
 	for i in p().obra("balista"):
-		_balistas.append(_peca("balista", Vector3(-9.4 if i == 0 else 9.4, TerrainGenerator.ALTO_CIDADE + 11.9, 121.4), 1.0))
+		_balistas.append(_peca("balista", Vector3(-18.4 if i == 0 else 18.4, 8.4, -1.3), 1.0))
 		_balistas[-1].rotation.y = PI
 
 
@@ -249,7 +249,7 @@ func _quadro_defesas(delta: float) -> void:
 		var b: Node3D = _balistas.pick_random()
 		var alvo: InimigoCalcada = null
 		for i in jogo.mestre.vivos():
-			if i.marcha and i.sobe <= 0.0 and i.global_position.z < 205.0 and (alvo == null or i.vida > alvo.vida):
+			if i.marcha and i.sobe <= 0.0 and i.global_position.z < 85.0 and (alvo == null or i.vida > alvo.vida):
 				alvo = i
 		if alvo:
 			_tiro = 0.0

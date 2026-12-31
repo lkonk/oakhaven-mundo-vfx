@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+quem = "ramudo"
+nome = "Ramudo"
+vida = 220.0
+dano = 21.0
+velocidade = 2.4
+andar = 0.9
+vista = 17.0
+alcance = 2.8
+raio = 0.6
+altura = 2.6
+firmeza = 70.0
+espera = Vector2(1.6, 2.8)
+materia = "carne"
+xp = 30
+golpes = Array[Dictionary]([{"a": "golpe_3", "ritmo": 0.62, "bate": [0.67], "alc": 3.5, "arco": 110.0, "passo": 1.6, "forca": 1.2, "fim": 1.4, "chao": true}, {"a": "golpe_2", "ritmo": 0.4, "bate": [0.27], "alc": 3.4, "arco": 170.0, "passo": 0.8, "forca": 0.8, "fim": 0.53}])

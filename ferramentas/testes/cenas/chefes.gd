@@ -7,12 +7,14 @@ func corre():
 	j.painel._vai(p)
 	while not j.a_correr: await r.process_frame
 	for l in LugaresCalcada.LISTA:
-		if not l.has("senhor") or a.size() > 3 and l.senhor[0] != a[3]: continue
-		await j.muda_para(Vector3(l.fogueira.x + 1.6, 0, l.fogueira.y + 0.6), 0.0)
+		if not l.has("senhores") or a.size() > 3 and l.id != a[3]: continue
+		var s0 = l.senhores[0]; await j.muda_para(Vector3(s0.x, 0, s0.z + 9.0), 0.0)
 		j.heroi.cura_tudo(); await r.seg(1.0)
 		p.relogio = 10.0
 		var c = null
-		for i in j.mestre.vivos(): if i.ficha.chefe: c = i
+		for i in j.mestre.vivos():
+			if i.ficha.chefe: c = i
+			else: i.recolhe()
 		if c == null: print("LOG sem chefe em ", l.id); continue
 		bot.posto = c.global_position
 		var q0 = 0; var quedas = 0; var menor = 1.0

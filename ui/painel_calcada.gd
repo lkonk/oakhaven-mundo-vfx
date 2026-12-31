@@ -45,7 +45,7 @@ func inicio() -> void:
 	AudioBusManager.musica("tarde")
 	for i in jogo.mundo.fogos.size():
 		(jogo.mundo.fogos[i] as FogoCalcada).acende(i < 3)
-	_filma(Vector3(5.5, 1.6, 197), Vector3(-9, 7.5, 120) if not de_pe() else Vector3(-0.5, 5, 120), 52.0 if not de_pe() else 62.0)
+	_filma(Vector3(3.4, 2.0, 40), Vector3(-7, 9.0, -6) if not de_pe() else Vector3(-0.5, 7, -4), 52.0 if not de_pe() else 62.0)
 	var l := []
 	var p := SaveManager.le()
 	if p and not p.acabou:
@@ -210,7 +210,7 @@ func _remenda(m: MoradorCalcada) -> void:
 
 func _espera() -> void:
 	fecha()
-	await jogo.muda_para(Vector3(0, 0, 131), PI)
+	await jogo.muda_para(Vector3(0, 0, 9), PI)
 	jogo.vigilia.entardece()
 
 
@@ -269,7 +269,7 @@ func decide(sim: bool) -> void:
 # ---------- Folhas ----------
 
 func folha(i: int) -> void:
-	var f := LugaresCalcada.FOLHAS[i]
+	var f: Array = LugaresCalcada.FOLHAS[i]
 	_abre({"tipo": "folha", "titulo": f[2], "sub": "Livro Afogado, %d de %d" % [jogo.partida.folhas.size(), LugaresCalcada.FOLHAS.size()], "texto": f[3], "capitular": true, "itens": [item("Guardar a folha", "", _retoma, false, false, {"icone": "folha"})], "volta": _retoma}, "")
 
 
@@ -345,8 +345,8 @@ func _desenha_mapa() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.028, 0.024, 0.024))
 	var r := _quadro_mapa()
 	draw_texture_rect(PERGAMINHO, r, false)
-	var no := func(q: Vector2) -> Vector2: return r.position + (q / TerrainGenerator.LADO + Vector2(0.5, 0.5)) * r.size
-	var chama: Vector2 = Vector2(0, 131) if jogo.espera_gente() else Vector2.INF
+	var no := func(q: Vector2) -> Vector2: return r.position + MapaMundo.uv(q) * r.size
+	var chama: Vector2 = Vector2(0, 9) if jogo.espera_gente() else Vector2.INF
 	for l in LugaresCalcada.LISTA:
 		_marca_lugar(l, no.call(l.em))
 	var h := jogo.heroi.global_position
@@ -377,7 +377,7 @@ func _marca_lugar(l: Dictionary, c: Vector2) -> void:
 		icone(l.id, c, 19, tinta_)
 	else:
 		escreve(TITULO, "?", c + Vector2(0, 10), 32, tinta_, 1, false)
-	if l.has("senhor") and l.senhor[0] not in p.badalos and visto:
+	if visto and _senhor_de_pe(l) != "":
 		icone("senhor", c + Vector2(0, -28), 11, Color(0.62, 0.06, 0.04))
 	if l.has("fogueira") and l.id in p.fogueiras:
 		icone("fogo", c + Vector2(24, -10), 11, Color(0.78, 0.22, 0.04))
@@ -405,8 +405,11 @@ func _conta_lugar(q: Rect2) -> void:
 	y += paragrafo(l.frase if visto else "Ninguém te contou o que lá há. Vai ver.", Vector2(x, y), q.size.x, 23, Color(OSSO, 0.90)) + 14
 	var linhas: Array[Array] = []
 	if visto:
-		if l.has("senhor"):
-			linhas.append(["senhor", "O badalo já está na Sé" if l.senhor[0] in p.badalos else "Um senhor guarda aqui um badalo", l.senhor[0] not in p.badalos])
+		if l.has("senhores"):
+			var s := _senhor_de_pe(l)
+			linhas.append(["senhor", "O senhor deste lugar caiu" if s == "" else s, s != ""])
+		if l.has("perdidos") and l.id not in p.salvos:
+			linhas.append(["gente", "Alguém ficou aqui preso", true])
 		var arcas := jogo.mundo.arcas.filter(func(a: ArcaCalcada) -> bool: return a.id.begins_with(_lugar + "_"))
 		if not arcas.is_empty():
 			linhas.append(["arca", "Arcas abertas: %d de %d" % [arcas.filter(func(a: ArcaCalcada) -> bool: return a.aberta).size(), arcas.size()], false])
@@ -454,6 +457,14 @@ func _pode_viajar() -> bool:
 func _aceita_no_mapa() -> void:
 	if _pode_viajar():
 		jogo.viaja(_lugar)
+
+
+## Nome do senhor que ainda guarda este lugar, ou nada.
+func _senhor_de_pe(l: Dictionary) -> String:
+	for s: Dictionary in l.get("senhores", []):
+		if not jogo.partida.caiu_senhor(l.id, s.quem):
+			return s.get("nome", MestreCalcada.ficha(s.quem).nome)
+	return ""
 
 
 func _escolhe_lugar(id: String) -> void:

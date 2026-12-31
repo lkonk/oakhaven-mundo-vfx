@@ -79,7 +79,7 @@ func _physics_process(delta: float) -> void:
 		_v = _v.lerp(quer, 1.0 - exp(-(6.0 if _amigo else 2.0) * delta)).normalized() * _v.length()
 	var antes := global_position
 	global_position += _v * delta
-	var bateu := global_position.y < maxf(jogo.mundo.altura(global_position.x, global_position.z), MapaRelevo.NIVEL_AGUA) or _t > 3.0
+	var bateu := global_position.y < maxf(jogo.mundo.altura(global_position.x, global_position.z), MapaMundo.MAR) or _t > 3.0
 	var q := PhysicsRayQueryParameters3D.create(antes, global_position, 1)
 	if not bateu and get_world_3d().direct_space_state.intersect_ray(q):
 		bateu = true

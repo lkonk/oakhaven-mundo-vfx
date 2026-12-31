@@ -196,7 +196,7 @@ func _physics_process(delta: float) -> void:
 	var vai := Vector3.ZERO
 	var acel := 11.0
 	var no_chao := is_on_floor()
-	var agua := MapaRelevo.NIVEL_AGUA
+	var agua := MapaMundo.MAR
 	if global_position.y < agua - 1.05 and estado not in [E.SWIM, E.DEAD] and jogo.mundo.altura(global_position.x, global_position.z) < agua - 1.2:
 		estado = E.SWIM
 		_t = 0.0
@@ -697,7 +697,7 @@ func cura_tudo() -> void:
 
 func _nada(delta: float, rumo: Vector3, forca: float) -> void:
 	var fundo := jogo.mundo.altura(global_position.x, global_position.z)
-	var y := MapaRelevo.NIVEL_AGUA - 1.32 + 0.05 * sin(_t * 1.8)
+	var y := MapaMundo.MAR - 1.32 + 0.05 * sin(_t * 1.8)
 	velocity = velocity.lerp(rumo * 2.6, 1.0 - exp(-3.0 * delta))
 	velocity.y = (y - global_position.y) * 4.0
 	if forca > 0.1 and figura.acao != "nadar":
@@ -705,9 +705,9 @@ func _nada(delta: float, rumo: Vector3, forca: float) -> void:
 	elif forca <= 0.1 and figura.acao != "boiar":
 		figura.faz("boiar", {"entra": 0.4})
 	_vira(delta, rumo, 5.0)
-	if forca > 0.5 and _t > 0.5 and (fundo > MapaRelevo.NIVEL_AGUA - 1.9 or is_on_wall()) and _acha_margem(rumo.normalized()):
+	if forca > 0.5 and _t > 0.5 and (fundo > MapaMundo.MAR - 1.9 or is_on_wall()) and _acha_margem(rumo.normalized()):
 		return
-	if fundo > MapaRelevo.NIVEL_AGUA - 1.15 or fsm.ordem == "salto":
+	if fundo > MapaMundo.MAR - 1.15 or fsm.ordem == "salto":
 		if fsm.ordem == "salto":
 			_salta()
 		else:
@@ -723,7 +723,7 @@ func _acha_margem(dir: Vector3, sobe := 0.5) -> bool:
 	for i in range(1, 15):
 		var p := global_position + dir * 0.4 * i
 		var h := jogo.mundo.altura(p.x, p.z)
-		if h > maxf(MapaRelevo.NIVEL_AGUA - 0.5, global_position.y + sobe) and jogo.mundo.mapa.normal(p.x, p.z).y > 0.68:
+		if h > maxf(MapaMundo.MAR - 0.5, global_position.y + sobe) and jogo.mundo.mapa.normal(p.x, p.z).y > 0.68:
 			estado = E.CLIMB
 			_t = 0.0
 			_ica_de = global_position
@@ -736,13 +736,13 @@ func _acha_margem(dir: Vector3, sobe := 0.5) -> bool:
 
 
 func _segura_no_mundo() -> void:
-	var m := jogo.mundo.altura(global_position.x, global_position.z)
+	var m := jogo.mundo.mapa.altura(global_position.x, global_position.z)
 	if global_position.y < m - 1.2:
 		global_position.y = m + 0.1
 		velocity.y = 0.0
-	var l := jogo.mundo.config.tamanho * 0.47
-	global_position.x = clampf(global_position.x, -l, l)
-	global_position.z = clampf(global_position.z, -l, l)
+	if not jogo.mundo.mapa.dentro(global_position):
+		global_position.x = clampf(global_position.x, -MapaMundo.FIM, MapaMundo.FIM)
+		global_position.z = clampf(global_position.z, -560.0, MapaMundo.Z0 + MapaMundo.LADO - 60.0)
 
 
 func _imagem(delta: float) -> void:
@@ -773,9 +773,9 @@ func _imagem(delta: float) -> void:
 func _passo(_pe: int, onde: Vector3) -> void:
 	if estado not in [E.IDLE, E.MOVE, E.PARRY, E.CAST, E.DRINK] or not is_on_floor():
 		return
-	var agua := onde.y < MapaRelevo.NIVEL_AGUA + 0.25
+	var agua := onde.y < MapaMundo.MAR + 0.25
 	if agua:
-		jogo.efeitos.agua(Vector3(onde.x, MapaRelevo.NIVEL_AGUA + 0.03, onde.z))
+		jogo.efeitos.agua(Vector3(onde.x, MapaMundo.MAR + 0.03, onde.z))
 	elif figura.velocidade > 3.0:
 		jogo.efeitos.poeira(onde, 0.35)
 	var piso := "passo_agua" if agua else "passo_madeira" if jogo.mundo.sobre_ponte(onde) else "passo_pedra" if jogo.mundo.mapa.estrada(onde.x, onde.z) > 0.5 else "passo_terra"
