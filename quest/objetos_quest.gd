@@ -35,7 +35,7 @@ static func _gema(st: SurfaceTool, c: Vector3, r: float, alto: float) -> void:
 	for i in 6:
 		var u := Vector3(r, 0, 0).rotated(Vector3.UP, TAU * i / 6.0)
 		var v := Vector3(r, 0, 0).rotated(Vector3.UP, TAU * (i + 1) / 6.0)
-		for t: Array in [[Vector3(0, -alto * 0.4, 0), v, u], [Vector3(0, alto, 0), u, v]]:
+		for t: Array in [[Vector3(0, -alto * 0.4, 0), u, v], [Vector3(0, alto, 0), v, u]]:
 			for q: Vector3 in t:
 				st.add_vertex(c + q)
 

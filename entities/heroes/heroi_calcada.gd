@@ -904,6 +904,7 @@ func _cavalga(delta: float, rumo: Vector3) -> void:
 	m.imagem(delta)
 	figura.anda(0.0)
 	figura.pes.peso = 0.0
+	_sela.antes(figura)
 	figura.anima(delta)
 	var vira := 0.0
 	if _braco == "golpe" or _braco == "poder":

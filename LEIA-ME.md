@@ -51,7 +51,7 @@ Segue a Especificação Técnica 1.0.
 
 **Poder novo ou mudado:** números e textos em `PowersRegistry.LISTA`; imagem na função com o mesmo nome em `coreografias.gd`; ícone numa linha de `ferramentas/ui_tinta.py`.
 
-**Provas sem abrir o jogo:** `godot --headless --fixed-fps 60 -s ferramentas/testes/valida.gd` (mundo) e `godot --headless --fixed-fps 30 -s ferramentas/testes/prova.gd -- poderes` (também `nucleo`, `orcamento`, `noites 2 brites`, `estradas 0`, `chefes brites`).
+**Provas sem abrir o jogo:** `godot --headless -s ferramentas/testes/pecas.gd` (peças do avesso), `godot --headless --fixed-fps 60 -s ferramentas/testes/valida.gd` (mundo) e `godot --headless --fixed-fps 30 -s ferramentas/testes/prova.gd -- poderes` (também `sela` com o herói, `nucleo`, `orcamento`, `noites 2 brites`, `estradas 0`, `chefes brites`).
 
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.

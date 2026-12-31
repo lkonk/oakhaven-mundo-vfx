@@ -118,7 +118,7 @@ static func cx(st: SurfaceTool, c: Vector3, t: Vector3, giro := Vector3.ZERO) ->
 			var q: Array[Vector3] = []
 			for e: Vector3 in [o - u * h - v * h, o - u * h + v * h, o + u * h + v * h, o + u * h - v * h]:
 				q.append(c + b * e)
-			FormasMundo._quad(st, q[0], q[1], q[2], q[3])
+			FormasMundo._quad(st, q[3], q[2], q[1], q[0])
 
 
 static func tubo(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, lados := 7, tampa := true) -> void:
@@ -128,7 +128,7 @@ static func tubo(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, 
 	for i in lados:
 		var p := x * cos(TAU * i / lados) + y * sin(TAU * i / lados)
 		var q := x * cos(TAU * (i + 1) / lados) + y * sin(TAU * (i + 1) / lados)
-		FormasMundo._quad(st, a + p * ra, b + p * rb, b + q * rb, a + q * ra)
+		FormasMundo._quad(st, a + q * ra, b + q * rb, b + p * rb, a + p * ra)
 		if tampa and rb > 0.02:
 			for v: Vector3 in [b, b + q * rb, b + p * rb]:
 				st.add_vertex(v)
@@ -388,7 +388,7 @@ static func _parede_ruina() -> ArrayMesh:
 
 static func _sino() -> ArrayMesh:
 	var s := _st()
-	roda(s, [[0.0, 1.5], [0.28, 1.46], [0.42, 1.25], [0.5, 0.7], [0.66, 0.25], [0.82, 0.0], [0.74, 0.0], [0.45, 0.6], [0.0, 1.3]], 18)
+	roda(s, [[0.0, 1.3], [0.45, 0.6], [0.74, 0.0], [0.82, 0.0], [0.66, 0.25], [0.5, 0.7], [0.42, 1.25], [0.28, 1.46], [0.0, 1.5]], 18)
 	return _fecha([s, bronze()])
 
 
@@ -420,12 +420,12 @@ static func _tampa() -> ArrayMesh:
 		var a := PI * i / n
 		var b := PI * (i + 1) / n
 		var p := func(t: float, x: float, r: float) -> Vector3: return Vector3(x, sin(t) * r * 0.8, -0.3 + cos(t) * r)
-		FormasMundo._quad(s, p.call(a, -0.5, 0.3), p.call(b, -0.5, 0.3), p.call(b, 0.5, 0.3), p.call(a, 0.5, 0.3))
+		FormasMundo._quad(s, p.call(a, 0.5, 0.3), p.call(b, 0.5, 0.3), p.call(b, -0.5, 0.3), p.call(a, -0.5, 0.3))
 		for x: float in [-0.44, 0.0, 0.44]:
-			FormasMundo._quad(f, p.call(a, x - 0.04, 0.315), p.call(b, x - 0.04, 0.315), p.call(b, x + 0.04, 0.315), p.call(a, x + 0.04, 0.315))
+			FormasMundo._quad(f, p.call(a, x + 0.04, 0.315), p.call(b, x + 0.04, 0.315), p.call(b, x - 0.04, 0.315), p.call(a, x - 0.04, 0.315))
 		for x: float in [-0.5, 0.5]:
 			var t := [Vector3(x, 0, -0.3), p.call(a, x, 0.3), p.call(b, x, 0.3)]
-			if x > 0.0:
+			if x < 0.0:
 				t.reverse()
 			for v: Vector3 in t:
 				s.add_vertex(v)
@@ -577,6 +577,8 @@ static func _machado() -> ArrayMesh:
 		var t := i / 4.0 - 1.0
 		fio.append(Vector3(0.12 + 0.13 * cos(t * 1.25), 0.69 + 0.20 * t - 0.03 * t * t, 0))
 		costa.append(Vector3(0.03 + 0.085 * t * t, 0.70 + 0.115 * t, 0.024 * (1.0 - 0.7 * absf(t))))
+	fio.reverse()
+	costa.reverse()
 	_gume(a, fio, costa)
 	cx(a, Vector3(-0.065, 0.70, 0), Vector3(0.08, 0.075, 0.045))
 	return _fecha([h, _nome("madeira"), a, _nome("metal"), c, _nome("couro")])
@@ -664,7 +666,7 @@ static func _vara() -> ArrayMesh:
 	for i in 6:
 		var u := Vector3(0.036, 0, 0).rotated(Vector3.UP, TAU * i / 6.0)
 		var v := Vector3(0.036, 0, 0).rotated(Vector3.UP, TAU * (i + 1) / 6.0)
-		for t: Array in [[Vector3(0, 0.66, 0), v + Vector3(0, 0.74, 0), u + Vector3(0, 0.74, 0)], [Vector3(0, 0.86, 0), u + Vector3(0, 0.74, 0), v + Vector3(0, 0.74, 0)]]:
+		for t: Array in [[Vector3(0, 0.66, 0), u + Vector3(0, 0.74, 0), v + Vector3(0, 0.74, 0)], [Vector3(0, 0.86, 0), v + Vector3(0, 0.74, 0), u + Vector3(0, 0.74, 0)]]:
 			for q: Vector3 in t:
 				g.add_vertex(q)
 	var luz := StandardMaterial3D.new()

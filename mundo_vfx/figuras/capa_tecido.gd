@@ -18,6 +18,14 @@ var _ombro := [0, 0, 0]
 var _t := 0.0
 var _seg_x := 0.0
 var _seg_y := 0.0
+var _antes := Vector3.ZERO # onde estava o meio dos ombros no quadro anterior
+
+## Folga máxima do pano entre dois pontos. A capa nunca fica mais comprida do que isto.
+const ESTICA := 1.03
+## Salto dos ombros num só quadro, em metros, a partir do qual a capa se pendura de novo.
+const SALTO := 2.0
+## Parte do andamento que a capa acompanha logo; o resto é o ar a puxá-la para trás.
+const LEVA := 0.86
 
 
 func prende(f: Figura) -> void:
@@ -69,7 +77,13 @@ func _process(delta: float) -> void:
 	var h := minf(delta, 0.033)
 	var esc := _dono.scale.x
 	var frente := -_dono.global_basis.z.normalized()
+	var ombros := (_ancora(0) + _ancora(NX)) * 0.5
+	var andou := ombros - _antes
+	_antes = ombros
+	if andou.length() > SALTO:
+		_t = 0.0
 	if _t == 0.0:
+		andou = Vector3.ZERO
 		for j in NY + 1:
 			for i in NX + 1:
 				var q := _ancora(i) - frente * j * 0.03 + Vector3.DOWN * j * comprimento * esc / NY
@@ -81,7 +95,11 @@ func _process(delta: float) -> void:
 	var rajada := vento * (0.7 + 0.6 * sin(_t * 1.7) + 0.35 * sin(_t * 4.3 + 1.0))
 	var w := NX + 1
 	var amort := exp(-2.6 * h)
+	# a galope os ombros andam meio metro por quadro: o pano vai com eles e só o resto fica para trás
+	var leva := andou * LEVA
 	for k in range(w, _p.size()):
+		_p[k] += leva
+		_a[k] += leva
 		var v := (_p[k] - _a[k]) * amort
 		_a[k] = _p[k]
 		_p[k] += v + (Vector3(0, -9.0, 0) + rajada * (1.0 + 0.6 * sin(_t * 6.0 + k * 0.7))) * h * h
@@ -128,6 +146,13 @@ func _process(delta: float) -> void:
 		for i in w:
 			var k := NY * w + i
 			_p[k].y = maxf(_p[k].y, float(_dono.chao.call(_p[k].x, _p[k].z)) + 0.04)
+	# por fim o pano não estica: de cima para baixo, cada ponto fica preso ao de cima
+	var teto := _seg_y * ESTICA
+	for k in range(w, _p.size()):
+		var d := _p[k] - _p[k - w]
+		var l := d.length()
+		if l > teto:
+			_p[k] = _p[k - w] + d * (teto / l)
 	_desenha()
 
 

@@ -159,7 +159,7 @@ static func _caixa(st: SurfaceTool, c: Vector3, t: Vector3) -> void:
 			u[(eixo + 1) % 3] = 1.0
 			var v := n.cross(u)
 			var o := c + n * h
-			_quad(st, o - u * h - v * h, o - u * h + v * h, o + u * h + v * h, o + u * h - v * h)
+			_quad(st, o + u * h - v * h, o + u * h + v * h, o - u * h + v * h, o - u * h - v * h)
 
 
 static func _tubo(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, lados: int) -> void:

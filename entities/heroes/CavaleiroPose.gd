@@ -9,6 +9,9 @@ const PE := Vector3(0.30, -0.10, -0.95)
 const REDEA := Vector3(-0.07, 0.30, -0.50)
 const REDEA_D := Vector3(0.13, 0.28, -0.44)
 
+## Ossos que esta pose roda por cima da animação.
+const RODADOS: Array[String] = ["spine_01", "spine_02", "neck_01"]
+
 ## 0 de pé no chão, 1 sentado.
 var k := 0.0
 
@@ -30,6 +33,15 @@ func larga(f: Figura) -> void:
 	f.esqueleto.reset_bone_poses()
 	if f.capa:
 		f.capa.arruma()
+
+
+## Chamar antes de `figura.anima()`. Nem todos os clipes escrevem todos os ossos: sem isto,
+## a inclinação de cada passo somava-se à do anterior e o tronco dava a volta.
+func antes(f: Figura) -> void:
+	for n in RODADOS:
+		var i := f.esqueleto.find_bone(n)
+		if i >= 0:
+			f.esqueleto.set_bone_pose_rotation(i, f.esqueleto.get_bone_rest(i).basis.get_rotation_quaternion())
 
 
 ## `vira`: quanto o tronco roda para o alvo; `ocupado`: os braços estão a bater ou a lançar.
