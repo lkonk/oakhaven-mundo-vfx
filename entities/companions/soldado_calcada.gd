@@ -1,6 +1,6 @@
 class_name SoldadoCalcada
 extends Node3D
-## Um homem da Portagem à porta. Não morre: guarda o seu posto e fere quem lá chega.
+## Um legionário de sombra, chamado para a luta com Ausenda por quem rendeu a legião. Não morre: fere quem chega ao seu posto.
 
 const DANO := 15.0
 const ALCANCE := 3.6

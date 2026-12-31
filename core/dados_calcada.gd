@@ -2,11 +2,11 @@ class_name DadosCalcada
 extends RefCounted
 ## Todos os números e textos do jogo. Para equilibrar, mude aqui; as regras não têm números soltos.
 
-const DIAS := 7
-const DIA_SEG := 420.0
-const TARDE_SEG := 70.0
+## O dia do mundo: [hora, segundos]. É ambiente: nenhuma regra espera por ele.
+const HORAS: Array[Array] = [["dia", 480.0], ["tarde", 110.0], ["noite", 260.0]]
+## De quantas em quantas noites a lua nasce vermelha.
+const LUA_DE_SANGUE := 7
 const GENTE_INICIO := 20
-const GENTE_VITORIA := 22
 
 const DIFICULDADES: Array[Dictionary] = [
 	{"nome": "Peregrino", "frase": "Para seguir a história.", "vida": 0.75, "dano": 0.6, "xp": 1.0},
@@ -31,7 +31,7 @@ const HEROIS := {
 		"pesado": {"a": "golpe_forte", "bate": 0.48, "bate2": 1.15, "fim": 1.5, "ritmo": 1.1, "passo": 1.9, "dano": 27.0, "raio": 3.1, "arco": 190.0, "forte": true},
 		"investe": {"a": "investida", "bate": 0.31, "fim": 0.95, "ritmo": 0.95, "passo": 4.2, "dano": 38.0, "raio": 2.9, "arco": 90.0, "forte": true}},
 	"fernao": {
-		"nome": "Fernão", "arma": "Martelo", "frase": "Forjou a grade que agora defende.", "manha": "Cada golpe aquece o martelo. Com cinco brasas, o Pesado rebenta o chão.",
+		"nome": "Fernão", "arma": "Martelo", "frase": "Forjou a grade que hoje está aberta.", "manha": "Cada golpe aquece o martelo. Com cinco brasas, o Pesado rebenta o chão.",
 		"passo": 0.92, "rasto": Color(1.0, 0.55, 0.22), "ponta": [0.5, 1.2], "chega": 5.0,
 		"combo": [
 			{"a": "golpe_1", "bate": 0.21, "fim": 0.43, "volta": "golpe_1_volta", "ritmo": 0.66, "passo": 1.0, "dano": 29.0, "raio": 2.5, "arco": 130.0, "firme": true},
@@ -75,7 +75,7 @@ const AMULETOS := {
 	"dente": {"nome": "Dente do Círculo", "frase": "Aparar devolve 12 de vida."},
 	"sal": {"nome": "Bolsa de Sal", "frase": "Menos 20% de dano dos afogados."},
 	"brasa": {"nome": "Brasa Dormente", "frase": "O terceiro golpe queima à volta."},
-	"corda": {"nome": "Corda de Enforcado", "frase": "Uma vez por dia, cair não é o fim."},
+	"corda": {"nome": "Corda de Enforcado", "frase": "Uma vez por descanso, cair não é o fim."},
 	"penas": {"nome": "Penas de Gralha", "frase": "A esquiva custa metade."},
 	"lagrima": {"nome": "Lágrima de Vidro", "frase": "O fulgor enche 40% mais depressa."},
 	"moeda": {"nome": "Moeda do Barqueiro", "frase": "Moedas a dobrar."},
@@ -84,40 +84,30 @@ const AMULETOS := {
 
 const ESPECIES := {"afogado": 8, "rastejo": 4, "lanceiro": 3, "casco": 2, "vulto": 2, "sineiro": 1}
 
-# ---------- Noites ----------
-## vagas: [segundos desde o início, espécie, quantos]
-const NOITES: Array[Dictionary] = [
-	{"nome": "Maré baixa", "frase": "Vêm devagar. Ainda se lembram do caminho.", "chuva": 0.0, "vagas": [[2, "afogado", 3], [26, "afogado", 3], [52, "rastejo", 2]]},
-	{"nome": "Chuva", "frase": "A água cai dos dois lados.", "chuva": 1.0, "vagas": [[2, "afogado", 4], [24, "rastejo", 3], [48, "lanceiro", 1], [62, "afogado", 4]]},
-	{"nome": "O Sineiro", "frase": "Ouve-se um sino onde não há torre.", "chuva": 0.0, "vagas": [[2, "afogado", 4], [20, "sineiro", 1], [40, "vulto", 2], [66, "afogado", 5]]},
-	{"nome": "Maré alta", "frase": "Hoje sobem os pesados.", "chuva": 1.0, "vagas": [[2, "afogado", 5], [22, "casco", 1], [46, "lanceiro", 2], [70, "rastejo", 4]]},
-	{"nome": "A companhia", "frase": "Marcham como quem recebeu ordens.", "chuva": 0.0, "vagas": [[2, "lanceiro", 3], [24, "afogado", 5], [46, "sineiro", 1], [58, "casco", 1], [80, "lanceiro", 2]]},
-	{"nome": "Sem estrelas", "frase": "O paul inteiro está de pé.", "chuva": 1.0, "vagas": [[2, "rastejo", 4], [20, "vulto", 3], [40, "casco", 2], [64, "sineiro", 1], [70, "afogado", 7]]},
-	{"nome": "A que canta", "frase": "Ausenda vem buscar a filha.", "chuva": 0.0, "lua": true, "vagas": [[2, "afogado", 6], [26, "casco", 1], [48, "vulto", 2], [66, "cantora", 1]]},
-]
+# ---------- Encontros ao acaso ----------
+## Longe dos lugares, de `cada` em `cada` segundos, a hipótese de alguém sair do nevoeiro. De noite, mais.
+const ENCONTROS := {"cada": 28.0, "dia": 0.40, "tarde": 0.50, "noite": 0.70, "lua": 0.95}
+## Quem só anda de noite junta-se aos da terra.
+const SO_DE_NOITE: Array[String] = ["vulto", "enforcado", "sineiro"]
 
-# ---------- Caravanas ----------
-## falso: sobem do mar com cara de gente. O interrogatório dá a pista.
+# ---------- Viajantes ----------
+## Batem à porta da Portagem, que é ruína e abrigo. falso: sobem do mar com cara de gente, e mostram-na se os deixares entrar.
 const CARAVANAS: Array[Dictionary] = [
 	{"quem": ["taberneira", "moca"], "nome": "Duas mulheres do Vale", "fala": "Trazemos farinha e um forno às costas. Só pedimos parede.", "pista": "Têm as botas brancas de farinha seca.", "falso": false, "gente": 3, "ganha": {"turfa": 3}},
-	{"quem": ["anciao"], "nome": "Um pescador sozinho", "fala": "O meu barco virou. A minha família vem já a seguir.", "pista": "Não chove há três dias, e ele pinga.", "falso": true, "gente": 1, "perde": 3},
+	{"quem": ["anciao"], "nome": "Um pescador sozinho", "fala": "O meu barco virou. A minha família vem já a seguir.", "pista": "Não chove há três dias, e ele pinga.", "falso": true, "gente": 0, "vem": [["afogado", 3]]},
 	{"quem": ["ferreiro", "moca"], "nome": "Pai e filha", "fala": "Sei bater ferro. Ela sabe ler. Abram.", "pista": "A menina lê em voz alta o letreiro da porta, sem se enganar.", "falso": false, "gente": 2, "ganha": {"ferro": 4}},
-	{"quem": ["guarda", "guarda"], "nome": "Dois soldados do Alcaide", "fala": "Vimos render a guarda. Temos ordem escrita.", "pista": "A ordem tem a data de amanhã, e a tinta escorre.", "falso": true, "gente": 2, "perde": 4},
+	{"quem": ["guarda", "guarda"], "nome": "Dois soldados do Alcaide", "fala": "Procuramos a guarda da Sé. Temos ordem escrita.", "pista": "A ordem tem a data de amanhã, e a tinta escorre.", "falso": true, "gente": 0, "vem": [["lanceiro", 2], ["afogado", 1]]},
 	{"quem": ["moca", "anciao"], "nome": "Os de Santa Cinza", "fala": "Fugimos do abade. Ele já não tem rosto para nos chamar.", "pista": "Tremem com o frio. Os mortos não tremem.", "falso": false, "gente": 4, "ganha": {"moedas": 40}},
 	{"quem": ["taberneira"], "nome": "Uma mãe com um embrulho", "fala": "O menino dorme. Não o acordem, por favor.", "pista": "O embrulho está vazio. Ela sabe, e chora como gente viva.", "falso": false, "gente": 1, "ganha": {"amuleto": "sal"}},
 	{"quem": ["moca"], "nome": "Uma menina de fita azul", "fala": "Chamo-me Lia. A minha mãe canta tão alto.", "pista": "Não tem sombra. Mas também não tem maldade nenhuma.", "falso": false, "gente": 1, "ganha": {"amuleto": "lia"}},
 ]
 
-# ---------- Melhorias da cidade ----------
+# ---------- Obras da Portagem ----------
+## O que o Rui levanta na ruína, a troco de ferro e moedas. `gente`: quantos braços pede. As obras de cerco saíram (WorldModeConfig).
 const OBRAS: Array[Dictionary] = [
-	{"id": "grade", "icone": "portao", "nome": "Grade dobrada", "frase": "O portão aguenta mais 120.", "max": 3},
-	{"id": "estacas", "icone": "lancas", "nome": "Estacas na calçada", "frase": "Ferem e atrasam quem se aproxima do portão.", "max": 2},
-	{"id": "soldado", "icone": "gente", "nome": "Mais um soldado", "frase": "Luta à porta contigo, todas as noites.", "max": 3},
-	{"id": "azeite", "icone": "fogo", "nome": "Azeite nos fogos", "frase": "Os fogos queimam mais e resistem ao Sineiro.", "max": 2},
-	{"id": "balista", "icone": "mira", "nome": "Balista na torre", "frase": "Dispara sozinha sobre a calçada.", "max": 2},
-	{"id": "frasco", "icone": "frasco", "nome": "Boticária", "frase": "Mais um gole no frasco.", "max": 3},
-	{"id": "turfeira", "icone": "turfa", "nome": "Turfeira", "frase": "Três turfas a cada manhã.", "max": 2},
-	{"id": "ferraria", "icone": "ferro", "nome": "Forja maior", "frase": "A arma sobe de nível pela metade do preço.", "max": 1},
+	{"id": "frasco", "icone": "frasco", "nome": "Boticária", "frase": "Mais um gole no frasco.", "max": 3, "ferro": [3, 7, 12], "moedas": [40, 110, 220], "gente": [20, 24, 30]},
+	{"id": "turfeira", "icone": "turfa", "nome": "Turfeira", "frase": "Três turfas a cada nascer do sol.", "max": 2, "ferro": [2, 6], "moedas": [30, 90], "gente": [20, 26]},
+	{"id": "ferraria", "icone": "ferro", "nome": "Forja maior", "frase": "A arma sobe de nível pela metade do preço.", "max": 1, "ferro": [10], "moedas": [150], "gente": [25]},
 ]
 
 # ---------- Gente da cidade ----------
@@ -128,30 +118,28 @@ const GENTE: Array[Dictionary] = [
 	{"id": "anselmo", "quem": "anciao", "nome": "Anselmo, o deão", "servico": "livro", "rotina": [[-5.5, -77.0, "ajoelhado", 30.0, 180.0]],
 		"falas": ["A Sé perdeu os três badalos. Sem sino, eles não se lembram que morreram.", "Um está com o abade, outro com o alcaide. O terceiro, no breu.", "Ausenda não é má. É mãe. É pior."]},
 	{"id": "dulce", "quem": "taberneira", "nome": "Dulce, a taberneira", "servico": "loja", "rotina": [[-10.0, -64.0, "falar", 10.0, 60.0], [-8.5, -57.0, "bracos_cruzados", 8.0, -40.0]],
-		"falas": ["Ainda há sopa. Ninguém pergunta de quê.", "Vendo turfa. Um fogo aceso vale mais do que uma espada."]},
+		"falas": ["Ainda há sopa. Ninguém pergunta de quê.", "Vendo turfa. Uma fogueira acesa vale mais do que uma espada."]},
 	{"id": "ines", "quem": "moca", "nome": "Inês", "servico": "recado", "rotina": [[4.0, -56.0, "colher", 9.0, -140.0], [3.0, -47.0, "parado", 4.0, 40.0], [-9.0, -46.0, "regar", 9.0, -60.0], [3.0, -47.0, "parado", 3.0, 150.0]],
 		"falas": ["O poço devolve vozes à noite. Finjo que não ouço.", "Preciso de um favor. Pago com o que tenho."]},
-	{"id": "rui", "quem": "guarda", "nome": "Rui, da ronda", "servico": "portao", "rotina": [[3.5, -4.5, "parado", 9.0, 180.0], [3.0, -8.0, "parado", 7.0, 0.0]],
-		"falas": ["Alto. Ah, és tu. Passa.", "Acende os cinco fogos ao entardecer. No escuro, eles sobem em cima de nós.", "Com ferro, remendo a grade."]},
+	{"id": "rui", "quem": "guarda", "nome": "Rui, mestre de obras", "servico": "obras", "rotina": [[3.5, -4.5, "parado", 9.0, 180.0], [3.0, -8.0, "parado", 7.0, 0.0]],
+		"falas": ["Este portão já não fecha, e ainda bem. Uma porta aberta traz mais gente do que uma muralha.", "Vês os cinco fogos da calçada? São marcos de quem vinha a pé pelo mar. Acende-os e ficam acesos.", "Traz-me ferro e braços, que eu levanto o que caiu.", "Diz-se que Ausenda responde a quem levar um badalo até ao fim da calçada. Eu não ia sem os três."]},
 ]
 
 const RECADOS: Array[Dictionary] = [
-	{"texto": "Caçar 5 afogados fora das muralhas", "tipo": "mata", "alvo": "afogado", "n": 5, "moedas": 30, "xp": 60},
+	{"texto": "Calar 5 afogados", "tipo": "mata", "alvo": "afogado", "n": 5, "moedas": 30, "xp": 60},
 	{"texto": "Trazer 4 pedaços de ferro", "tipo": "ferro", "alvo": "", "n": 4, "moedas": 35, "xp": 50},
 	{"texto": "Acender uma fogueira de vigia nova", "tipo": "fogueira", "alvo": "", "n": 1, "moedas": 25, "xp": 60},
 	{"texto": "Calar 3 rastejos", "tipo": "mata", "alvo": "rastejo", "n": 3, "moedas": 40, "xp": 70},
 	{"texto": "Encontrar uma folha do Livro Afogado", "tipo": "folha", "alvo": "", "n": 1, "moedas": 30, "xp": 70},
 	{"texto": "Desarmar 3 lanceiros", "tipo": "mata", "alvo": "lanceiro", "n": 3, "moedas": 50, "xp": 90},
-	{"texto": "Abrir uma arca longe da cidade", "tipo": "arca", "alvo": "", "n": 1, "moedas": 30, "xp": 80},
+	{"texto": "Abrir uma arca longe da Portagem", "tipo": "arca", "alvo": "", "n": 1, "moedas": 30, "xp": 80},
 ]
 
-# ---------- Mundo ----------
-## Turfa e minério: [o quê, x, z]. Voltam a cada manhã.
+# ---------- Fins ----------
+## O encontro com Ausenda, com menos de três badalos ou com todos. Depois de qualquer um o mundo continua.
 const FINAIS := {
-	"triste": ["A calçada cala-se", "Restam %d pessoas. Demasiado poucas para manter cinco fogos. No inverno, a Portagem fecha as portas por dentro."],
-	"bom": ["Sete noites", "%d pessoas viram nascer o sol. Ausenda voltou ao mar sem a filha, e há de cantar outra vez. Mas não este ano."],
+	"bom": ["Ausenda calou-se", "Voltou ao mar sem a filha, e há de cantar outra vez. Falta-te a Sé inteira: com os três badalos, a Lia talvez a ouça."],
 	"verdadeiro": ["Os três badalos", "Os sinos da Sé tocaram e a Lia ouviu. %d pessoas viram uma menina correr pela calçada até à mãe. O mar fechou-se atrás das duas."],
-	"caiu": ["O portão cedeu", "Ninguém acendeu os fogos na manhã seguinte."],
 }
 
 

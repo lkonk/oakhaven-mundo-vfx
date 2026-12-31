@@ -1,5 +1,5 @@
 extends RefCounted
-## Peças, menus e gente das cidades. Argumentos: armas | menus | cidades | livre | noite, e o herói.
+## Peças, menus e gente das cidades. Argumentos: armas | menus | cidades, e o herói.
 var r; var j
 var mal := 0
 func ve(nome: String, sim: bool, mais := "") -> void:
@@ -106,13 +106,6 @@ func _cidades(_p) -> void:
 			j.painel.conversa(m); await r.q(3); _todas("  conversa")
 			if m == g[0]: await r.foto("fala_" + id)
 			j.painel._retoma(); j.a_correr = true
-func _livre(p) -> void:
-	p.dia = 7; p.fase = "noite"; p.livre = false
-	j.painel._segue_livre(); await _espera(1.0)
-	ve("dia seguinte", p.livre and p.fase == "dia", "dia %d fase %s" % [p.dia, p.fase])
-	p.relogio = 99999.0; await r.seg(3.0)
-	print("LOG fase ", p.fase, " dia ", p.dia)
-
 func _carta(p) -> void:
 	for l in LugaresCalcada.LISTA.slice(0, 40): p.vistos.append(l.id)
 	await _vai_cidade("penhalta"); await r.foto("a"); j.painel.mapa(); await r.q(6); await r.foto("b"); j.painel._afasta_mapa(); await r.q(60); await r.foto("c"); j.painel.fecha()

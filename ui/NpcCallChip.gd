@@ -1,10 +1,11 @@
 class_name NpcCallChip
 extends PecaHud
-## Chamada compacta: diz quem espera, para que lado e a que distância; ao pé do portão deixa decidir ali mesmo.
+## Chamada compacta: diz quem espera, para que lado e a que distância; ao pé dos viajantes deixa decidir ali mesmo.
 ## Fica por baixo do minimapa, fora do centro. Só conta um toque limpo dentro do botão desenhado:
 ## um dedo que arrasta por cima dele continua a virar a câmera.
 
 const MURO := Vector3(0, 0, 9)
+const CHAMA := 400.0 ## mais longe do que isto não se chama ninguém
 const PERTO := 16.0 ## metros a que já se pode decidir
 const ALTO := 46.0
 
@@ -47,12 +48,12 @@ func escolhe(nome: String) -> void:
 			InputRouter.manda("mapa")
 
 
-## Quem chama agora. Só um de cada vez, o portão primeiro.
+## Quem chama agora. Só um de cada vez, os viajantes primeiro.
 func _chama() -> Dictionary:
-	if GameState.is_training_area or jogo.partida.fase != "dia":
+	if GameState.is_training_area or jogo.heroi.global_position.length() > CHAMA:
 		return {}
 	if jogo.espera_gente():
-		return {"icone": "gente", "texto": "Gente ao portão", "onde": MURO, "gente": true}
+		return {"icone": "gente", "texto": "Viajantes à porta", "onde": MURO, "gente": true}
 	var r := jogo.partida.recado
 	if r.get("feito", false) and not r.get("pago", false):
 		for m in jogo.moradores:
@@ -114,7 +115,7 @@ func _longe(y: float) -> void:
 
 func _perto(y: float) -> void:
 	var c: Dictionary = DadosCalcada.CARAVANAS[int(jogo.partida.caravana.i)]
-	var l: Array[Array] = [["ver", "olho", "Ver"], ["abrir", "abrir", "Abrir"], ["recusar", "recusar", "Recusar"]]
+	var l: Array[Array] = [["ver", "olho", "Ver"], ["abrir", "abrir", "Entrem"], ["recusar", "recusar", "Sigam"]]
 	var x := margem.end.x
 	var larguras := []
 	for q in l:

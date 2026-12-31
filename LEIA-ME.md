@@ -1,11 +1,11 @@
 # A Calçada dos Afogados
 
-Jogo de vigília em Godot 4 (testado no 4.3 e no 4.7, renderizador **Mobile**). Aventura e fantasia num mundo de 6 × 6 km, 7 dias e 7 noites.
+Jogo de exploração em Godot 4 (testado no 4.3 e no 4.7, renderizador **Mobile**). Aventura e fantasia num mundo aberto de 6 × 6 km. O que vale e o que já não vale: `PROJECT_MEMORY.md`.
 
 ## Jogar
 Importe o repositório no Xogot (ou clone e abra no Godot), espere a importação e toque em **Executar**. Funciona com o celular deitado ou em pé.
 
-De **dia**, explore: acenda fogueiras (turfa), abra arcas, colha turfa e ferro, fale com a gente da Portagem e enfrente os três senhores (cada um guarda um badalo). Ao **entardecer**, decida quem entra e acenda os cinco fogos da calçada. À **noite**, segure os afogados antes do portão. De **manhã**, escolha uma obra. No sétimo amanhecer, 22 pessoas salvam a cidade.
+Vai para onde quiseres. **Fogueiras** (1 turfa) são regresso, descanso e viagem: descansar enche a vida e volta a povoar os lugares. **Cair** deixa as moedas no chão; vai buscá-las antes de cair outra vez. Três senhores guardam os **badalos da Sé**. A sul da Portagem, acende os cinco **marcos da calçada**: com eles acesos e um badalo na mão, Ausenda responde no fim dela. De noite anda mais gente fora de casa. Nada tem prazo.
 
 | | Toque | Teclado | Controle (Xbox) |
 |---|---|---|---|
@@ -38,15 +38,16 @@ Segue a Especificação Técnica 1.0.
 
 | Pasta | O quê |
 |---|---|
-| `autoload/` | `GameState` (fase, ensaio), `SaveManager` (partida, cópia rotativa, código para levar a partida), `InputRouter` (toque, teclado, controles e letras), `AudioBusManager`, `PoolManager` |
-| `core/` | `jogo_calcada.gd` liga tudo; `partida.gd` guarda os números; `dados_calcada.gd` tem heróis, obras, noites e falas; `QualityProfiles.gd` os 5 perfis; `ProxyContract.gd` a troca por `.glb`; `SceneValidator.gd` as provas do mundo |
+| `autoload/` | `GameState` (hora do mundo, ensaio), `SaveManager` (partida, cópia rotativa, código para levar a partida), `InputRouter` (toque, teclado, controles e letras), `AudioBusManager`, `PoolManager` |
+| `core/` | `jogo_calcada.gd` liga tudo; `partida.gd` guarda os números; `dados_calcada.gd` tem heróis, obras, encontros e falas; `WorldModeConfig.gd` diz o modo do jogo e o que está SUPERSEDED; `jornada_calcada.gd` tem a hora, o descanso, os marcos e Ausenda; `QualityProfiles.gd` os 5 perfis; `ProxyContract.gd` a troca por `.glb`; `SceneValidator.gd` as provas do mundo |
 | `world/` | `MapaMundo.gd` (perguntas ao mundo: altura, estrada, água), `RelevoMundo.gd`, `ObrasMundo.gd`, `FloraMundo.gd` e `RelvaMundo.gd` (o que se vê, por pedaços), `BiomeAtmosphere.gd` (luz de cada terra); os dados estão em `dados/` |
 | `combat/` | `CombatFSM.gd`, `HitstopController.gd`, `PowersRegistry.gd` (46 feitiços, 8 habilidades e 3 consumíveis), `SpellCasterComponent.gd`, `SignatureSkillComponent.gd`, `magia_calcada.gd` (o que fazem), `VfxRig3D.gd` e `coreografias.gd` (como se veem) |
 | `entities/` | heróis, inimigos, soldados, gente e `bichos/` (cavalo, loba e feras) e `mounts/` (corpo, patas, chamada e luta da montaria) |
 | `quest/` | histórias, colégios, masmorras, gente das cidades e a loba |
 | `shaders/`, `data/`, `assets/` | shaders, luz de cada hora, inimigos (`.tres`), texturas, sons e desenhos |
-| `ui/` | `HudRoot.tscn`, fila de avisos, chamada ao muro, menus |
-| `ferramentas/` | guiões que desenham o mapa, os ícones e os sons; `web/` traz o mundo do jogo web; `testes/` |
+| `ui/` | `HudRoot.tscn`, fila de avisos, chamada dos viajantes, menus |
+| `ferramentas/` | guiões que desenham o mapa, os ícones e os sons; `mundo/` arruma o mundo já feito; `testes/` |
+| `_archive/` | o legado do cerco e da versão web, em quarentena: o Godot não o vê |
 | `mundo_vfx/` | personagens, os 12 primeiros poderes e o teste anterior (tem o seu `LEIA-ME.md`) |
 | `.claude/skills/` | regras para quem mexer no jogo com o Claude |
 
@@ -54,7 +55,7 @@ Segue a Especificação Técnica 1.0.
 
 **Poder novo ou mudado:** números e textos em `PowersRegistry.LISTA`; imagem na função com o mesmo nome em `coreografias.gd`; ícone numa linha de `ferramentas/ui_tinta.py`.
 
-**Provas sem abrir o jogo:** `godot --headless -s ferramentas/testes/pecas.gd` (peças do avesso), `godot --headless --fixed-fps 60 -s ferramentas/testes/valida.gd` (mundo) e `godot --headless --fixed-fps 30 -s ferramentas/testes/prova.gd -- poderes` (também `fundacao partida`, `fundacao chao`, `sela` com o herói, `copas` com imagem, `nucleo`, `orcamento`, `noites 2 brites`, `estradas 0`, `chefes brites`).
+**Provas sem abrir o jogo:** `godot --headless -s ferramentas/testes/pecas.gd` (peças do avesso), `godot --headless --fixed-fps 60 -s ferramentas/testes/valida.gd` (mundo) e `godot --headless --fixed-fps 30 -s ferramentas/testes/prova.gd -- poderes` (também `fundacao partida`, `fundacao chao`, `sela` com o herói, `copas` com imagem, `nucleo`, `orcamento`, `jornada brites`, `estradas 0`, `chefes brites`).
 
 ## Partida salva, chão e câmera
 - `autoload/SaveManager.gd`: três ficheiros em `user://` (`save_campaign.json`, `.bak` e `.day`, o fim do dia anterior). Disco que falha: novas tentativas a 0,5, 1, 2, 4 s, até 30 s; o aviso aparece à terceira. No ensaio nada se escreve nem se apaga.
@@ -230,13 +231,21 @@ Os cinco números são vigor, fôlego, resistência, força e fé. Somam sempre 
 
 Prova: `prova.gd -- classes HEROI`.
 
+## Mundo aberto, PR 1: fim do cerco
+- `NOVO:` `core/WorldModeConfig.gd` (modo, semente, cena de entrada, SUPERSEDED, caminhos proibidos, passagem das partidas antigas), `PROJECT_MEMORY.md`, `CLAUDE.md`, `world/world_memory.json`.
+- `NOVO:` moedas que ficam onde se cai, descanso que volta a povoar o mundo, "Deixar passar o tempo" na fogueira, Ausenda como fim da calçada, aliados nas lutas com senhores, lua de sangue de sete em sete noites.
+- `MELHORAR:` marcos que ficam acesos, viajantes que se mostram logo, obras do Rui a troco de ferro, separador Jornada, encontros conforme a hora.
+- Ligação: `run/main_scene` passa de `principal.tscn` para `res://world/scenes/OpenWorldEntry.tscn` (a mesma árvore: raiz com `core/jogo_calcada.gd` e `HudRoot`). Nada a ligar à mão.
+- Onde se afina: horas e encontros em `DadosCalcada.HORAS` e `ENCONTROS`; o que abre Ausenda em `WorldModeConfig`; a luta dela em `JornadaCalcada.chama_ausenda`.
+- Prova: `prova.gd -- jornada HEROI`.
+
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
 - [ ] Abre e chega à tela inicial. Quantos segundos?
 - [ ] Nenhum botão fica debaixo do entalhe ou da barra de baixo, deitado e em pé.
 - [ ] Praça e estrada a correr: sem saltos na imagem.
-- [ ] Noite 3 ou mais, com chuva e três poderes seguidos: continua fluido? (Opções mostra os quadros por segundo.)
+- [ ] De noite, com chuva e três poderes seguidos: continua fluido? (Opções mostra os quadros por segundo.)
 - [ ] Bosque de manhã, rio à tarde e praça à noite: a névoa tem fundo, mas veem-se bem o caminho e quem ataca.
 - [ ] Perfis Baixa e Alta no mesmo bosque: quantos quadros por segundo em cada um?
 - [ ] `galeria/etapa_1.tscn`: as figuras têm faixas de luz e contorno, o afogado desfaz-se em brasa, o estandarte ondula.
@@ -248,8 +257,8 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Levitar um inimigo e bater-lhe no ar com a arma; arremessá-lo contra um barril de breu.
 - [ ] Guarda mágica: percebe-se à primeira que cor de feitiço a parte?
 - [ ] Brites ou Fernão: nenhum feitiço aparece nos menus; a habilidade e o consumível saem no botão certo.
-- [ ] Quatro poderes ao mesmo tempo numa noite cheia, nos perfis Baixa e Média (iPhone e Android): quantos quadros por segundo, no pior momento?
-- [ ] Noite com muitos inimigos: ligar e desligar o contorno (perfil Mínima e Média) e comparar os quadros por segundo.
+- [ ] Quatro poderes ao mesmo tempo numa luta cheia, nos perfis Baixa e Média (iPhone e Android): quantos quadros por segundo, no pior momento?
+- [ ] Lugar com muitos inimigos: ligar e desligar o contorno (perfil Mínima e Média) e comparar os quadros por segundo.
 - [ ] 15 minutos seguidos: não fecha sozinho nem aquece demais.
 - [ ] Dez minutos a galope por terras diferentes: sem paragens, sem buracos no chão, sem árvores a aparecer em cima.
 - [ ] Assobiar, montar, saltar, golpear na sela e desmontar, com o toque e com o controle.
@@ -263,13 +272,17 @@ Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir
 - [ ] Menu, Árvore: o polegar acerta nos nós à primeira. Acender um e ver a vida ou o fôlego crescer.
 - [ ] Brites: guardar três golpes e soltar o Pesado. Fernão: juntar cinco brasas. Mécia: esquivar mesmo no fim. Gaspar: levar um golpe com velas acesas.
 - [ ] Os quatro jogam-se de maneira diferente, ou algum traço passa despercebido no meio da luta?
-- [ ] Rio de Lanças e Última Vela numa noite cheia, nos perfis Baixa e Média (iPhone e Android): quantos quadros por segundo, no pior momento?
+- [ ] Rio de Lanças e Última Vela numa luta cheia, nos perfis Baixa e Média (iPhone e Android): quantos quadros por segundo, no pior momento?
 - [ ] Atravessar pontes e subir à Torre do Alcaide: não cai nem fica preso.
 - [ ] Controle: as letras certas aparecem; andar, correr, golpe, defesa, poder e menus respondem.
 - [ ] Trocar o controle em Opções: as letras do jogo e do mapa mudam na hora.
 - [ ] Som do golpe e do poder sai junto com a imagem; a música muda de dia para noite.
 - [ ] Jogar o Ensaio, voltar e ver que **Continuar** está igual.
-- [ ] Fechar o Xogot a meio do dia e abrir: a partida volta à última fogueira, conversa ou manhã.
+- [ ] Abrir uma partida antiga: continua, com o ferro das obras devolvido e sem falar de noites.
+- [ ] Cair longe, voltar ao sítio e apanhar a brasa das moedas. Vê-se de longe?
+- [ ] Descansar e ver os lugares à volta outra vez com gente.
+- [ ] Acender os cinco marcos e tocar o badalo: a luta com Ausenda a 60 quadros por segundo no perfil Média, em tela cheia, com a GameSir Nova Lite?
+- [ ] Fechar o Xogot a meio do dia e abrir: a partida volta à última fogueira, conversa ou viagem.
 
 ## Origem
 Corpos e animações: Quaternius (CC0). Fontes: ver `mundo_vfx/fontes/`. Texturas de pedra, terra, folha e casca: Poly Haven (CC0). Mundo (do jogo web), efeitos, ícones, textos, sons e música: feitos para este jogo, por código.

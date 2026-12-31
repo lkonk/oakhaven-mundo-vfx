@@ -61,7 +61,7 @@ func _process(delta: float) -> void:
 		elif d > 120.0 and _mestres.has(q.k):
 			_mestres[q.k].queue_free()
 			_mestres.erase(q.k)
-		if d < 34.0 and not GameState.is_training_area and p().fase != "noite" and not p().viu("col_" + q.k):
+		if d < 34.0 and not GameState.is_training_area and not p().viu("col_" + q.k):
 			p().vistos.append("col_" + q.k)
 			jogo.hud.titulo(q.nome, q.sub)
 
@@ -80,7 +80,7 @@ func _nasce(q: Dictionary) -> void:
 
 
 func usaveis(prova: Callable) -> void:
-	if not _prova.is_empty() or p().fase == "noite":
+	if not _prova.is_empty():
 		return
 	for k: String in _mestres:
 		var m: MoradorCalcada = _mestres[k]
@@ -114,11 +114,11 @@ func _comeca(k: String) -> void:
 	jogo.painel._retoma()
 	if jogo.heroi.estado == CombatFSM.E.RIDE:
 		jogo.heroi.cavalo()
-	_prova = {"k": k, "q": q, "tipo": q.prova.t, "t": float(q.prova.get("s", 0.0)), "n": 0, "marcas": [], "vaga": 0, "idade": 0.0}
+	_prova = {"k": k, "q": q, "tipo": q.prova.t, "t": float(q.prova.get("s", 0.0)), "n": 0, "marcas": [], "duelo": 0, "idade": 0.0}
 	jogo.hud.titulo(q.prova.diz, "")
 	AudioBusManager.diz("sino")
-	if q.prova.t == "vagas":
-		_vaga()
+	if q.prova.t == "duelos":
+		_duelo()
 		return
 	var l: Array = RegrasCalcada.t("marcas")[k]
 	for i in l.size():
@@ -151,21 +151,21 @@ func _acende() -> void:
 			(m.no as Node3D).scale = Vector3.ONE * (1.35 if m.agora else 0.6)
 
 
-func _vaga() -> void:
+func _duelo() -> void:
 	var q: Dictionary = _prova.q
 	var w: Array = q.prova.w
-	if _prova.vaga >= w.size():
+	if _prova.duelo >= w.size():
 		_ganha()
 		return
-	jogo.hud.aviso("Leva %d de %d" % [_prova.vaga + 1, w.size()])
+	jogo.hud.aviso("Duelo %d de %d" % [_prova.duelo + 1, w.size()])
 	var perigo := clampi(p().nivel() / 2, 1, 4)
-	for v: Array in w[_prova.vaga]:
+	for v: Array in w[_prova.duelo]:
 		for i in int(v[1]):
 			var a := randf() * TAU
 			var i2 := jogo._nasce(v[0], q.x + cos(a) * 12.0, q.z + sin(a) * 12.0, "prova", {"perigo": perigo})
 			if i2:
 				i2.furia = true
-	_prova.vaga += 1
+	_prova.duelo += 1
 
 
 ## Chamado por cada pancada do herói: conta se apanhou uma peça da prova.
@@ -196,8 +196,8 @@ func _certa(m: Dictionary) -> void:
 func marca() -> Array:
 	if _prova.is_empty():
 		return []
-	if _prova.tipo == "vagas":
-		return ["golpe", "%d de %d" % [_prova.vaga, _prova.q.prova.w.size()], false]
+	if _prova.tipo == "duelos":
+		return ["golpe", "%d de %d" % [_prova.duelo, _prova.q.prova.w.size()], false]
 	return ["roda", "%d de %d · %d s" % [_prova.n, _prova.marcas.size(), ceili(_prova.t)], _prova.t < 10.0]
 
 
@@ -205,12 +205,12 @@ func _quadro(delta: float) -> void:
 	var q: Dictionary = _prova.q
 	var h := jogo.heroi.global_position
 	_prova.idade += delta
-	if Vector2(h.x, h.z).distance_to(Vector2(q.x, q.z)) > 46.0 or p().fase == "noite":
+	if Vector2(h.x, h.z).distance_to(Vector2(q.x, q.z)) > 46.0:
 		_perde("Saíste do colégio.")
 		return
-	if _prova.tipo == "vagas":
+	if _prova.tipo == "duelos":
 		if not jogo.mestre.vivos().any(func(i: InimigoCalcada) -> bool: return i.lugar == "prova"):
-			_vaga()
+			_duelo()
 		return
 	_prova.t -= delta
 	if _prova.t <= 0.0:

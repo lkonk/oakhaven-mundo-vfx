@@ -40,7 +40,7 @@ func _escola(q: Dictionary) -> void:
 		if absf(f.y - g.y) > 0.5: print("  marca ", i, " y ", snappedf(f.y, 0.01), " piso ", snappedf(g.y, 0.01))
 	ok = await _ate(func() -> bool:
 		if c._prova.is_empty(): return true
-		if c._prova.tipo == "vagas": _mata()
+		if c._prova.tipo == "duelos": _mata()
 		else:
 			for f in c._prova.marcas:
 				if f.agora:

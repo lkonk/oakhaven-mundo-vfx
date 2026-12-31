@@ -1,9 +1,9 @@
 class_name InimigoCalcada
 extends CharacterBody3D
 ## Um inimigo. Regras aqui (vida, golpes, estados); a imagem está em Figura.
-## De dia guarda um lugar. De noite marcha pela calçada, bate no portão e leva gente da praça.
+## Guarda um lugar, de dia e de noite, e volta para ele se o deixarem.
 
-enum E { RONDA, MARCHA, PERSEGUE, RODEIA, GOLPE, FERIDO, CAIDO, MORTO, EXPOSTO }
+enum E { RONDA, PERSEGUE, RODEIA, GOLPE, FERIDO, CAIDO, MORTO, EXPOSTO }
 
 var ficha: FichaInimigo
 var mestre: MestreCalcada
@@ -15,9 +15,6 @@ var vida_cheia := 1.0
 var estado := E.RONDA
 var casa := Vector3.ZERO
 var furia := false
-## Marcha da noite: x da fila, e onde vai.
-var marcha := false
-var fila := 0.0
 var lugar := ""
 ## Dureza da terra de onde vem (1 a 7) e, se for um veterano ou senhor, o nome próprio.
 var nivel := 1
@@ -42,8 +39,6 @@ var _empurra := Vector3.ZERO
 var _lado := 1.0
 var _some := 0.0
 var _boia := 0.0
-var _queima := 0.0
-var _no_portao := false
 var _olho: MeshInstance3D
 var _salta_anima := 0.0
 var _preso_t := 0.0 # há quanto tempo empurra uma parede
@@ -123,7 +118,7 @@ func nasce(onde: Vector3, olha := 0.0, extra := {}) -> void:
 	casa = onde
 	global_position = onde
 	rotation.y = olha
-	vida_cheia = ficha.vida * float(dificil().vida) * float(extra.get("vida", 1.0)) * (1.0 + 0.26 * (nivel - 1))
+	vida_cheia = ficha.vida * float(dificil().vida) * float(extra.get("vida", 1.0)) * (1.0 + 0.26 * (nivel - 1)) * _pelas_historias()
 	vida = vida_cheia
 	morto = false
 	ativo = true
@@ -132,13 +127,11 @@ func nasce(onde: Vector3, olha := 0.0, extra := {}) -> void:
 	_t = 0.0
 	_espera = randf_range(0.5, 2.0)
 	_alvo = onde
-	marcha = false
 	lugar = ""
 	sobe = 0.0
 	aberto = 0.0
 	exposto = 0.0
 	hurtbox.liga(true)
-	_queima = 0.0
 	_abalo = 0.0
 	_empurra = Vector3.ZERO
 	males.clear()
@@ -193,13 +186,18 @@ func a_atacar() -> bool:
 	return estado == E.GOLPE
 
 
-func marchar(x: float) -> void:
-	marcha = true
-	fila = x
-	estado = E.MARCHA
-	sobe = 1.4
+## Sai da água ou do chão antes de se mexer.
+func emerge(segundos := 1.4) -> void:
+	sobe = segundos
 	figura.position.y = -1.9
 	_espera = 1.5
+
+
+## O que as escolhas das histórias mudam em toda a parte: o sal enfraquece os afogados, o sino endurece-os.
+func _pelas_historias() -> float:
+	var p := mestre.jogo.partida
+	var q := 0.8 if p.decidiu("sal") and ficha.quem in ["afogado", "rastejo", "lanceiro"] else 1.0
+	return q * (1.1 if p.decidiu("fim") == "sino" and ficha.quem in ["afogado", "rastejo", "lanceiro", "casco", "sineiro"] else 1.0)
 
 
 func dificil() -> Dictionary:
@@ -219,10 +217,10 @@ const COR_GUARDA := {"controle": Color(0.62, 0.36, 1.0), "forca": Color(0.22, 0.
 const PASSA_GUARDA := 0.3
 
 
-## Do segundo dia em diante, alguns trazem a guarda; mais, quanto mais longe e mais tarde.
+## Alguns trazem a guarda; mais, quanto mais longe se anda e mais nível se tem. Só depois do nível 2.
 func _sorteia_guarda() -> String:
-	var dia: int = mestre.jogo.partida.dia
-	if ficha.chefe or dia < 2 or GameState.is_training_area or randf() > minf(0.08 + 0.02 * dia + 0.02 * nivel, 0.3):
+	var n: int = mestre.jogo.partida.nivel()
+	if ficha.chefe or n < 3 or GameState.is_training_area or randf() > minf(0.06 + 0.012 * n + 0.02 * nivel, 0.3):
 		return ""
 	return COR_GUARDA.keys().pick_random()
 
@@ -410,7 +408,7 @@ func sofre(que: String, segundos: float, q: float, de := Vector3.ZERO) -> void:
 		estado = E.RODEIA
 		_olho.visible = false
 		figura.solta_acao(0.15)
-	if estado in [E.RONDA, E.MARCHA] and de != Vector3.ZERO:
+	if estado == E.RONDA and de != Vector3.ZERO:
 		estado = E.PERSEGUE
 
 
@@ -537,16 +535,6 @@ func decide() -> void:
 		return
 	var h := mestre.jogo.heroi
 	var d := _ate_heroi().length()
-	if estado == E.MARCHA:
-		if d < (ficha.vista * 0.55 if not ficha.chefe else ficha.vista) and not h.morto:
-			estado = E.PERSEGUE
-		elif ficha.quem == "sineiro" and _espera <= 0.0:
-			var f := mestre.jogo.fogo_perto(global_position, 5.0)
-			if f:
-				_sopra(f)
-		elif _no_portao and _espera <= 0.0 and not ficha.golpes.is_empty():
-			_ataca(ficha.golpes[0])
-		return
 	if estado == E.RONDA:
 		if d < ficha.vista and not h.morto:
 			estado = E.PERSEGUE
@@ -557,10 +545,7 @@ func decide() -> void:
 				if i.ativo and i.estado == E.RONDA and not i.ficha.chefe and i.global_position.distance_to(global_position) < 9.0:
 					i.estado = E.PERSEGUE
 		return
-	if marcha and (h.morto or d > ficha.vista * 1.3):
-		estado = E.MARCHA
-		return
-	if h.morto or d > ficha.vista * 2.2 or (not marcha and global_position.distance_to(casa) > 55.0):
+	if h.morto or d > ficha.vista * 2.2 or global_position.distance_to(casa) > 55.0:
 		estado = E.RONDA
 		_alvo = casa
 		return
@@ -638,7 +623,7 @@ func leva(dano: float, de: Vector3, forca := 3.0, tipo := "arma", categoria := "
 	mestre.jogo.hud.numero(peito + Vector3(0, 0.5, 0), dano)
 	AudioBusManager.toca("carne" if ficha.materia == "carne" else "metal" if ficha.materia == "metal" else "alma", peito)
 	_empurra = fora.normalized() * forca * (14.0 / (14.0 + ficha.firmeza)) * 1.6
-	if estado in [E.RONDA, E.MARCHA]:
+	if estado == E.RONDA:
 		estado = E.PERSEGUE
 		if ficha.chefe:
 			mestre.chefe_mudou.emit(self)
@@ -712,7 +697,6 @@ func _physics_process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, 0.0, delta * 3.0)
 		_anima(delta, global_position.distance_to(mestre.jogo.heroi.global_position))
 		return
-	var lume := _ve_lume(delta)
 	if morto and estado != E.MORTO:
 		return
 	_abalo = maxf(_abalo - delta * ficha.firmeza * 0.25, 0.0)
@@ -721,14 +705,6 @@ func _physics_process(delta: float) -> void:
 	var vai := Vector3.ZERO
 	var olha := Vector3.ZERO
 	match estado:
-		E.MARCHA:
-			var alvo := mestre.jogo.passo_da_marcha(self)
-			if not ativo: # chegou à praça e levou alguém
-				return
-			var d := (alvo - global_position) * Vector3(1, 0, 1)
-			olha = d
-			if d.length() > 0.5:
-				vai = d.normalized() * ficha.velocidade * 0.62
 		E.RONDA:
 			var d := (_alvo - global_position) * Vector3(1, 0, 1)
 			if d.length() < 0.6 or _t > 9.0:
@@ -796,7 +772,7 @@ func _physics_process(delta: float) -> void:
 	_empurra = _empurra.lerp(Vector3.ZERO, 1.0 - exp(-6.0 * real))
 	_puxao = _puxao.lerp(Vector3.ZERO, 1.0 - exp(-9.0 * real))
 	var acel := 1.0 - exp(-10.0 * real)
-	vai = _contorna(vai, delta) * lume * solto * tempo + _puxao
+	vai = _contorna(vai, delta) * solto * tempo + _puxao
 	velocity.x = lerpf(velocity.x, vai.x + _empurra.x, acel)
 	velocity.z = lerpf(velocity.z, vai.z + _empurra.z, acel)
 	velocity.y = velocity.y - 22.0 * real if not is_on_floor() else -1.0
@@ -849,17 +825,14 @@ func _quadro_golpe(_d: float, h: HeroiCalcada) -> void:
 		_olho.scale = Vector3.ONE * (0.9 if ficha.raio < 0.45 else 1.5) * clampf(1.0 - absf(falta - 0.22) * 4.0, 0.05, 1.0)
 		if c >= float(b[_batidas]):
 			_batidas += 1
-			if marcha and _no_portao and _ate_heroi().length() > float(_golpe.alc) + 0.6:
-				mestre.jogo.bate_portao(dano() * float(_golpe.forca), self)
-			else:
-				_bate(h)
+			_bate(h)
 	elif c > float(_golpe.fim):
 		_olho.visible = false
 		if _golpe.has("segue") and _ate_heroi().length() < 4.6 and (furia or randf() < 0.65):
 			_ataca(ficha.golpes[int(_golpe.segue)])
 			return
 		_espera = randf_range(ficha.espera.x, ficha.espera.y) * (0.6 if furia else 1.0)
-		estado = E.RODEIA if not marcha or _ate_heroi().length() < ficha.vista * 0.55 else E.MARCHA
+		estado = E.RODEIA
 		_t = 0.0
 
 
@@ -872,16 +845,11 @@ func _bate(h: HeroiCalcada) -> void:
 			p.y = j.mundo.altura(p.x, p.z) + 0.1
 			var n := mestre.solta(_golpe.chama, p, rotation.y)
 			if n:
-				n.marcha = marcha
 				n.casa = casa
 				n.estado = E.PERSEGUE
 				n.sobe = 1.0
 		j.efeitos.anel(global_position, Color(0.3, 0.9, 0.8), 5.0)
 		AudioBusManager.toca("canto", global_position, 2.0)
-		if _golpe.has("apaga"):
-			var f := j.fogo_perto(global_position, 60.0)
-			if f:
-				j.apaga_fogo(f)
 		return
 	if _golpe.has("onda"):
 		j.solta_onda(global_position, float(_golpe.onda), dano() * float(_golpe.forca), self)
@@ -969,36 +937,3 @@ func _anima(delta: float, longe: float) -> void:
 	figura.pes.active = longe < 18.0 and not ficha.flutua and not morto
 	figura.anima(_salta_anima)
 	_salta_anima = 0.0
-
-
-## Perto de um fogo aceso a marcha perde a pressa e a pele arde, até certo ponto.
-func _ve_lume(delta: float) -> float:
-	if not marcha or morto or ficha.chefe:
-		return 1.0
-	var f := mestre.jogo.fogo_perto(global_position, 11.0)
-	if f == null:
-		return 1.0
-	_queima += delta
-	if _queima > 1.0 and ficha.quem != "sineiro":
-		_queima = 0.0
-		# o fogo enfraquece, não mata: com azeite, morde mais fundo
-		var azeite := mestre.jogo.partida.obra("azeite")
-		if vida > vida_cheia * (0.65 - 0.15 * azeite):
-			vida -= 2.0 + 2.0 * azeite
-			figura.acende(0.35)
-	return 0.62
-
-
-## O Sineiro toca e o fogo encolhe. Três toques apagam-no.
-func _sopra(f: FogoCalcada) -> void:
-	_espera = 2.4
-	figura.faz("chamar", {"ritmo": 1.3})
-	AudioBusManager.toca("badalada", global_position, -2.0)
-	mestre.jogo.efeitos.anel(global_position, Color(0.95, 0.85, 0.4), 5.0)
-	f.folga -= 0.34 / (1.0 + mestre.jogo.partida.obra("azeite"))
-	if f.folga <= 0.0:
-		mestre.jogo.apaga_fogo(f)
-
-
-func chegou_ao_portao(sim: bool) -> void:
-	_no_portao = sim

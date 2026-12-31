@@ -648,8 +648,8 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 func _perde(dano: float) -> void:
 	vida = maxf(vida - dano, 0.0)
 	vida_mudou.emit(vida, vida_max)
-	if vida <= 0.0 and jogo.partida.tem("corda") and jogo.partida.corda != jogo.partida.dia:
-		jogo.partida.corda = jogo.partida.dia
+	if vida <= 0.0 and jogo.partida.tem("corda") and jogo.partida.corda != jogo.partida.ciclo:
+		jogo.partida.corda = jogo.partida.ciclo
 		vida = vida_max * 0.35
 		_invencivel = 2.0
 		vida_mudou.emit(vida, vida_max)
