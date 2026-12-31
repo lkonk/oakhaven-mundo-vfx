@@ -9,7 +9,7 @@ signal subiu_nivel(n: int)
 
 const VERSAO := 1
 ## Campos guardados. Um campo novo com valor por omissão não estraga partidas antigas.
-const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos", "caidos", "salvos", "pao", "ervas", "livre", "mont"]
+const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "portao", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos", "caidos", "salvos", "pao", "ervas", "livre", "mont", "bolsa", "eq", "outra", "lumes", "talentos", "licoes", "runas", "cron", "contas", "encomendas", "fundos", "bocas", "lia", "seq", "venda"]
 
 var heroi := "brites"
 var dificuldade := 1
@@ -58,6 +58,26 @@ var pao := 1
 var ervas := 1
 ## Depois da sétima noite o mundo continua aberto.
 var livre := false
+## Peças: as guardadas, as vestidas (por casa) e se a que está na mão é a segunda arma.
+var bolsa: Array = []
+var eq := {}
+var outra := false
+var lumes := 0 # por gastar em talentos
+var talentos: Array = []
+var licoes: Array = [] # dos treze colégios
+var runas := {"fogo": 0, "gelo": 0, "veneno": 0, "sangue": 0}
+## Histórias: em que passo vai cada uma, o que já se fez nesse passo, o que se decidiu e a que se segue no mapa.
+var cron := {"i": {}, "n": {}, "feito": {}, "segue": ""}
+## Contagens de tudo o que se faz, para as encomendas.
+var contas := {}
+var encomendas := {} # id -> {de, paga}
+var fundos: Array = [] # masmorras vencidas
+var bocas: Array = [] # entradas já vistas
+var lia: Array = [] # mestres que já contaram o que sabem da Lia
+var seq := 0
+var venda := {} # o que a loja tem hoje
+
+var _soma := {}
 
 
 func caiu_senhor(lugar: String, quem: String) -> bool:
@@ -86,11 +106,11 @@ func nivel() -> int:
 
 
 func vida_max() -> float:
-	return DadosCalcada.HEROIS[heroi].vida + 9.0 * int(atributos.vigor)
+	return DadosCalcada.HEROIS[heroi].vida + 9.0 * int(atributos.vigor) + soma("vida")
 
 
 func folego_max() -> float:
-	return DadosCalcada.HEROIS[heroi].folego + 7.0 * int(atributos.folego)
+	return DadosCalcada.HEROIS[heroi].folego + 7.0 * int(atributos.folego) + soma("folego")
 
 
 func aprumo_max() -> float:
@@ -98,15 +118,130 @@ func aprumo_max() -> float:
 
 
 func forca() -> float:
-	return (1.0 + 0.05 * int(atributos.forca)) * (1.0 + 0.12 * arma)
+	return (1.0 + 0.05 * int(atributos.forca)) * (1.0 + 0.12 * arma) * maxf(1.0 + soma("dano"), 0.6)
 
 
 func fe() -> float:
-	return 1.0 + 0.08 * int(atributos.fe)
+	return (1.0 + 0.08 * int(atributos.fe)) * (1.0 + soma("magia"))
 
 
 func frascos_max() -> int:
 	return 3 + obra("frasco")
+
+
+# ---------- Peças e talentos ----------
+
+func senha() -> int:
+	seq += 1
+	return seq
+
+
+## A peça que está na mão, ou nada se for a do começo.
+func na_mao() -> Dictionary:
+	return eq.get("seg" if outra else "arma", {})
+
+
+func linhagem() -> String:
+	return na_mao().get("l", "")
+
+
+## O que as peças vestidas, a arma na mão, os talentos e as lições somam a um número.
+func soma(k: String) -> float:
+	if _soma.is_empty():
+		_soma = {"feita": 1.0}
+		for c: String in eq:
+			if (eq[c] as Dictionary).is_empty() or c == ("arma" if outra else "seg"):
+				continue
+			_junta(RegrasCalcada.valores(eq[c]))
+		for q: String in talentos:
+			_junta(RegrasCalcada.TALENTO_SOMA.get(q, {}))
+		for q: String in licoes:
+			_junta(RegrasCalcada.LICAO_SOMA.get(q, {}))
+		_soma.defesa = clampf(float(_soma.get("defesa", 0.0)), 0.0, 0.6)
+		_soma.vel = clampf(float(_soma.get("vel", 0.0)), -0.15, 0.25)
+	return float(_soma.get(k, 0.0))
+
+
+func _junta(v: Dictionary) -> void:
+	for k: String in v:
+		_soma[k] = float(_soma.get(k, 0.0)) + float(v[k])
+
+
+func acerta_soma() -> void:
+	_soma = {}
+	mudou.emit("pecas")
+
+
+## Um talento ou uma lição que muda uma regra, e não só um número.
+func sabe(id: String) -> bool:
+	return id in talentos or id in licoes
+
+
+## Guarda uma peça. Se a bolsa estiver cheia, a pior das comuns vende-se sozinha.
+func guarda(i: Dictionary) -> void:
+	bolsa.append(i)
+	if bolsa.size() > RegrasCalcada.BOLSA:
+		var pior: Dictionary = bolsa.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if RegrasCalcada.nota(a) <= RegrasCalcada.nota(b) else b)
+		vende(pior)
+	mudou.emit("bolsa")
+
+
+func vende(i: Dictionary) -> int:
+	var v := RegrasCalcada.valor(i)
+	bolsa.erase(i)
+	ganha("moedas", v)
+	return v
+
+
+## Melhor do que a que se traz nessa casa?
+func e_melhor(i: Dictionary) -> bool:
+	return RegrasCalcada.nota(i) > RegrasCalcada.nota(eq.get(RegrasCalcada.casa(i), {})) + 0.5
+
+
+func veste(i: Dictionary) -> void:
+	var c := RegrasCalcada.casa(i)
+	var antes: Dictionary = eq.get(c, {})
+	bolsa.erase(i)
+	if not antes.is_empty():
+		bolsa.append(antes)
+	eq[c] = i
+	acerta_soma()
+
+
+## A segunda arma com que cada herói sai de casa.
+func acerta_pecas() -> void:
+	if not eq.has("seg"):
+		var q: Array = RegrasCalcada.t("primeira")[heroi]
+		eq.seg = {"id": senha(), "t": q[0], "r": 0, "nv": 1, "x": [], "n": q[1]}
+	if not eq.has("arma"):
+		var q: Array = RegrasCalcada.t("iniciais")[heroi]
+		eq.arma = {"id": senha(), "t": q[0], "r": 0, "nv": 1, "x": [], "n": q[1]}
+	_soma = {}
+
+
+func aprende_talento(id: String) -> void:
+	if lumes < 1 or not RegrasCalcada.abre_talento(talentos, id):
+		return
+	lumes -= 1
+	talentos.append(id)
+	acerta_soma()
+
+
+## Conta uma coisa feita: abater, colher, aparar, limpar. As encomendas leem daqui.
+func conta(o_que: String, n := 1) -> void:
+	contas[o_que] = int(contas.get(o_que, 0)) + n
+	mudou.emit("contas")
+
+
+func encomenda_n(id: String) -> int:
+	if not encomendas.has(id):
+		return 0
+	var e: Dictionary = RegrasCalcada.t("encomendas")[id]
+	return mini(int(contas.get(e.conta, 0)) - int(encomendas[id].de), int(e.n))
+
+
+func decidiu(o_que: String) -> Variant:
+	return cron.feito.get(o_que, null)
 
 
 func preco_arma() -> Dictionary:
@@ -136,6 +271,7 @@ func ganha(o_que: String, n: int) -> void:
 			var agora := nivel()
 			if agora > antes:
 				pontos += agora - antes
+				lumes += agora - antes
 				subiu_nivel.emit(agora)
 				aprende_de("nivel", agora)
 	mudou.emit(o_que)
@@ -251,6 +387,7 @@ static func de_dicionario(d: Dictionary) -> Partida:
 		if d.has(c):
 			p._poe(c, d[c])
 	p.acerta_poderes()
+	p.acerta_pecas()
 	return p
 
 

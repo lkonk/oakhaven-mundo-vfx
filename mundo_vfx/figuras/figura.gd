@@ -29,6 +29,8 @@ var arvore: AnimationTree
 var malhas: Array[MeshInstance3D] = []
 var arma: MeshInstance3D
 var mao: BoneAttachment3D
+var mao_e: BoneAttachment3D
+var outra: MeshInstance3D # segunda lâmina, na mão esquerda
 var pes: PesNoChao
 var capa: CapaTecido
 var acao := ""
@@ -83,9 +85,25 @@ func _monta() -> void:
 		capa.prende(self)
 
 
-func empunha(nome: String) -> void:
+func empunha(nome: String, par := false) -> void:
 	if arma:
+		malhas.erase(arma)
 		arma.queue_free()
+	if outra:
+		malhas.erase(outra)
+		outra.queue_free()
+		outra = null
+	if par: # a mesma peça na outra mão
+		if mao_e == null:
+			mao_e = BoneAttachment3D.new()
+			esqueleto.add_child(mao_e)
+			mao_e.bone_name = "hand_l"
+		outra = Elenco.arma(nome)
+		Elenco.veste(outra, quem)
+		outra.layers = CAMADAS
+		malhas.append(outra)
+		mao_e.add_child(outra)
+		outra.transform = Transform3D(Basis.from_euler(Vector3(PI * 0.5, 0, 0)), Vector3(0.028, 0.092, 0.0))
 	arma = Elenco.arma(nome)
 	Elenco.veste(arma, quem)
 	arma.layers = CAMADAS
@@ -109,8 +127,10 @@ static func pega(nome: String) -> Transform3D:
 	match nome:
 		"lanca", "cajado", "alabarda":
 			pass
-		"martelo":
+		"martelo", "machado":
 			p.x = -0.035
+		"arco":
+			b = b * Basis(Vector3.UP, PI * 0.5)
 	return Transform3D(b, p)
 
 

@@ -56,17 +56,41 @@ func ajusta() -> void:
 
 ## Altura do piso: tabuleiro de ponte, se houver, ou o chão.
 func altura(x: float, z: float) -> float:
+	if z < -2000.0: # dentro de uma masmorra
+		return FundoCalcada.SITIO.y
 	var t := mapa.tabuleiro(x, z)
 	var h := mapa.altura(x, z)
 	return h if is_nan(t) else maxf(h, t)
 
 
 func firme(p: Vector3) -> bool:
+	if z_fundo(p):
+		return true
 	return cenario.relevo.firme(p)
 
 
 ## Espera que o chão e as paredes à volta de `p` existam, antes de lá pôr alguém.
+## Longe de tudo, à espera de quem desce.
+func z_fundo(p: Vector3) -> bool:
+	return FundoCalcada.dentro(p)
+
+
+## Apaga o céu e acende a pedra.
+func desce(tom: Color, luz: Color) -> void:
+	cenario.visible = false
+	atmosfera.gruta = tom.lerp(luz, 0.35)
+	atmosfera.refaz()
+
+
+func sobe() -> void:
+	cenario.visible = true
+	atmosfera.gruta = Color.BLACK
+	atmosfera.refaz()
+
+
 func espera_chao(p: Vector3) -> void:
+	if z_fundo(p):
+		return
 	atmosfera.salta(p)
 	_a_viajar = true # até lá chegar, quem manda no carregamento é o destino
 	var q := Vector3(p.x, altura(p.x, p.z), p.z)
@@ -91,6 +115,8 @@ func lugar_em(p: Vector3) -> Dictionary:
 func pousa(x: float, z: float, folga := 0.8, teto: Variant = null) -> Vector3:
 	if teto != null:
 		return Vector3(x, float(teto), z)
+	if z < -2000.0:
+		return Vector3(x, FundoCalcada.SITIO.y, z)
 	var q := mapa.livre_perto(Vector2(x, z), folga, 14.0)
 	return Vector3(q.x, altura(q.x, q.z), q.z)
 

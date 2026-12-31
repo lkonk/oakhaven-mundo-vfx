@@ -161,6 +161,7 @@ func vivos() -> Array[InimigoCalcada]:
 ## Fere quem está no círculo e, se `arco` < 360, à frente de `dir`. Devolve quantos acertou.
 func fere(onde: Vector3, raio: float, dano: float, dir := Vector3.ZERO, arco := 360.0, empurra := 3.0, costas := 1.0) -> int:
 	var n := 0
+	jogo.colegios.bate(onde, raio)
 	for i in vivos():
 		var d := (i.global_position - onde) * Vector3(1, 0, 1)
 		if d.length() > raio + i.ficha.raio or absf(i.global_position.y - onde.y) > 3.5:

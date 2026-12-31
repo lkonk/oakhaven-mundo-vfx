@@ -10,7 +10,7 @@ const ARCO := {
 	"golpe": [0.0, 0.0, 58.0],
 	"pesado": [124.0, 188.0, 40.0], "esquiva": [124.0, 140.0, 42.0], "salto": [124.0, 92.0, 38.0],
 	"defesa": [219.0, 184.0, 38.0], "frasco": [219.0, 152.0, 33.0], "poder": [219.0, 122.0, 46.0], "mira": [219.0, 91.0, 29.0],
-	"troca": [292.0, 121.0, 23.0], "cavalo": [292.0, 150.0, 30.0],
+	"troca": [292.0, 121.0, 23.0], "cavalo": [292.0, 150.0, 30.0], "arma": [292.0, 178.0, 28.0],
 }
 const ALCANCE := 41.0 ## meio alvo de 44 pontos num iPhone: nenhum botão se falha por ser pequeno
 const VARA := 74.0
@@ -177,7 +177,7 @@ func avanca(delta: float) -> void:
 		_pulso[n] += delta * 4.5
 		if _pulso[n] >= 1.0:
 			_pulso.erase(n)
-	assina([vara.snappedf(0.02), base, _apertado.keys(), _pulso.values(), h.defende, h.preso, h.estado == CombatFSM.E.RIDE, h.frascos, int(h.fulgor * 20.0), int(jogo.descanso() * 60.0), jogo.partida.poder,
+	assina([vara.snappedf(0.02), base, _apertado.keys(), _pulso.values(), h.defende, h.preso, h.estado == CombatFSM.E.RIDE, h.frascos, int(h.fulgor * 20.0), int(jogo.descanso() * 60.0), jogo.partida.poder, jogo.partida.outra,
 		int(_usar_k * 20.0), _usar.get("texto", ""), InputRouter.fisico, InputRouter.marca(), InputRouter.disparar, hud.calma > 0.3, margem])
 
 
@@ -255,7 +255,13 @@ func _botao(n: String) -> void:
 				cor = Color(OSSO, 0.3)
 			disco(c + Vector2(r * 0.76, r * 0.70), 12, Color(TINTA, 0.85))
 			escreve(FORTE, str(h.frascos), c + Vector2(r * 0.76, r * 0.70 + 7), 20, OSSO, 1, false)
+		"arma": # mostra a que está guardada
+			desenho = icone_arma(jogo.partida.eq.get("arma" if jogo.partida.outra else "seg", {}))
 	icone(desenho, c, r * (0.60 if n != "troca" else 0.52), cor)
+
+
+static func icone_arma(i: Dictionary) -> String:
+	return {"espada": "espada", "montante": "espadas", "martelo": "malho"}.get(i.get("t", "espada"), i.get("t", "espada"))
 
 
 func _anel_poder(c: Vector2, r: float) -> void:

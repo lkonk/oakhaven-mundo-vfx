@@ -26,6 +26,8 @@ var chuva := 0.0
 var vento := 1.0
 var janelas := 0.0
 var sombra_nuvem := 0.3
+## Debaixo da terra: a cor da pedra. Preto quer dizer que se está à superfície.
+var gruta := Color.BLACK
 
 var _agora: AmbienteHora
 var _tween: Tween
@@ -179,6 +181,11 @@ func salta(p: Vector3) -> void:
 			_aplica(_agora)
 
 
+func refaz() -> void:
+	if _agora:
+		_aplica(_agora)
+
+
 func chove(quanto: float) -> void:
 	chuva = quanto
 	if _agora:
@@ -237,6 +244,19 @@ func _aplica(h: AmbienteHora) -> void:
 	contraluz.light_color = h.cor_contraluz
 	contraluz.light_energy = h.contraluz
 	contraluz.visible = h.contraluz > 0.01
+	luz.visible = gruta == Color.BLACK
+	e.background_mode = Environment.BG_SKY if luz.visible else Environment.BG_COLOR
+	if not luz.visible:
+		e.background_color = Color(0.01, 0.01, 0.015)
+		e.ambient_light_color = gruta
+		e.ambient_light_energy = 0.55
+		e.fog_light_color = gruta * 0.10
+		e.fog_depth_begin = 16.0
+		e.fog_depth_end = 90.0
+		e.tonemap_exposure = 1.0
+		contraluz.visible = true
+		contraluz.light_color = gruta
+		contraluz.light_energy = 0.5
 	if cenario:
 		var refl := horizonte.lerp(meio, 0.55).srgb_to_linear()
 		var l := h.luz.srgb_to_linear()

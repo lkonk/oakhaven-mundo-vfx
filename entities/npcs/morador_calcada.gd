@@ -28,12 +28,17 @@ func prepara(j: JogoCalcada) -> void:
 	figura = Figura.new()
 	figura.quem = ficha.quem
 	add_child(figura)
-	figura.pes.chao = jogo.mundo.altura
+	figura.pes.chao = _piso
 	ManchaContacto.junta(figura, 0.36)
 	var p: Array = ficha.rotina[0]
-	global_position = Vector3(p[0], jogo.mundo.altura(p[0], p[1]), p[1])
+	global_position = Vector3(p[0], _piso(p[0], p[1]), p[1])
 	rotation.y = deg_to_rad(p[4])
 	_chega()
+
+
+## O chão debaixo dos pés: o do mundo, ou o do soalho onde a ficha diz que está.
+func _piso(x: float, z: float) -> float:
+	return ficha.y if ficha.has("y") else jogo.mundo.altura(x, z)
 
 
 func _chega() -> void:
@@ -82,7 +87,7 @@ func _physics_process(delta: float) -> void:
 	_v = lerpf(_v, quer, 1.0 - exp(-5.0 * delta))
 	if _v > 0.02:
 		var n := global_position - global_basis.z * _v * delta
-		n.y = lerpf(global_position.y, jogo.mundo.altura(n.x, n.z), 1.0 - exp(-14.0 * delta))
+		n.y = lerpf(global_position.y, _piso(n.x, n.z), 1.0 - exp(-14.0 * delta))
 		global_position = n
 	_y += delta
 	if longe > 45.0 or (longe > 22.0 and _y < 0.05):

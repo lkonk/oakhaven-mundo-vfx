@@ -46,8 +46,16 @@ func avanca(delta: float) -> void:
 func _que_avisos() -> Array[Array]:
 	var p := jogo.partida
 	var l: Array[Array] = []
+	for m: Array in [jogo.colegios.marca(), jogo.cronicas.marca()]:
+		if not m.is_empty():
+			l.append(m)
 	if GameState.is_training_area:
 		return l
+	var o: Variant = jogo.cronicas.alvo()
+	if l.is_empty() and o != null and p.fase != "noite" and hud.calma > 0.5 and not jogo.fundos.ativo():
+		var d := (o as Vector2).distance_to(Vector2(jogo.heroi.global_position.x, jogo.heroi.global_position.z))
+		if d > 12.0:
+			l.append(["livro", "%d m" % (int(d / 5.0) * 5) if d < 1000.0 else "%.1f km" % (d / 1000.0), false])
 	if p.fase == "noite":
 		l.append(["portao", "%d%%" % int(100.0 * p.portao / p.portao_max()), p.portao < p.portao_max() * 0.35])
 	if p.fase in ["noite", "tarde"]:
@@ -90,6 +98,11 @@ func _draw() -> void:
 		var q := (Vector2(NpcCallChip.MURO.x, NpcCallChip.MURO.z) - eu) / ALCANCE * RAIO
 		disco(c + q.limit_length(RAIO - 9), 11, Color(0.96, 0.88, 0.74))
 		icone("gente", c + q.limit_length(RAIO - 9), 9, Color(0.62, 0.09, 0.04))
+	var o: Variant = jogo.cronicas.alvo()
+	if o != null and not jogo.fundos.ativo(): # o que a história pede, sempre à vista, nem que seja na borda
+		var q := ((o as Vector2) - eu) / ALCANCE * RAIO
+		disco(c + q.limit_length(RAIO - 10), 11, Color(0.99, 0.80, 0.36))
+		icone("livro", c + q.limit_length(RAIO - 10), 9, SEPIA)
 	seta_do_heroi(c, 9.0, -jogo.heroi.rotation.y)
 	_hora(c)
 	var t := "Ensaio" if GameState.is_training_area else "%s %d" % [{"dia": "Dia", "tarde": "Tarde", "noite": "Noite"}.get(jogo.partida.fase, "Dia"), jogo.partida.dia]

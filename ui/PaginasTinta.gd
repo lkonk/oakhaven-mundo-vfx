@@ -5,7 +5,7 @@ extends TracoCalcada
 ## tipos: "lado" (deixa ver a cena), "folha" (velino ao meio), "fala" (lavagem de tinta em baixo); "mapa" e
 ## "comandos" são desenhadas por quem herda. O conteúdo das páginas está em painel_calcada.gd.
 
-const ABAS: Array[String] = ["Herói", "Poderes", "Amuletos", "Cidade", "Opções"]
+const ABAS: Array[String] = ["Herói", "Peças", "Talentos", "Poderes", "Diário", "Cidade", "Opções"]
 const DICAS: Array[String] = ["No instante certo, a defesa apara e deixa o outro aberto.", "Alternar arma e poder faz crescer o laço: cada elo bate mais 7%.", "O brilho em cruz na cara do inimigo avisa a pancada.",
 	"Um fogo aceso na calçada atrasa quem sobe do mar.", "Antes de abrir o portão, repara no pormenor.", "A rebolar atravessam-se os golpes.", "Uma fogueira de vigia guarda a partida e deixa viajar."]
 
@@ -266,7 +266,7 @@ func _linha(r: Rect2, i: int, q: Dictionary, sobre_cena := false) -> void:
 		faixa(pincel, Color(TINTA, 0.62))
 	if not premida:
 		fio(Vector2(r.get_center().x, r.end.y - 1), r.size.x * 0.5, Color(BRASA if q.marca or escolhida else OSSO, 0.60 if q.marca or escolhida else 0.20), 6.0)
-	var cor := TINTA if premida else OSSO
+	var cor: Color = TINTA if premida else q.get("cor", OSSO)
 	var meio := r.get_center().y
 	var x := r.position.x + 42
 	if q.icone != "":

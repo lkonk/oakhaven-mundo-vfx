@@ -48,6 +48,11 @@ var _volta := Vector3.ZERO
 var _volta_lado := 1.0
 ## Males em curso: nome -> [segundos, força]. Os chefes sacodem-nos depressa e não gelam nem flutuam.
 var males := {}
+## O que as armas do herói lhe vão deixando: medidas de runa (0 a 1), fendas do machado, ecos e a veia aberta.
+var medidas := {}
+var fendas := 0
+var ecos := 0
+var veia := 0.0
 var _conta := 0.0 # dano guardado enquanto as engrenagens o prendem
 var _arde := 0.0
 var _puxao := Vector3.ZERO
@@ -112,6 +117,10 @@ func nasce(onde: Vector3, olha := 0.0, extra := {}) -> void:
 	_abalo = 0.0
 	_empurra = Vector3.ZERO
 	males.clear()
+	medidas.clear()
+	fendas = 0
+	ecos = 0
+	veia = 0.0
 	_conta = 0.0
 	_puxao = Vector3.ZERO
 	_alto = 0.0
@@ -242,6 +251,35 @@ func _atordoa(segundos: float) -> void:
 	figura.faz(["ferido", "ferido_b"].pick_random(), {"entra": 0.05, "ritmo": clampf(0.42 / segundos, 0.3, 0.8)})
 
 
+## Enche a medida de uma runa; cheia, o mal acontece.
+func enche(que: String, q: float) -> void:
+	if morto or not ativo:
+		return
+	var j := mestre.jogo
+	var m := float(medidas.get(que, 0.0)) + q * (1.0 + j.partida.soma("mal")) * (0.55 if ficha.chefe else 1.0)
+	medidas[que] = fmod(m, 1.0) if m >= 1.0 else m
+	if m < 1.0:
+		return
+	var peito := global_position + Vector3(0, ficha.altura * 0.6, 0)
+	match que:
+		"fogo":
+			sofre("queima", 5.0, 9.0 * j.partida.fe(), peito)
+		"gelo":
+			sofre("gela", 2.2, 1.0, peito)
+			sofre("abranda", 5.0, 0.55, peito)
+		"veneno":
+			sofre("veneno", 10.0, 5.5 * j.partida.fe(), peito)
+		"sangue":
+			j.efeitos.golpe(peito, Vector3.UP, "carne")
+			j.efeitos.anel(global_position, Color(0.9, 0.12, 0.1), 2.4)
+			AudioBusManager.toca("carne", peito, 3.0)
+			vida -= vida_cheia * (0.04 if ficha.chefe else 0.12)
+			j.hud.numero(peito + Vector3(0, 0.8, 0), vida_cheia * (0.04 if ficha.chefe else 0.12))
+			j.heroi.oficio.hemorragia(self)
+			if vida <= 0.0:
+				_morre()
+
+
 ## Passa o tempo dos males; devolve quanto da velocidade sobra (0 = preso).
 func _passa_males(delta: float) -> float:
 	var v := 1.0
@@ -369,6 +407,8 @@ func leva(dano: float, de: Vector3, forca := 3.0, _tipo := "arma") -> void:
 		dano *= 1.25
 	if aberto > 0.0:
 		dano *= 1.8
+	if veia > 0.0:
+		dano *= 1.2
 	vida -= dano
 	mestre.levou.emit(self, dano)
 	figura.acende(1.0)
@@ -436,6 +476,7 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	_espera = maxf(_espera - delta, 0.0)
 	aberto = maxf(aberto - delta, 0.0)
+	veia = maxf(veia - delta, 0.0)
 	if sobe > 0.0 and not morto:
 		sobe -= delta
 		figura.position.y = -1.9 * clampf(sobe / 1.4, 0.0, 1.0)

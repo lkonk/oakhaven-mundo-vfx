@@ -553,6 +553,125 @@ static func _alabarda() -> ArrayMesh:
 	return _fecha([h, _nome("madeira"), a, _nome("metal"), c, _nome("couro")])
 
 
+## Uma folha de gume: perfil do fio e da costa, com a espessura no meio.
+static func _gume(a: SurfaceTool, fio: Array[Vector3], costa: Array[Vector3]) -> void:
+	for i in fio.size() - 1:
+		for s: float in [-1.0, 1.0]:
+			var k := Vector3(1, 1, s)
+			var q := [costa[i] * k, costa[i + 1] * k, fio[i + 1], fio[i]]
+			if s < 0.0:
+				q.reverse()
+			FormasMundo._quad(a, q[0], q[1], q[2], q[3])
+
+
+static func _machado() -> ArrayMesh:
+	var h := _st()
+	var a := _st()
+	var c := _st()
+	tubo(h, Vector3(0, -0.24, 0), Vector3(0, 0.80, 0), 0.019, 0.016, 7)
+	tubo(c, Vector3(0, -0.12, 0), Vector3(0, 0.12, 0), 0.023, 0.022, 7)
+	cx(a, Vector3(0, 0.70, 0), Vector3(0.07, 0.15, 0.052))
+	var fio: Array[Vector3] = []
+	var costa: Array[Vector3] = []
+	for i in 9:
+		var t := i / 4.0 - 1.0
+		fio.append(Vector3(0.12 + 0.13 * cos(t * 1.25), 0.69 + 0.20 * t - 0.03 * t * t, 0))
+		costa.append(Vector3(0.03 + 0.085 * t * t, 0.70 + 0.115 * t, 0.024 * (1.0 - 0.7 * absf(t))))
+	_gume(a, fio, costa)
+	cx(a, Vector3(-0.065, 0.70, 0), Vector3(0.08, 0.075, 0.045))
+	return _fecha([h, _nome("madeira"), a, _nome("metal"), c, _nome("couro")])
+
+
+static func _foice() -> ArrayMesh:
+	var h := _st()
+	var a := _st()
+	var c := _st()
+	tubo(h, Vector3(0.04, -0.85, 0), Vector3(-0.02, 0.1, 0), 0.018, 0.017, 7)
+	tubo(h, Vector3(-0.02, 0.1, 0), Vector3(0.03, 1.02, 0), 0.017, 0.015, 7)
+	tubo(c, Vector3(-0.02, -0.1, 0), Vector3(-0.015, 0.18, 0), 0.022, 0.021, 7)
+	tubo(a, Vector3(0.02, 0.92, 0), Vector3(0.035, 1.06, 0), 0.028, 0.024, 7)
+	var fio: Array[Vector3] = []
+	var costa: Array[Vector3] = []
+	for i in 13:
+		var t := i / 12.0
+		var b := t * 1.75
+		var p := Vector3(0.03 + 0.78 * sin(b) * 0.92, 1.02 - 0.62 * (1.0 - cos(b)) * 0.72, 0)
+		var l := 0.085 * pow(1.0 - t, 0.6) + 0.002
+		costa.append(p + Vector3(sin(b) * 0.4, cos(b), 0).normalized() * l * 0.35 + Vector3(0, 0, 0.010 * (1.0 - t)))
+		fio.append(p - Vector3(sin(b) * 0.4, cos(b), 0).normalized() * l)
+	_gume(a, fio, costa)
+	return _fecha([h, _nome("madeira"), a, _nome("metal"), c, _nome("couro")])
+
+
+static func _adaga() -> ArrayMesh:
+	var a := _st()
+	var c := _st()
+	tubo(c, Vector3(0, -0.075, 0), Vector3(0, 0.055, 0), 0.016, 0.014, 7)
+	tubo(a, Vector3(0, -0.105, 0), Vector3(0, -0.07, 0), 0.02, 0.022, 7)
+	cx(a, Vector3(0, 0.07, 0), Vector3(0.13, 0.02, 0.026))
+	for s: float in [-1.0, 1.0]:
+		var fio: Array[Vector3] = []
+		var costa: Array[Vector3] = []
+		for i in 6:
+			var t := i / 5.0
+			fio.append(Vector3(s * 0.024 * (1.0 - pow(t, 2.4)), 0.08 + 0.36 * t, 0))
+			costa.append(Vector3(0, 0.08 + 0.36 * t, 0.008 * (1.0 - t * 0.8)))
+		if s < 0.0:
+			_gume(a, fio, costa)
+		else:
+			_gume(a, costa, fio)
+	return _fecha([a, _nome("metal"), c, _nome("couro")])
+
+
+static func _arco_caca() -> ArrayMesh:
+	var h := _st()
+	var c := _st()
+	var f := _st()
+	var antes := Vector3.ZERO
+	for i in 17:
+		var t := i / 8.0 - 1.0
+		var p := Vector3(0.0, 0.74 * t, 0.20 * (1.0 - t * t) - 0.20 - 0.10 * pow(absf(t), 5.0) * -1.0)
+		if i > 0:
+			tubo(h, antes, p, lerpf(0.018, 0.009, absf(t)), lerpf(0.018, 0.009, absf(t)), 6)
+		antes = p
+	tubo(c, Vector3(0, -0.08, 0), Vector3(0, 0.08, 0), 0.023, 0.023, 7)
+	tubo(f, Vector3(0, -0.74, -0.10), Vector3(0, 0.74, -0.10), 0.0022, 0.0022, 4)
+	return _fecha([h, _nome("madeira"), c, _nome("couro"), f, _nome("couro")])
+
+
+static func _seta() -> ArrayMesh:
+	var m := _st()
+	var f := _st()
+	var p := _st()
+	tubo(m, Vector3(0, 0, 0.42), Vector3(0, 0, -0.38), 0.010, 0.010, 5)
+	tubo(f, Vector3(0, 0, -0.38), Vector3(0, 0, -0.50), 0.022, 0.002, 4)
+	for i in 3:
+		cx(p, Vector3(0, 0.03, 0.34).rotated(Vector3.BACK, TAU * i / 3.0), Vector3(0.004, 0.045, 0.14), Vector3(0, 0, TAU * i / 3.0))
+	return _fecha([m, madeira_clara(), f, ferro(), p, pano(Color(0.75, 0.70, 0.60))])
+
+
+static func _vara() -> ArrayMesh:
+	var h := _st()
+	var a := _st()
+	var g := _st()
+	tubo(h, Vector3(0, -0.40, 0), Vector3(0, 0.62, 0), 0.015, 0.017, 7)
+	for y: float in [-0.12, 0.12, 0.60]:
+		tubo(a, Vector3(0, y - 0.015, 0), Vector3(0, y + 0.015, 0), 0.023, 0.023, 8)
+	for i in 3: # três garras a segurar o cristal
+		var r := Vector3(0.055, 0, 0).rotated(Vector3.UP, TAU * i / 3.0)
+		tubo(a, Vector3(0, 0.62, 0), r + Vector3(0, 0.70, 0), 0.010, 0.008, 5)
+		tubo(a, r + Vector3(0, 0.70, 0), r * 0.55 + Vector3(0, 0.84, 0), 0.008, 0.003, 5)
+	for i in 6:
+		var u := Vector3(0.036, 0, 0).rotated(Vector3.UP, TAU * i / 6.0)
+		var v := Vector3(0.036, 0, 0).rotated(Vector3.UP, TAU * (i + 1) / 6.0)
+		for t: Array in [[Vector3(0, 0.66, 0), v + Vector3(0, 0.74, 0), u + Vector3(0, 0.74, 0)], [Vector3(0, 0.86, 0), u + Vector3(0, 0.74, 0), v + Vector3(0, 0.74, 0)]]:
+			for q: Vector3 in t:
+				g.add_vertex(q)
+	var luz := StandardMaterial3D.new()
+	luz.resource_name = "cristal"
+	return _fecha([h, _nome("madeira"), a, _nome("latao"), g, luz])
+
+
 static func _turfa() -> ArrayMesh:
 	var s := _st()
 	var n := 0

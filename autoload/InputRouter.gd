@@ -18,7 +18,8 @@ const ACOES := {
 	"defesa": [[KEY_L], [JOY_BUTTON_LEFT_SHOULDER], [[JOY_AXIS_TRIGGER_LEFT, 1.0]]],
 	"poder": [[KEY_F], [JOY_BUTTON_RIGHT_SHOULDER], []],
 	"troca": [[KEY_E], [JOY_BUTTON_DPAD_RIGHT], []],
-	"troca_tras": [[KEY_Q], [JOY_BUTTON_DPAD_LEFT], []],
+	"troca_tras": [[KEY_Q], [], []],
+	"arma": [[KEY_X], [JOY_BUTTON_DPAD_LEFT], []],
 	"frasco": [[KEY_H], [JOY_BUTTON_DPAD_DOWN], []],
 	"usar": [[KEY_R], [JOY_BUTTON_DPAD_UP], []],
 	"mira": [[KEY_TAB], [JOY_BUTTON_RIGHT_STICK], []],
@@ -42,7 +43,7 @@ const MENUS := {
 ## teclado, Switch, Xbox, PlayStation. Os símbolos (seta, forma) desenham-se em TracoCalcada.glifo.
 const LETRAS := {
 	"golpe": ["J", "Y", "X", "quadrado"], "pesado": ["K", "X", "Y", "triangulo"], "esquiva": ["Shift", "A", "B", "bola"], "salto": ["Espaço", "B", "A", "cruz"],
-	"defesa": ["L", "L", "LB", "L1"], "poder": ["F", "R", "RB", "R1"], "troca": ["E", "seta_dir", "seta_dir", "seta_dir"], "troca_tras": ["Q", "seta_esq", "seta_esq", "seta_esq"], "frasco": ["H", "seta_baixo", "seta_baixo", "seta_baixo"],
+	"defesa": ["L", "L", "LB", "L1"], "poder": ["F", "R", "RB", "R1"], "troca": ["E", "seta_dir", "seta_dir", "seta_dir"], "troca_tras": ["Q", "", "", ""], "arma": ["X", "seta_esq", "seta_esq", "seta_esq"], "frasco": ["H", "seta_baixo", "seta_baixo", "seta_baixo"],
 	"usar": ["R", "seta_cima", "seta_cima", "seta_cima"], "mira": ["Tab", "RS", "RS", "R3"], "correr": ["Ctrl", "LS", "LS", "L3"], "cavalo": ["G", "seta_cima", "seta_cima", "seta_cima"], "menu": ["Esc", "+", "menu", "menu"], "mapa": ["M", "-", "vista", "vista"],
 	"aceita": ["Enter", "A", "A", "cruz"], "volta": ["Esc", "B", "B", "bola"], "aba_tras": ["Q", "L", "LB", "L1"], "aba_frente": ["E", "R", "RB", "R1"]}
 

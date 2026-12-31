@@ -44,7 +44,7 @@ func anima(delta: float) -> void:
 		bicho.malha.set_instance_shader_parameter("clarao", _clarao)
 
 
-func empunha(_nome: String) -> void:
+func empunha(_nome: String, _par := false) -> void:
 	pass
 
 

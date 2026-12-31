@@ -71,7 +71,7 @@ func lanca(i: int) -> void:
 	var p := PowersRegistry.de(i)
 	var h := jogo.heroi
 	_folego = PowersRegistry.FOLEGO
-	_descansos[i] = float(p.descanso) * (0.35 if GameState.is_training_area else 1.0)
+	_descansos[i] = float(p.descanso) * (0.35 if GameState.is_training_area else 1.0) * h.oficio.descanso(int(p.gemas))
 	if not GameState.is_training_area:
 		h.fulgor -= float(p.gemas)
 	var a := h.alvo if h.preso else jogo.mestre.mais_perto(h.global_position, h.frente(), 18.0)
@@ -140,6 +140,14 @@ func _acerta(i: InimigoCalcada, p: Dictionary, x: float, de: Vector3, a: Diction
 	if float(a.get("abala", 0.0)) > 0.0:
 		i.abala(float(a.abala))
 	jogo.heroi.fsm.elo("feitico")
+	jogo.heroi.oficio.feitico(i, de)
+
+
+## Uma pancada que acerta adianta os descansos.
+func adianta(seg: float) -> void:
+	if seg > 0.0:
+		for i: int in _descansos:
+			_descansos[i] = maxf(float(_descansos[i]) - seg, 0.0)
 
 
 # ---------- O que protege ----------

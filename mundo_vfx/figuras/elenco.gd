@@ -87,6 +87,8 @@ static func materia(quem: String, parte: String) -> ShaderMaterial:
 			v = {"cor_tex": "aco.jpg", "normal_tex": "aco_n.png", "tinta": Color(0.27, 0.17, 0.10), "rugoso": 0.85, "relevo": 0.6}
 		"couro":
 			v = {"normal_tex": "aco_n.png", "tinta": Color(0.085, 0.05, 0.032), "rugoso": 0.7, "relevo": 0.7}
+		"cristal":
+			v = {"tinta": Color(0.25, 0.45, 0.7), "cor_brilho": Color(0.45, 0.78, 1.0), "brilho": 1.5, "relevo": 0.0, "lama": 0.0}
 		"osso":
 			v = {"normal_tex": "aco_n.png", "tinta": Color(0.40, 0.35, 0.26), "rugoso": 0.6, "relevo": 0.5, "lama": 0.0}
 		"brasa":
@@ -132,8 +134,8 @@ static func arma(nome: String) -> MeshInstance3D:
 		n.mesh = nova
 		n.name = nome
 		return n
-	if nome == "alabarda":
-		n.mesh = PecasCalcada.da("alabarda")
+	if nome in ["alabarda", "machado", "foice", "adagas", "arco", "vara"]:
+		n.mesh = PecasCalcada.da({"adagas": "adaga", "arco": "arco_caca"}.get(nome, nome))
 		n.name = nome
 		return n
 	var o: MeshInstance3D = _armas.find_child(nome, true, false)

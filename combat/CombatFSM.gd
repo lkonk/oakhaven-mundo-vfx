@@ -28,6 +28,7 @@ var t := 0.0
 ## Ordem guardada: quem aperta cedo não a perde. A janela, em segundos, escolhe-se nas Opções.
 var ordem := ""
 var laco := 0
+var laco_firme := false # talento: dura o dobro e vai até oito
 ## Mira presa: só dá o alvo; a câmera acompanha-o, mas a mão do jogador manda sempre.
 var preso := false
 var alvo: InimigoCalcada
@@ -87,11 +88,11 @@ func corta() -> bool:
 func elo(tipo: String) -> void:
 	if tipo == _elo:
 		return
-	if _elo != "" and laco < LACO_MAX:
+	if _elo != "" and laco < (8 if laco_firme else LACO_MAX):
 		laco += 1
 		enlacou.emit(laco)
 	_elo = tipo
-	_laco_t = LACO_SEG
+	_laco_t = LACO_SEG * (2.0 if laco_firme else 1.0)
 
 
 func bonus() -> float:
@@ -100,7 +101,7 @@ func bonus() -> float:
 
 ## 1 = acabado de dar, 0 = prestes a desfazer-se.
 func folga_do_laco() -> float:
-	return clampf(_laco_t / LACO_SEG, 0.0, 1.0) if laco > 0 else 0.0
+	return clampf(_laco_t / (LACO_SEG * (2.0 if laco_firme else 1.0)), 0.0, 1.0) if laco > 0 else 0.0
 
 
 func desfaz_laco() -> void:

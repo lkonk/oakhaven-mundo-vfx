@@ -15,6 +15,8 @@ var _efeito: Array = []
 var _bola: MeshInstance3D
 var _cauda: GPUParticles3D
 var _luz: OmniLight3D
+var _feridos: Array[InimigoCalcada] = [] # quem já levou deste tiro, se atravessa
+var _volta := false
 
 
 func prepara(j: JogoCalcada) -> void:
@@ -33,13 +35,18 @@ func prepara(j: JogoCalcada) -> void:
 	set_physics_process(false)
 
 
-## tipo: "chama", "lanca", "virote" (do nosso lado) ou "alma" (contra o herói).
+## tipo: "chama", "lanca", "virote", "seta", "setaforte", "machado", "luz", "magia" (do nosso lado) ou "alma" (contra o herói).
 ## efeito: [nome, segundos, força] que deixa em quem acerta.
 func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3, efeito: Array = []) -> void:
 	_tipo = tipo
 	_efeito = efeito
 	var amigo := tipo != "alma"
-	var haste := tipo in ["lanca", "virote"]
+	var haste := tipo in ["lanca", "virote", "seta", "setaforte", "machado"]
+	_feridos.clear()
+	_volta = false
+	if haste:
+		_haste.mesh = PecasCalcada.da("machado" if tipo == "machado" else "seta" if tipo.begins_with("seta") else "virote")
+		_haste.rotation = Vector3.ZERO
 	_haste.visible = haste
 	_bola.visible = not haste
 	_luz.visible = not haste
@@ -51,7 +58,8 @@ func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3, efe
 	ativo = true
 	visible = true
 	set_physics_process(true)
-	var cores := [Color(0.5, 0.05, 0.0), Color(1.0, 0.35, 0.06), Color(1.0, 0.85, 0.5)] if amigo else [Color(0.0, 0.25, 0.25), Color(0.15, 0.85, 0.7), Color(0.8, 1.0, 0.95)]
+	var claro := tipo == "luz"
+	var cores: Array = [Color(0.08, 0.2, 0.55), Color(0.45, 0.75, 1.0), Color(0.92, 0.98, 1.0)] if claro else [Color(0.5, 0.05, 0.0), Color(1.0, 0.35, 0.06), Color(1.0, 0.85, 0.5)] if amigo else [Color(0.0, 0.25, 0.25), Color(0.15, 0.85, 0.7), Color(0.8, 1.0, 0.95)]
 	var m: ShaderMaterial = _bola.material_override
 	m.set_shader_parameter("cor_borda", cores[0])
 	m.set_shader_parameter("cor_meio", cores[1])
@@ -60,8 +68,8 @@ func voa(de: Vector3, alvo: Node3D, dano: float, tipo: String, dir: Vector3, efe
 	_luz.light_color = cores[1]
 	_luz.light_energy = 0.8
 	_cauda.restart()
-	var d := (_mira() - de).normalized() if alvo and tipo != "magia" else dir # a magia sai aberta e curva depois
-	_v = d * (34.0 if haste else 17.0 if amigo else 9.5)
+	var d := (_mira() - de).normalized() if alvo and tipo not in ["magia", "machado"] else dir # a magia sai aberta e curva depois
+	_v = d * (20.0 if tipo == "machado" else 46.0 if tipo.begins_with("seta") else 34.0 if haste else 24.0 if claro else 17.0 if amigo else 9.5)
 	if haste:
 		look_at(global_position + d, Vector3.UP if absf(d.y) < 0.95 else Vector3.RIGHT)
 
@@ -74,25 +82,48 @@ func _physics_process(delta: float) -> void:
 	if not _amigo:
 		delta *= jogo.mestre.tempo_em(global_position)
 	_t += delta
-	if _alvo and is_instance_valid(_alvo) and _t < 1.3:
+	if _tipo == "machado":
+		_haste.rotate_object_local(Vector3.BACK, -delta * 19.0)
+		if _t > 0.5 and not _volta: # dá a volta: quem levou pode levar outra vez
+			_volta = true
+			_feridos.clear()
+		if _volta:
+			var casa := jogo.heroi.global_position + Vector3(0, 1.2, 0) - global_position
+			_v = _v.lerp(casa.normalized() * 24.0, 1.0 - exp(-7.0 * delta))
+			if casa.length() < 1.3 or _t > 2.6:
+				jogo.heroi.apanha_arma()
+				_acaba()
+				return
+	elif _alvo and is_instance_valid(_alvo) and _t < 1.3:
 		var quer := (_mira() - global_position).normalized() * _v.length()
 		_v = _v.lerp(quer, 1.0 - exp(-(6.0 if _amigo else 2.0) * delta)).normalized() * _v.length()
 	var antes := global_position
 	global_position += _v * delta
 	var bateu := global_position.y < maxf(jogo.mundo.altura(global_position.x, global_position.z), MapaMundo.MAR) or _t > 3.0
+	if _tipo == "machado":
+		bateu = false
 	var q := PhysicsRayQueryParameters3D.create(antes, global_position, 1)
-	if not bateu and get_world_3d().direct_space_state.intersect_ray(q):
+	var fura := _tipo in ["setaforte", "machado"]
+	if _tipo != "machado" and not bateu and get_world_3d().direct_space_state.intersect_ray(q):
 		bateu = true
 	if _amigo:
 		for i in jogo.mestre.vivos():
+			if i in _feridos:
+				continue
 			if ((i.global_position + Vector3(0, i.ficha.altura * 0.5, 0) - global_position) * Vector3(1, 0.5, 1)).length() < i.ficha.raio + 0.4:
-				i.leva(_dano, antes - _v, 2.5, "feitico" if _tipo == "magia" else "arma")
+				if _tipo in ["magia", "virote"]:
+					i.leva(_dano, antes - _v, 2.5, "feitico" if _tipo == "magia" else "arma")
+				else:
+					jogo.heroi.oficio.acerta(i, _dano, antes - _v, 2.5, fura, fura)
 				if not _efeito.is_empty():
 					i.sofre(_efeito[0], _efeito[1], _efeito[2], antes)
 				if _tipo != "virote":
 					jogo.heroi.fsm.elo("feitico" if _tipo == "magia" else "arma")
-				if _tipo in ["chama", "lanca"]:
+				if _tipo not in ["magia", "virote"]:
 					jogo.heroi.acende_fulgor(0.09)
+				if fura:
+					_feridos.append(i)
+					continue
 				bateu = true
 				break
 	elif _aparado():

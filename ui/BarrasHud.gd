@@ -38,7 +38,7 @@ func avanca(delta: float) -> void:
 			_chefe_lento = lerpf(_chefe_lento, maxf(_chefe.vida, 0.0) / _chefe.vida_cheia, 1.0 - exp(-3.0 * delta))
 	var cheio := h.vida >= h.vida_max * 0.995 and h.folego >= h.folego_max * 0.98 and hud.calma > 0.9
 	_forca = move_toward(_forca, 0.66 if cheio else 1.0, delta * (0.8 if cheio else 5.0))
-	assina([h.fsm.laco, int(h.fsm.folga_do_laco() * 20.0), int(h.vida * 2.0), int(_vida_lenta * 400.0), h.vida_max, int(h.folego), int(h.aprumo), int(h.fulgor * 40.0), h.calor, int(h.curar_em * 4.0),
+	assina([h.fsm.laco, int(h.fsm.folga_do_laco() * 20.0), int(h.vida * 2.0), int(_vida_lenta * 400.0), h.vida_max, int(h.folego), int(h.aprumo), int(h.fulgor * 40.0), h.calor, h.oficio.familia, int(h.oficio.carga), int(h.curar_em * 4.0),
 		p.xp, p.pontos, p.gente, p.turfa, p.ferro, p.moedas, int(hud.calma * 20.0), int(_forca * 30.0),
 		_mostra_chefe(), int(_chefe_lento * 400.0) if _chefe else 0, int(_chefe.vida) if _chefe else 0, margem])
 
@@ -79,7 +79,12 @@ func _draw() -> void:
 		if q > 0.02:
 			losango(c, 7.0 * q, FULGOR if q >= 1.0 else Color(0.32, 0.48, 0.58))
 		losango(c, 8.6, Color(OSSO, 0.62), false)
-	if p.heroi == "fernao":
+	if h.oficio.carga_max > 0: # a medida da segunda arma
+		for i in h.oficio.carga_max:
+			var c := g + Vector2(82 + i * 15, 0)
+			losango(c, 5.6, Color(TINTA, 0.8))
+			losango(c, 4.6, h.ficha.rasto if h.oficio.carga >= i + 0.99 else Color(OSSO, 0.28), h.oficio.carga >= i + 0.99)
+	elif p.heroi == "fernao":
 		for i in 5:
 			icone("brasa", g + Vector2(80 + i * 16, 0), 8, Color(BRASA, 1.0) if i < h.calor else Color(OSSO, 0.28))
 	elif p.heroi == "gaspar" and h.curar_em > 0.0:

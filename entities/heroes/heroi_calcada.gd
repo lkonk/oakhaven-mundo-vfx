@@ -22,6 +22,7 @@ var ficha := {}
 var figura: Figura
 var quem := "brites"
 var fsm := CombatFSM.new()
+var oficio := OficioCalcada.new(self)
 var estado: int:
 	get:
 		return fsm.estado
@@ -122,12 +123,38 @@ func veste(q: String) -> void:
 	ManchaContacto.junta(figura, 0.42)
 	if figura.capa:
 		figura.capa.arruma()
-	_rasto.para()
-	_rasto.cor = ficha.rasto
 	calor = 0
 	if estado != E.DEAD:
 		estado = E.IDLE
+	pega_arma()
 	mede()
+
+
+## Põe na mão a arma que a partida diz, com os golpes dela.
+func pega_arma() -> void:
+	var f := oficio.toma()
+	var base: Dictionary = DadosCalcada.HEROIS[quem]
+	ficha = ArmasLivres.ficha(base, f) if f != "" else base.duplicate()
+	ficha.rasto = oficio.cor(ficha.rasto)
+	figura.empunha(f if f != "" else Elenco.LISTA[quem].arma, f == "adagas")
+	figura.arma.visible = true
+	_rasto.para()
+	_rasto.cor = ficha.rasto
+	fsm.laco_firme = jogo.partida.sabe("v2")
+	calor = 0
+
+
+## Troca entre a arma do ofício e a segunda.
+func troca_arma() -> void:
+	if morto or not (fsm.livre() or estado in [E.RIDE, E.AIR]) or _braco != "":
+		return
+	jogo.partida.outra = not jogo.partida.outra
+	jogo.partida.acerta_soma()
+	pega_arma()
+	mede()
+	figura.acende(0.25)
+	AudioBusManager.toca("metal", global_position, -8.0)
+	jogo.hud.aviso(ficha.arma if oficio.familia == "" else String(jogo.partida.na_mao().get("n", ficha.arma)))
 
 
 ## Volta a ler vida, fôlego e aprumo da partida (nível, atributos, melhorias).
@@ -142,7 +169,7 @@ func mede() -> void:
 
 
 func acende_fulgor(q: float) -> void:
-	fulgor = minf(fulgor + q * (1.4 if jogo.partida.tem("lagrima") else 1.0), 3.0)
+	fulgor = minf(fulgor + q * (1.4 if jogo.partida.tem("lagrima") else 1.0) * (1.25 if jogo.partida.sabe("c3") else 1.0), 3.0)
 
 
 ## Guarda o comando por um instante: quem aperta cedo não o perde.
@@ -185,10 +212,11 @@ func _physics_process(delta: float) -> void:
 	if jogo == null:
 		return
 	fsm.passo(delta)
+	oficio.quadro(delta)
 	_invencivel = maxf(_invencivel - delta, 0.0)
 	_repouso += delta
 	if estado in [E.IDLE, E.MOVE, E.PARRY, E.SWIM, E.DRINK, E.RIDE]:
-		folego = minf(folego + delta * (34.0 if estado != E.PARRY else 13.0), folego_max)
+		folego = minf(folego + delta * (34.0 if estado != E.PARRY else 13.0) * (1.2 if jogo.partida.sabe("levada") else 1.0), folego_max)
 	aprumo = minf(aprumo + delta * (14.0 if estado != E.PARRY else 3.0), aprumo_max)
 	curar_em = maxf(curar_em - delta, 0.0)
 	if vida < vida_max and not morto and (jogo.partida.tem("lia") or _repouso > 9.0):
@@ -286,7 +314,7 @@ func _physics_process(delta: float) -> void:
 			if not _lancou and _t > 0.62:
 				_lancou = true
 				frascos -= 1
-				vida = minf(vida + vida_max * 0.45, vida_max)
+				vida = minf(vida + vida_max * 0.45 * (1.0 + jogo.partida.soma("cura")), vida_max)
 				vida_mudou.emit(vida, vida_max)
 				AudioBusManager.toca("cura", global_position)
 				jogo.efeitos.brilho(global_position + Vector3(0, 1.2, 0), 1.6, Color(0.9, 0.55, 0.25))
@@ -328,6 +356,8 @@ func _physics_process(delta: float) -> void:
 	velocity.z = lerpf(velocity.z, vai.z + _empurra.z, k)
 	_vy = velocity.y
 	velocity.y = -2.0 if no_chao and velocity.y <= 0.0 else velocity.y - GRAVIDADE * (1.0 if velocity.y > 0.0 else 1.35) * delta
+	if collision_mask == 1 and estado != E.ATTACK:
+		collision_mask = 3
 	if estado in [E.IDLE, E.MOVE, E.AIR, E.DRINK] and forca > 0.05 or estado == E.DODGE:
 		_vira(delta, _dir if estado == E.DODGE else rumo, 14.0 if estado == E.DODGE else 10.0 if no_chao else 4.0)
 	floor_max_angle = deg_to_rad(70.0 if global_position.y < agua + 3.6 else 52.0)
@@ -365,7 +395,7 @@ func _velocidade(rumo: Vector3, forca: float) -> Vector3:
 	var v := lerpf(0.9, ANDA, forca / 0.55) if forca < 0.55 else lerpf(ANDA, CORRE, inverse_lerp(0.55, 0.9, minf(forca, 0.9)))
 	if forca > 0.985 and InputRouter.disparar and folego > 1.0:
 		v = DISPARA
-	return rumo.normalized() * v * float(ficha.passo)
+	return rumo.normalized() * v * float(ficha.passo) * (1.0 + jogo.partida.soma("vel"))
 
 
 func _vira(delta: float, dir: Vector3, rapidez: float) -> void:
@@ -433,7 +463,7 @@ func _salta() -> void:
 	estado = E.AIR
 	_t = 0.0
 	_no_ar = 1.0
-	velocity.y = SALTO
+	velocity.y = SALTO * (1.12 if jogo.partida.sabe("vao") else 1.0)
 	figura.faz("salto", {"entra": 0.05, "ritmo": 1.5, "sai": 0.25})
 	get_tree().create_timer(0.5, false, true).timeout.connect(func() -> void:
 		if estado == E.AIR and figura.acao == "salto":
@@ -458,7 +488,8 @@ func _aterra() -> void:
 
 func _rola() -> void:
 	fsm.ordem = ""
-	folego = maxf(folego - float(ficha.get("rola", 18.0)) * (0.5 if jogo.partida.tem("penas") else 1.0), 0.0)
+	folego = maxf(folego - float(ficha.get("rola", 18.0)) * (0.5 if jogo.partida.tem("penas") else 1.0) * (0.7 if jogo.partida.sabe("fuso") else 1.0), 0.0)
+	oficio.esquivou()
 	estado = E.DODGE
 	_t = 0.0
 	_dir = _rumo().normalized() if mover.length() > 0.2 else frente()
@@ -475,6 +506,7 @@ func _ataca(g: Dictionary) -> void:
 	folego -= 9.0 if not g.get("forte", false) else 18.0
 	estado = E.ATTACK
 	_t = 0.0
+	g = oficio.prepara(g)
 	_golpe = g
 	_bateu = 0
 	var a := alvo if preso else jogo.mestre.mais_perto(global_position, _rumo() if mover.length() > 0.2 else frente(), float(ficha.chega))
@@ -482,18 +514,26 @@ func _ataca(g: Dictionary) -> void:
 	figura.faz(g.a, {"ritmo": g.get("ritmo", 1.0), "entra": 0.07, "sai": 0.22})
 	if not g.has("tiro") and not g.has("circulo"):
 		_rasto.comeca(figura)
+	if g.get("atravessa", false): # passa por entre eles
+		_invencivel = maxf(_invencivel, 0.4)
+		collision_mask = 1
+	if g.get("recua", false):
+		_corre_poder = -_dir * 15.0
+		_corre_t = 0.24
+		_invencivel = maxf(_invencivel, 0.3)
 
 
 func _quadro_golpe(rumo: Vector3, forca: float) -> Vector3:
 	var c: float = _t * float(_golpe.get("ritmo", 1.0))
 	var bate: float = _golpe.bate
+	var chega_se := 1.0 if not _golpe.get("atravessa", false) else -9.0
 	_vira(get_physics_process_delta_time(), _dir, 16.0 if c < bate else 0.0)
 	if _bateu == 0 and c >= bate or _bateu == 1 and _golpe.has("bate2") and c >= float(_golpe.bate2):
 		_bateu += 1
 		_bate()
 	if c >= bate + 0.13 and (_bateu > 1 or not _golpe.has("bate2") or c > float(_golpe.bate2) + 0.1):
 		_rasto.para()
-		if fsm.ordem == "golpe" and _golpe in ficha.combo:
+		if fsm.ordem == "golpe" and _golpe.get("de", _golpe) in ficha.combo:
 			_passo_n = (_passo_n + 1) % ficha.combo.size()
 			_ataca(ficha.combo[_passo_n])
 			return Vector3.ZERO
@@ -514,7 +554,7 @@ func _quadro_golpe(rumo: Vector3, forca: float) -> Vector3:
 		var q := alvo if preso and alvo else jogo.mestre.mais_perto(global_position, _dir, 5.0)
 		if q:
 			d = ((q.global_position - global_position) * Vector3(1, 0, 1)).length() - q.ficha.raio
-	if float(_golpe.passo) > 0.0 and c > bate - 0.2 and c < bate + 0.03 and d > 1.0:
+	if float(_golpe.passo) > 0.0 and c > bate - 0.2 and c < bate + 0.03 and d > chega_se:
 		return _dir * float(_golpe.passo) / 0.23
 	return Vector3.ZERO
 
@@ -529,10 +569,8 @@ func _bate() -> void:
 		jogo.abre_circulo(jogo.no_chao(global_position))
 		return
 	if _golpe.has("tiro"):
-		var chama: bool = _golpe.tiro == "chama"
-		var de := figura.arma.global_transform * Vector3(0, 0.84, 0) if chama else global_position + Vector3(0, 1.5, 0) + _dir * 0.5
-		jogo.atira(de, mira, peso, _golpe.tiro, _dir)
-		AudioBusManager.toca("fogo" if chama else "corta", global_position, -3.0)
+		_dispara(peso, mira)
+		oficio.remata(_golpe, global_position, _dir, peso)
 		return
 	var centro := global_position + _dir * 0.4
 	if _golpe.has("chao"):
@@ -544,8 +582,9 @@ func _bate() -> void:
 	if _golpe.has("lua"):
 		jogo.efeitos.meia_lua(global_position + Vector3(0, 1.05, 0), rotation.y, float(_golpe.raio), ficha.rasto)
 	var arco: float = _golpe.arco if not _golpe.has("chao") else 360.0
-	var n := jogo.mestre.fere(centro, _golpe.raio, peso, _dir, arco, 5.0 if forte else 2.5, 2.0 if quem == "mecia" else 1.3)
-	if quem == "fernao":
+	var n := oficio.fere(centro, _golpe.raio, peso, _dir, arco, 5.0 if forte else 2.5, _golpe)
+	oficio.remata(_golpe, centro, _dir, peso)
+	if quem == "fernao" and oficio.familia == "":
 		if _golpe.has("calor") and calor >= 5:
 			calor = 0
 			jogo.efeitos.anel(centro, Color(1.0, 0.42, 0.1), 6.0)
@@ -555,7 +594,7 @@ func _bate() -> void:
 			n += jogo.mestre.fere(centro, 5.5, 70.0 * p.forca(), Vector3.ZERO, 360.0, 9.0)
 		elif n > 0:
 			calor = mini(calor + 1, 5)
-	if p.tem("brasa") and _golpe == ficha.combo[2]:
+	if p.tem("brasa") and _golpe.get("de", {}) == ficha.combo[2]:
 		jogo.efeitos.anel(centro, Color(1.0, 0.4, 0.1), 4.0)
 		jogo.mestre.fere(centro, 3.8, 16.0 * p.fe(), Vector3.ZERO, 360.0, 2.0)
 	if n > 0:
@@ -565,12 +604,35 @@ func _bate() -> void:
 		jogo.impacto.para(0.085 if forte else 0.045)
 
 
+func _dispara(peso: float, mira: InimigoCalcada) -> void:
+	var t: String = _golpe.tiro
+	var de := global_position + Vector3(0, 1.5 if estado != E.RIDE else 2.6, 0) + _dir * 0.5
+	if t in ["chama", "luz"]:
+		de = figura.arma.global_transform * Vector3(0, 0.84, 0)
+	var n := int(_golpe.get("leque", 1))
+	for i in n:
+		var lado := (i - (n - 1) * 0.5) * 0.2
+		jogo.atira(de, mira if lado == 0.0 or t == "luz" else null, peso, t, _dir.rotated(Vector3.UP, lado))
+	AudioBusManager.toca("fogo" if t == "chama" else "corta", global_position, -3.0)
+	if t == "machado" or t == "setaforte":
+		jogo.camara.golpe(_dir, 0.16)
+	if t == "machado": # vai e volta
+		figura.arma.visible = false
+
+
+## O machado voltou à mão.
+func apanha_arma() -> void:
+	if not figura.arma.visible:
+		figura.arma.visible = true
+		AudioBusManager.toca("metal", global_position, -6.0)
+
+
 func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = null) -> void:
 	if morto:
 		return
 	if _invencivel > 0.0:
 		return
-	dano *= jogo.magia.passa_dano()
+	dano *= jogo.magia.passa_dano() * (1.0 - jogo.partida.soma("defesa"))
 	dano *= float(DadosCalcada.DIFICULDADES[jogo.partida.dificuldade].dano)
 	if jogo.partida.tem("sal") and quem_bate and quem_bate.ficha.quem in ["afogado", "rastejo", "lanceiro"]:
 		dano *= 0.8
@@ -578,7 +640,7 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 	if estado == E.PARRY and frente().dot(-fora) > 0.2:
 		var peito := global_position + frente() * 0.6 + Vector3(0, 1.25, 0)
 		jogo.efeitos.aparo(peito)
-		if _t < 0.26:
+		if _t < oficio.janela():
 			AudioBusManager.toca("aparo", peito, 3.0)
 			jogo.impacto.para(0.11)
 			jogo.camara.treme(0.3)
@@ -586,6 +648,7 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 			figura.faz("aparar", {"torso": true, "ritmo": 1.6, "entra": 0.03})
 			if quem_bate:
 				quem_bate.aparado()
+			oficio.aparou(quem_bate)
 			_invencivel = 0.3
 			acende_fulgor(0.4)
 			aprumo = minf(aprumo + 18.0, aprumo_max)
@@ -594,7 +657,7 @@ func leva(dano: float, de: Vector3, forte: bool, quem_bate: InimigoCalcada = nul
 				vida_mudou.emit(vida, vida_max)
 			return
 		AudioBusManager.toca("metal", peito)
-		aprumo -= dano * (1.5 if forte else 1.1)
+		aprumo -= dano * (1.5 if forte else 1.1) * oficio.custo_guarda()
 		dano *= 0.2
 		_empurra = fora * 4.0
 		_repouso = 0.0
@@ -640,6 +703,12 @@ func _perde(dano: float) -> void:
 		_invencivel = 2.0
 		vida_mudou.emit(vida, vida_max)
 		jogo.hud.aviso("A corda partiu-se")
+		return
+	if vida <= 0.0 and oficio.segura():
+		vida = vida_max * 0.25
+		_invencivel = 2.0
+		vida_mudou.emit(vida, vida_max)
+		jogo.hud.aviso("A última porta aguentou")
 		return
 	if vida <= 0.0:
 		if estado == E.RIDE:
@@ -719,7 +788,7 @@ func cura_tudo() -> void:
 func _nada(delta: float, rumo: Vector3, forca: float) -> void:
 	var fundo := jogo.mundo.altura(global_position.x, global_position.z)
 	var y := MapaMundo.MAR - 1.32 + 0.05 * sin(_t * 1.8)
-	velocity = velocity.lerp(rumo * 2.6, 1.0 - exp(-3.0 * delta))
+	velocity = velocity.lerp(rumo * (3.9 if jogo.partida.sabe("mare") else 2.6), 1.0 - exp(-3.0 * delta))
 	velocity.y = (y - global_position.y) * 4.0
 	if forca > 0.1 and figura.acao != "nadar":
 		figura.faz("nadar", {"entra": 0.4})
@@ -893,7 +962,7 @@ func _golpe_na_sela(forte: bool) -> void:
 		if base.has("circulo"):
 			base = ficha.combo[0]
 	_passo_n += 1
-	_golpe = base.duplicate()
+	_golpe = oficio.prepara(base)
 	var perto := float(ficha.chega) < 9.0
 	if perto:
 		_golpe.raio = float(_golpe.raio) + 1.2
@@ -932,7 +1001,7 @@ func _bracos(delta: float) -> void:
 			if not _lancou and _braco_t > 0.62:
 				_lancou = true
 				frascos -= 1
-				recebe_vida(vida_max * 0.45)
+				recebe_vida(vida_max * 0.45 * (1.0 + jogo.partida.soma("cura")))
 				AudioBusManager.toca("cura", global_position)
 				jogo.efeitos.brilho(global_position + Vector3(0, 2.2, 0), 1.6, Color(0.9, 0.55, 0.25))
 			if _braco_t < 1.05:
@@ -942,6 +1011,11 @@ func _bracos(delta: float) -> void:
 
 
 func _segura_no_mundo() -> void:
+	if FundoCalcada.dentro(global_position):
+		if global_position.y < FundoCalcada.SITIO.y - 2.0:
+			global_position.y = FundoCalcada.SITIO.y + 0.2
+			velocity.y = 0.0
+		return
 	var m := jogo.mundo.mapa.altura(global_position.x, global_position.z)
 	if global_position.y < m - 1.2:
 		global_position.y = m + 0.1

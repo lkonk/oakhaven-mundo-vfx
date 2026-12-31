@@ -20,6 +20,10 @@ var vfx: VfxLancador
 var impacto: HitstopController
 var magia: MagiaCalcada
 var vigilia: VigiliaCalcada
+var cronicas: CronicasCalcada
+var colegios: ColegiosCalcada
+var fundos: FundosCalcada
+var cidades: CidadesCalcada
 var moradores: Array[MoradorCalcada] = []
 ## O tempo anda (não há menu, carga nem conversa por cima).
 var a_correr := false
@@ -97,6 +101,18 @@ func _ready() -> void:
 	for d in DadosCalcada.GENTE:
 		moradores.append(_gente(d))
 		await _quadros(1)
+	cronicas = CronicasCalcada.new()
+	add_child(cronicas)
+	cronicas.prepara(self)
+	colegios = ColegiosCalcada.new()
+	add_child(colegios)
+	colegios.prepara(self)
+	fundos = FundosCalcada.new()
+	add_child(fundos)
+	fundos.prepara(self)
+	cidades = CidadesCalcada.new()
+	add_child(cidades)
+	cidades.prepara(self)
 	_poe_colheitas()
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE * 2.0
@@ -186,8 +202,10 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 	magia.limpa()
 	_lugares_vivos.clear()
 	_tira_viajantes()
+	fundos.larga()
 	troca.call()
 	var p := partida
+	p.acerta_pecas()
 	heroi.morto = false
 	heroi.veste(p.heroi)
 	heroi.cura_tudo()
@@ -210,6 +228,8 @@ func _troca_partida(troca: Callable, sitio := {}) -> void:
 	for i in mundo.folhas.size():
 		mundo.folhas[i].visible = i not in p.folhas
 	_mostra_colheitas()
+	cronicas.retoma()
+	colegios.retoma()
 	vigilia.retoma()
 	AudioBusManager.musica("tarde" if p.fase == "tarde" else "dia")
 	if sitio.is_empty():
@@ -229,6 +249,8 @@ func muda_para(onde: Vector3, olha: float, no_escuro := Callable()) -> void:
 	a_correr = false
 	AudioBusManager.diz("viagem")
 	await hud.cobre(true)
+	if fundos.ativo() and not FundoCalcada.dentro(onde):
+		fundos.larga()
 	if no_escuro.is_valid():
 		no_escuro.call()
 	await _firma(onde, olha)
@@ -322,14 +344,19 @@ func _acao(nome: String, desce: bool) -> void:
 		"usar":
 			if not _usavel.is_empty():
 				(_usavel.faz as Callable).call()
-			else:
+			elif not fundos.ativo():
 				heroi.cavalo()
 		"cavalo":
-			heroi.cavalo()
+			if fundos.ativo():
+				hud.aviso("O cavalo ficou lá em cima")
+			else:
+				heroi.cavalo()
 		"troca":
 			_troca(1)
 		"troca_tras":
 			_troca(-1)
+		"arma":
+			heroi.troca_arma()
 		"mira":
 			_mira()
 		_:
@@ -372,7 +399,7 @@ func _process(delta: float) -> void:
 		_vista = 0.0
 		_usavel = _procura_usavel()
 		_ve_lugares()
-	if partida.fase == "dia" and not GameState.is_training_area:
+	if partida.fase == "dia" and not GameState.is_training_area and not fundos.ativo():
 		_ve_caravana()
 		_acaso += delta
 		if _acaso > 28.0:
@@ -403,7 +430,7 @@ func _ve_lugares() -> void:
 		_no_lugar = id
 		if id != "":
 			_entra_no_lugar(l)
-	if partida.fase == "noite" or GameState.is_training_area:
+	if partida.fase == "noite" or GameState.is_training_area or fundos.ativo():
 		return
 	for q in LugaresCalcada.LISTA:
 		var d := (q.em as Vector2).distance_to(Vector2(h.x, h.z)) - float(q.raio)
@@ -427,6 +454,7 @@ func _entra_no_lugar(l: Dictionary) -> void:
 	var novo: bool = not partida.viu(l.id)
 	if l.id not in partida.vistos:
 		partida.vistos.append(l.id)
+		partida.conta("vistos")
 	if partida.fase == "noite" or heroi.preso:
 		return
 	if novo:
@@ -528,6 +556,9 @@ func _morreu(i: InimigoCalcada) -> void:
 	partida.ganha("xp", int(i.ficha.xp * peso))
 	partida.ganha("moedas", int((randi_range(1, 3) + i.ficha.xp / 12) * peso))
 	partida.anda_recado("mata", onde)
+	partida.conta(onde)
+	if not i.ficha.chefe and i.nome == "" and randf() < 0.055 + 0.008 * i.nivel:
+		_deixa_peca(RegrasCalcada.gera(partida, i.nivel))
 	partida.azar += 1
 	if randf() < DadosCalcada.SAQUE.acaso or partida.azar >= int(DadosCalcada.SAQUE.piedade):
 		partida.azar = 0
@@ -539,6 +570,7 @@ func _morreu(i: InimigoCalcada) -> void:
 	if not i.ficha.chefe and not _lugar(i.lugar).is_empty():
 		if not mestre.vivos().any(func(o: InimigoCalcada) -> bool: return o != i and o.lugar == i.lugar and not o.ficha.chefe):
 			partida.limpos[i.lugar] = partida.dia
+			partida.conta("limpou")
 			partida.ganha("xp", 25)
 			hud.nota("%s está em silêncio" % _lugar(i.lugar).get("nome", ""), "xp")
 
@@ -550,6 +582,13 @@ func _caiu_senhor(i: InimigoCalcada) -> void:
 		hud.titulo("Ausenda calou-se", "O mar ficou à escuta.")
 		return
 	AudioBusManager.diz("badalada", 3.0)
+	if RegrasCalcada.t("tesouros").has(i.ficha.quem):
+		_deixa_peca(RegrasCalcada.tesouro(partida, i.ficha.quem, clampi(i.nivel + 1, 3, 6)))
+	else:
+		_deixa_peca(RegrasCalcada.gera(partida, i.nivel, {"min": 2 if i.ficha.chefe else 1}))
+	if i.ficha.chefe or randf() < 0.45:
+		ganha_runa()
+	partida.conta("elite")
 	if not i.ficha.chefe: # veterano de um lugar
 		partida.caidos.append(i.lugar + ":veterano")
 		partida.ganha("ferro", 1 + i.nivel / 2)
@@ -596,6 +635,15 @@ func _procura_usavel() -> Dictionary:
 			prova.call(_colheitas[i].global_position, "Apanhar " + ("turfa" if LugaresCalcada.COLHEITAS[i][0] == "turfa" else "ferro"), _colhe.bind(i), 3.0 if na_sela else 2.3)
 	if na_sela:
 		return g.m
+	if fundos.ativo():
+		fundos.usaveis(prova)
+		return g.m
+	cronicas.usaveis(prova)
+	if not g.m.is_empty(): # o que a história pede passa à frente do resto
+		return g.m
+	colegios.usaveis(prova)
+	fundos.usaveis(prova)
+	cidades.usaveis(prova)
 	if montaria.est == Montaria.Est.SOLTO:
 		prova.call(montaria.global_position, "Montar", heroi.monta, 2.7)
 	for m in moradores:
@@ -629,6 +677,7 @@ func _procura_usavel() -> Dictionary:
 func _solta_gente(l: Dictionary) -> void:
 	var g: Dictionary = l.perdidos
 	partida.salvos.append(l.id)
+	partida.conta("salvos")
 	partida.ganha("gente", int(g.n))
 	partida.ganha("xp", 35)
 	hud.titulo("+%d pessoas a caminho" % int(g.n) if int(g.n) > 1 else "Mais uma pessoa a caminho", g.diz)
@@ -679,6 +728,7 @@ func _fogueira(id: String) -> void:
 		AudioBusManager.toca("acende", f.global_position)
 		partida.fogueiras.append(id)
 		partida.anda_recado("fogueira")
+		partida.conta("acesos")
 		partida.ganha("xp", 30)
 		hud.titulo("Fogueira de vigia", "Podes voltar aqui pelo mapa.")
 		partida.aprende_de("fogueira", id)
@@ -697,7 +747,26 @@ func _abre_arca(a: ArcaCalcada) -> void:
 	partida.arcas.append(a.id)
 	partida.anda_recado("arca")
 	_premio(a.premio)
+	if randf() < 0.6:
+		_deixa_peca(RegrasCalcada.gera(partida, perigo_em(Vector2(a.global_position.x, a.global_position.z)), {"sorte": 0.6}))
+	if randf() < 0.18:
+		ganha_runa()
 	SaveManager.grava()
+
+
+## Uma peça vai para a bolsa; diz-se o nome e se vale a pena vesti-la.
+func _deixa_peca(i: Dictionary) -> void:
+	partida.guarda(i)
+	hud.nota(String(i.n) + (". Melhor do que a tua" if partida.e_melhor(i) else ""), PainelBolsa.icone_peca(i))
+	if int(i.r) >= 2:
+		AudioBusManager.diz("magia", -4.0)
+
+
+func ganha_runa(qual := "") -> void:
+	if qual == "":
+		qual = RegrasCalcada.RUNAS.pick_random()
+	partida.runas[qual] = int(partida.runas.get(qual, 0)) + 1
+	hud.nota("%s. Grava-se na forja" % RegrasCalcada.t("runas")[qual][0], PainelBolsa.RUNA_ICONE[qual])
 
 
 ## Dá o que vem numa arca: {coisa: quantos}.
@@ -769,6 +838,7 @@ func _mostra_colheitas() -> void:
 func _colhe(i: int) -> void:
 	_colheitas[i].visible = false
 	partida.colhidos.append(i)
+	partida.conta("erva")
 	heroi.figura.faz("apanhar", {"ritmo": 1.6, "sai": 0.3})
 	var turfa: bool = LugaresCalcada.COLHEITAS[i][0] == "turfa"
 	partida.ganha("turfa" if turfa else "ferro", 2)
@@ -815,6 +885,7 @@ func resolve_caravana(aceita: bool) -> void:
 	var c := DadosCalcada.CARAVANAS[int(partida.caravana.i)]
 	partida.caravana.feita = true
 	partida.caravana.dentro = aceita
+	partida.conta("evento")
 	if aceita:
 		partida.ganha("gente", int(c.gente))
 		hud.nota("+%d pessoas na Portagem" % int(c.gente), "gente")

@@ -18,7 +18,9 @@ const ONDE := {
 	"costelas": 72, "calice": 73, "cortina": 74, "muro": 75, "engrenagem": 76, "asas": 77, "serpe": 78, "fenda": 79,
 	"olho": 80, "abrir": 81, "recusar": 82, "fala": 83, "fechar": 84, "visto": 85, "cadeado": 86, "seta": 87,
 	"dia": 88, "tarde": 89, "noite": 90, "som_alto": 91, "imagem": 92, "controle": 93, "sair": 94, "alabarda": 95,
-	"lanca": 96, "cajado": 97, "estrela": 98, "corvo": 99, "corrente": 100, "tufao": 101, "cavalo": 102,
+	"lanca": 96, "cajado": 97, "estrela": 98, "corvo": 99, "corrente": 100, "tufao": 101, "cavalo": 102, "machado": 103,
+	"foice": 104, "adagas": 105, "arco": 106, "vara": 107, "elmo": 108, "couraca": 109, "bolsa": 110, "livro": 111,
+	"gruta": 112,
 }
 
 

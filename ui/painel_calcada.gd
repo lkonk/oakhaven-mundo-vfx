@@ -1,5 +1,5 @@
 class_name PainelCalcada
-extends PaginasTinta
+extends PainelBolsa
 ## Tudo o que se lê com o jogo parado: início, escolha, conversa, livro da manhã, mapa, pausa e fim.
 ## Aqui só está o conteúdo de cada página; o desenho e a entrada estão em PaginasTinta.
 
@@ -143,7 +143,9 @@ func _fala(m: MoradorCalcada, i: int) -> void:
 				l.append(item("A arma já não sobe mais", "", Callable(), false, true, {"icone": "pesado"}))
 			else:
 				l.append(item("Melhorar a arma para +%d" % (p.arma + 1), "%d ferro e %d moedas. Mais 12%% de dano." % [c.ferro, c.moedas], _forja.bind(m), false, p.ferro < int(c.ferro) or p.moedas < int(c.moedas), {"icone": "pesado"}))
+			l.append(item("Gravar uma runa", "Fogo, gelo, veneno ou sangue. %s." % _diz_runas().capitalize(), _grava_runa.bind(m), false, false, {"icone": "brasa"}))
 		"loja":
+			l.append(item("Ver as peças", "Três por dia, e nunca as mesmas", _loja_pecas.bind(m), false, false, {"icone": "bolsa"}))
 			l.append(item("Comprar 2 turfas", "12 moedas (tens %d)" % p.moedas, _compra.bind(m, 12, "turfa", 2), false, p.moedas < 12, {"icone": "turfa"}))
 			l.append(item("Encher o frasco", "8 moedas", _compra.bind(m, 8, "frasco", 1), false, p.moedas < 8 or jogo.heroi.frascos >= p.frascos_max(), {"icone": "frasco"}))
 			l.append(item("Vender 1 ferro", "9 moedas (tens %d)" % p.ferro, _compra.bind(m, -9, "ferro", -1), false, p.ferro < 1, {"icone": "ferro"}))
@@ -161,6 +163,8 @@ func _fala(m: MoradorCalcada, i: int) -> void:
 			elif not p.recado.is_empty() and not p.recado.get("pago", false):
 				var r := DadosCalcada.RECADOS[int(p.recado.i)]
 				l.append(item("%s (%d/%d)" % [r.texto, int(p.recado.n), int(r.n)], "", Callable(), false, true, {"icone": "folha"}))
+			if not GameState.is_training_area:
+				l.append(item("Encomendas", "Trabalho para quem anda lá fora", _encomendas.bind(m), false, false, {"icone": "livro"}))
 		"livro":
 			l.append(item("O Livro Afogado", "%d de %d folhas" % [p.folhas.size(), LugaresCalcada.FOLHAS.size()], _livro_afogado.bind(conversa.bind(m)), false, false, {"icone": "folha"}))
 			l.append(item("Receber a bênção", "Enche vida e frasco", _bencao.bind(m), false, false, {"icone": "sino"}))
@@ -303,7 +307,16 @@ func final(qual: String) -> void:
 	var t: String = f[1] % jogo.partida.gente if "%d" in f[1] else f[1]
 	t += "\n\nDia %d. %d afogados calados. %d de 3 badalos. %d de %d folhas." % [jogo.partida.dia, jogo.partida.abatidos, jogo.partida.badalos.size(), jogo.partida.folhas.size(), LugaresCalcada.FOLHAS.size()]
 	await get_tree().create_timer(1.6, true, false, true).timeout
-	_abre({"tipo": "folha", "titulo": f[0], "texto": t, "itens": [item("Voltar ao início", "", _ao_inicio)]}, "sino")
+	_abre({"tipo": "folha", "titulo": f[0], "texto": t, "itens": ([] if qual == "caiu" else [item("Continuar a vigília", "As histórias, os colégios e as masmorras continuam à espera.", _segue_livre, false, false, {"icone": "fogo"})]) + [item("Voltar ao início", "", _ao_inicio)]}, "sino")
+
+
+## Depois da sétima noite joga-se sem contar os dias.
+func _segue_livre() -> void:
+	jogo.partida.livre = true
+	jogo.partida.acabou = false
+	fecha()
+	jogo.vigilia.novo_dia("")
+	jogo.a_correr = true
 
 
 func _ao_inicio() -> void:
@@ -319,7 +332,7 @@ func _ao_inicio() -> void:
 # ---------- Fogueira e mapa ----------
 
 func fogueira(id: String) -> void:
-	_abre({"tipo": "fala", "titulo": "Fogueira de vigia", "texto": "Vida, frasco e aprumo cheios. A partida ficou guardada.", "itens": [item("Viajar", "Para outra fogueira acesa", mapa.bind(id), false, false, {"icone": "mapa"}), item("Gastar pontos", "%d por gastar" % jogo.partida.pontos, _pausa_em.bind(0), false, false, {"icone": "xp"}), item("Levantar", "", _retoma, false, false, {"icone": "sair"})], "volta": _retoma}, "")
+	_abre({"tipo": "fala", "titulo": "Fogueira de vigia", "texto": "Vida, frasco e aprumo cheios. A partida ficou guardada.", "itens": [item("Viajar", "Para outra fogueira acesa", mapa.bind(id), false, false, {"icone": "mapa"}), item("Gastar pontos", "%d por gastar" % jogo.partida.pontos, aba("Herói"), false, false, {"icone": "xp"}), item("Levantar", "", _retoma, false, false, {"icone": "sair"})], "volta": _retoma}, "")
 
 
 func mapa(_de := "") -> void:
@@ -517,20 +530,16 @@ func _pausa_em(a: int) -> void:
 			for i in PowersRegistry.TOTAL:
 				if i not in p.poderes:
 					l.append(item("?", PowersRegistry.onde(i), Callable(), false, true, {"icone": "cadeado"}))
-		"Amuletos":
-			sub = "Usam-se dois ao mesmo tempo."
-			for id: String in p.amuletos:
-				l.append(item(DadosCalcada.AMULETOS[id].nome, DadosCalcada.AMULETOS[id].frase, _usa_amuleto.bind(id), id in p.postos, false, {"icone": "amuleto", "valor": "posto" if id in p.postos else ""}))
-			if l.is_empty():
-				t = "Ainda não tens nenhum. O Campo das Lanças e a Nau Santa Bárbara guardam os primeiros."
-			for i in DadosCalcada.AMULETOS.size() - p.amuletos.size():
-				l.append(item("?", "Por achar", Callable(), false, true, {"icone": "cadeado"}))
+		"Peças", "Talentos", "Diário":
+			var q: Dictionary = {"Peças": _aba_pecas, "Talentos": _aba_talentos, "Diário": _aba_diario}[ABAS[_aba]].call()
+			_abre({"tipo": "folha", "titulo": "", "texto": "", "volta": _retoma, "abas": true}.merged(q, true))
+			return
 		"Cidade":
 			sub = "%d pessoas. São precisas %d na última manhã." % [p.gente, DadosCalcada.GENTE_VITORIA]
 			t = "Portão: %d de %d.   Badalos: %d de 3.\nTurfa %d, ferro %d, moedas %d." % [int(p.portao), int(p.portao_max()), p.badalos.size(), p.turfa, p.ferro, p.moedas]
 			for o in DadosCalcada.OBRAS: # as que faltam também: é o que se pode vir a ter
 				l.append(item(o.nome, o.frase, Callable(), p.obra(o.id) > 0, p.obra(o.id) == 0, {"icone": o.icone, "valor": "%d de %d" % [p.obra(o.id), int(o.max)]}))
-			l.append(item("Livro Afogado", "%d de %d folhas" % [p.folhas.size(), LugaresCalcada.FOLHAS.size()], _livro_afogado.bind(_pausa_em.bind(3)), false, false, {"icone": "folha"}))
+			l.append(item("Livro Afogado", "%d de %d folhas" % [p.folhas.size(), LugaresCalcada.FOLHAS.size()], _livro_afogado.bind(aba("Cidade")), false, false, {"icone": "folha"}))
 		"Opções":
 			_opcoes(_retoma)
 			_pag.abas = true
@@ -556,7 +565,7 @@ func _sobe_atributo(id: String) -> void:
 	jogo.heroi.mede()
 	SaveManager.grava()
 	var e := _escolha
-	_pausa_em(0)
+	aba("Herói").call()
 	_escolha = e
 
 
@@ -566,25 +575,12 @@ func _usa_poder(i: int) -> void:
 	if i not in p.mao:
 		p.empunha(i)
 		SaveManager.grava()
-		_pausa_em(1)
+		aba("Poderes").call()
 		_escolha = p.mao.find(i)
 		return
 	p.poder = i
 	_retoma()
 	jogo.hud.aviso(jogo.nome_poder(i))
-
-
-func _usa_amuleto(id: String) -> void:
-	var p := jogo.partida
-	if id in p.postos:
-		p.postos.erase(id)
-	else:
-		p.postos.append(id)
-		if p.postos.size() > 2:
-			p.postos.pop_front()
-	var e := _escolha
-	_pausa_em(2)
-	_escolha = e
 
 
 func _chama_inimigos() -> void:
@@ -594,7 +590,7 @@ func _chama_inimigos() -> void:
 	l.append(item("Limpar todos", "", func() -> void:
 		jogo.mestre.recolhe_tudo()
 		_retoma()))
-	_abre({"tipo": "folha", "titulo": "Chamar", "itens": l, "volta": _pausa_em.bind(4)})
+	_abre({"tipo": "folha", "titulo": "Chamar", "itens": l, "volta": aba("Opções")})
 
 
 func _invoca(quem: String) -> void:
@@ -612,7 +608,7 @@ func _muda_hora() -> void:
 	l.append(item("Chuva", "", func() -> void:
 		jogo.mundo.chove(0.0 if jogo.mundo.chuva > 0.0 else 1.0)
 		_retoma()))
-	_abre({"tipo": "folha", "titulo": "A hora", "itens": l, "volta": _pausa_em.bind(4)})
+	_abre({"tipo": "folha", "titulo": "A hora", "itens": l, "volta": aba("Opções")})
 
 
 func _opcoes(volta: Callable) -> void:
@@ -624,7 +620,7 @@ func _opcoes(volta: Callable) -> void:
 			var e := _escolha
 			var r := _rola
 			if jogo.hud.ligado:
-				_pausa_em(4)
+				aba("Opções").call()
 			else:
 				_opcoes(volta)
 			_escolha = e
@@ -699,7 +695,7 @@ func _ajuda(volta: Callable) -> void:
 		l.append(item(InputRouter.LAYOUTS[i], "", func() -> void:
 			InputRouter.escolhe_layout(i)
 			_ajuda(volta), i == OpcoesCalcada.controle))
-	l.append(item("Voltar", "", _opcoes.bind(volta) if not jogo.hud.ligado else _pausa_em.bind(4)))
+	l.append(item("Voltar", "", _opcoes.bind(volta) if not jogo.hud.ligado else aba("Opções")))
 	var e := _escolha
 	var ja: bool = _pag.get("tipo", "") == "comandos"
 	_abre({"tipo": "comandos", "titulo": "Comandos", "itens": l, "volta": l[-1].faz}, "")
