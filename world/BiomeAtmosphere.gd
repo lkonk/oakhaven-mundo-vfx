@@ -23,6 +23,8 @@ var cinzas: GPUParticles3D
 var atual := 0
 var chuva := 0.0
 var vento := 1.0
+var _tons: GradientTexture1D
+var _tons_feitos := Vector3.ZERO
 var janelas := 0.0
 var sombra_nuvem := 0.3
 ## Debaixo da terra: a cor da pedra. Preto quer dizer que se está à superfície.
@@ -93,7 +95,27 @@ func _faz_ambiente() -> Environment:
 	e.fog_sun_scatter = 0.08
 	e.fog_sky_affect = 0.0
 	e.adjustment_enabled = true
+	_tons = GradientTexture1D.new()
+	_tons.width = 64
+	_tons.gradient = Gradient.new()
+	_tons.gradient.offsets = PackedFloat32Array([0.0, 0.12, 0.30, 0.55, 0.80, 1.0])
+	e.adjustment_color_correction = _tons
 	return e
+
+
+## Sombras frias e claros de âmbar, canal a canal. O preto e o branco ficam onde estavam: nada estoura nem se afoga.
+func _pinta_tons(sombra: Color, claro: Color, forca: float) -> void:
+	var chave := Vector3(sombra.r + claro.r * 7.0, sombra.g + claro.g * 7.0, sombra.b + claro.b * 7.0) * (1.0 + forca)
+	if chave.is_equal_approx(_tons_feitos):
+		return
+	_tons_feitos = chave
+	var cores := PackedColorArray()
+	for x: float in _tons.gradient.offsets:
+		var s := 4.0 * x * pow(1.0 - x, 3.0) * forca # mais forte perto de 0,25
+		var c := 4.0 * pow(x, 3.0) * (1.0 - x) * forca # mais forte perto de 0,75
+		var f := func(a: float, b: float) -> float: return clampf(x + (a - 0.5) * s + (b - 0.5) * c, 0.0, 1.0)
+		cores.append(Color(f.call(sombra.r, claro.r), f.call(sombra.g, claro.g), f.call(sombra.b, claro.b)))
+	_tons.gradient.colors = cores
 
 
 func _poeira() -> GPUParticles3D:
@@ -235,6 +257,9 @@ func _aplica(h: AmbienteHora) -> void:
 	e.fog_density = perda
 	e.tonemap_exposure = h.exposicao
 	e.adjustment_contrast = 1.06
+	_pinta_tons(h.tom_sombra, h.tom_claro, h.tom_forca)
+	EstandartesMundo.sopra(vento)
+	TracoFigura.astro(luz.basis.z)
 	e.adjustment_saturation = float(a.cor) * (1.0 - 0.1 * chuva)
 	for q: Array in [["cor_topo", topo], ["cor_meio", meio], ["cor_horizonte", horizonte], ["cor_nuvem", (h.nuvem * ceu).lerp(cinza * claro * 0.6, 0.6 * chuva)], ["cor_nuvem_luz", (h.nuvem_luz * ceu).lerp(cinza * claro, 0.6 * chuva)], ["cor_astro", h.cor_astro], ["brilho_astro", h.brilho_astro * (1.0 - 0.8 * chuva)], ["raio_astro", h.raio_astro], ["nuvens", nuvens], ["estrelas", h.estrelas * (1.0 - 0.8 * chuva)]]:
 		_ceu.set_shader_parameter(q[0], q[1])

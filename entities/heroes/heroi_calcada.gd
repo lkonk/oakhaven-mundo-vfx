@@ -1065,7 +1065,7 @@ func _imagem(delta: float) -> void:
 	figura.anima(delta)
 	if _some > 0.0:
 		_some -= delta
-		figura.desfaz(0.82 if _some > 0.0 else 0.0)
+		figura.desfaz(0.62 if _some > 0.0 else 0.0)
 	_rasto.quadro(delta)
 
 

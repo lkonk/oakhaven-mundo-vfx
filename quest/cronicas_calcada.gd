@@ -537,7 +537,7 @@ func _toca(id: String, i: int) -> void:
 			jogo.efeitos.brilho((q[1] as Node3D).global_position + Vector3(0, 0.8, 0), 1.6, Color(1.0, 0.78, 0.4))
 			_cenas[id].pontos.erase(q)
 			if s.tipo == "serpe" or s.obj in ["lume", "ovo", "chave", "estandarte", "lente", "vara", "apito", "carta", "fita", "vidro", "molde", "sapato", "ardosia"]:
-				(q[1] as Node3D).queue_free()
+				DissolveCalcada.desfaz(q[1], 0.9)
 			else:
 				for f in (q[1] as Node3D).get_children():
 					f.queue_free()

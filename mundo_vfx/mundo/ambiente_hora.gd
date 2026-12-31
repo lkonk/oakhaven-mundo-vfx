@@ -42,5 +42,9 @@ extends Resource
 @export_range(0.0, 3.0) var contraluz := 0.0
 @export var cor_contraluz := Color(0.55, 0.68, 0.95)
 @export_range(0.2, 3.0) var exposicao := 1.0
+## Cor em dois tons: para onde puxam as sombras e para onde puxam os claros. Cinza médio não mexe.
+@export var tom_sombra := Color(0.42, 0.48, 0.66)
+@export var tom_claro := Color(0.58, 0.51, 0.40)
+@export_range(0.0, 1.0) var tom_forca := 0.5
 ## Quanto brilham as janelas: 0 de dia, 1 noite fechada.
 @export_range(0.0, 1.0) var janelas := 0.0

@@ -166,6 +166,7 @@ func aplica_opcoes() -> void:
 	var f := QualityProfiles.agora()
 	QualityProfiles.aplica(get_viewport(), mundo.atmosfera.get_node("Astro"))
 	mestre.lotacao = f.lotacao
+	TracoFigura.ajusta(float(f.traco), float(f.hachura))
 	mundo.ajusta()
 	ManchaContacto.muda(get_tree(), int(f.sombra) == 0)
 	camara.sensivel = OpcoesCalcada.sensivel
@@ -393,6 +394,7 @@ func _process(delta: float) -> void:
 	mundo.a_cavalo = heroi.estado == CombatFSM.E.RIDE
 	mundo.segue(heroi.global_position, camara.lente.global_position, delta)
 	_ve_fluidez(delta)
+	TracoFigura.vigia(get_tree(), camara.lente.global_position)
 	_quadro_ondas(delta)
 	_quadro_circulo(delta)
 	var mar := 1.0 - smoothstep(20.0, 170.0, Vector2(heroi.global_position.x, heroi.global_position.z - 30.0).length())
