@@ -51,7 +51,12 @@ Segue a Especificação Técnica 1.0.
 
 **Poder novo ou mudado:** números e textos em `PowersRegistry.LISTA`; imagem na função com o mesmo nome em `coreografias.gd`; ícone numa linha de `ferramentas/ui_tinta.py`.
 
-**Provas sem abrir o jogo:** `godot --headless -s ferramentas/testes/pecas.gd` (peças do avesso), `godot --headless --fixed-fps 60 -s ferramentas/testes/valida.gd` (mundo) e `godot --headless --fixed-fps 30 -s ferramentas/testes/prova.gd -- poderes` (também `sela` com o herói, `nucleo`, `orcamento`, `noites 2 brites`, `estradas 0`, `chefes brites`).
+**Provas sem abrir o jogo:** `godot --headless -s ferramentas/testes/pecas.gd` (peças do avesso), `godot --headless --fixed-fps 60 -s ferramentas/testes/valida.gd` (mundo) e `godot --headless --fixed-fps 30 -s ferramentas/testes/prova.gd -- poderes` (também `fundacao partida`, `fundacao chao`, `sela` com o herói, `copas` com imagem, `nucleo`, `orcamento`, `noites 2 brites`, `estradas 0`, `chefes brites`).
+
+## Partida salva, chão e câmera
+- `autoload/SaveManager.gd`: três ficheiros em `user://` (`save_campaign.json`, `.bak` e `.day`, o fim do dia anterior). Disco que falha: novas tentativas a 0,5, 1, 2, 4 s, até 30 s; o aviso aparece à terceira. No ensaio nada se escreve nem se apaga.
+- `core/Passada.gd`: ângulos máximos, travão nas ladeiras, degrau de 42 cm e quanto o corpo se prende ao chão.
+- `shaders/aventura.gdshaderinc`, `no_caminho()`: o que fica entre a câmera e o herói abre-se em grão. O raio está em `world/CenarioAventura.gd` (`vigiado`).
 
 ## Lista de testes no iPhone
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
