@@ -271,6 +271,7 @@ func _troca_partida(troca: Callable, sitio := {}, no_escuro := Callable()) -> vo
 		await _firma(sitio.pos, sitio.olha)
 		for c: String in ["vida", "folego", "frascos", "fulgor"]:
 			heroi.set(c, sitio[c])
+		heroi._repouso = 0.0 # o tempo do ensaio não conta como descanso
 	hud.liga(true)
 	if no_escuro.is_valid():
 		no_escuro.call()

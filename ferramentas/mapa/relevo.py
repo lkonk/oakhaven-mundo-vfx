@@ -89,11 +89,13 @@ for f in rec:
     y=alt((c[:,0]+c[:,1])/2,(c[:,4]+c[:,5])/2); c=c[(c[:,3]>y+.45)&(c[:,2]<y+2.2)]
     for q in np.clip(np.floor(np.c_[c[:,0]-X0,c[:,1]-X0,c[:,4]-Z0,c[:,5]-Z0]).astype(int),0,4095): MUR[q[2]:q[3]+1,q[0]:q[1]+1]=True
 # ---------- pontes: onde a estrada passa água
+from scipy.ndimage import median_filter
+ds_=np.hypot(GX-SE[0],GZ-SE[1]); H=np.where((ds_>78)&(ds_<145),np.minimum(H,median_filter(H,5)+.7),H) # sem bicos na orla do terreiro da Sé
 # voltas mais largas onde a ladeira ou o cruzamento não davam para um cavalo (um ponto com três números começa a estrada ali)
-VOLTAS=[('lancas',(-1118,720),(-1096,758),[(-1136,735,0)]),('mina',(-1373,775),(-1380,744),[(-1351,776,0),(-1352,768)]),
+VOLTAS=[('castelo',(1234,1616),(1284,1630),[(1240,1619),(1244,1628),(1246,1638),(1254,1645),(1268,1647),(1282,1646),(1288,1640)]),('atalho',(-33,1005),(-40,989),[(-26,1001),(-32,993)]),('escada',(1446,2168),(1459,2152),[(1456,2175),(1466,2175),(1469,2166)]),('lancas',(-1118,720),(-1096,758),[(-1136,735,0)]),('mina',(-1373,775),(-1380,744),[(-1351,776,0),(-1352,768)]),
     ('atalho',(1045,2309),(1056,2279),[(1021,2307,0),(1032,2290)]),
     ('suspensas',(-1972,3058),(-1962,3011),[(-1969,3065),(-1962,3066),(-1958,3058),(-1957,3040),(-1960,3022)]),
-    ('muralhas',(-251,2796),(-246,2897),[(-292,2826),(-306,2842),(-292,2856),(-268,2872)])]
+    ('muralhas',(-251,2796),(-252,2918),[(-280,2788,0),(-298,2816),(-308,2842),(-292,2856),(-270,2872),(-262,2888),(-258,2902)]),('atalho',(-245,2895),(-237,2897),[(-261,2891,0),(-252,2893)])]
 AP=('estrela','brasal','crista','legiao'); PON=[]; TR=[]; ys=[]; pp=[]
 tree=None
 for nome,q in R:
@@ -126,6 +128,7 @@ for nome,q in R:
                 if j0<len(q)-3 and max(h[j0+1:j0+4])-h[j0]>4.2: j0+=1
             for _ in range(24):
                 if i0>3 and max(h[i0-3:i0])-h[i0]>4.2: i0-=1
+            i0=min(max(i0,2),max(i-1,0)) if i>2 else i0; j0=max(min(j0,len(q)-3),min(j+1,len(q)-1)) if j<len(q)-3 else j0 # o tabuleiro não começa em cima da outra estrada
             if seg and seg[-1][1]>=i0-2: seg[-1]=(seg[-1][0],j0,max(nv_,seg[-1][2]))
             else: seg.append((i0,j0,nv_))
             i=j0+1
