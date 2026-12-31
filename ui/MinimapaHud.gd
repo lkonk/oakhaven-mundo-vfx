@@ -4,12 +4,14 @@ extends PecaHud
 ## Norte sempre em cima. Tocar abre o mapa grande.
 
 const RAIO := 62.0
-const ALCANCE := 95.0 ## metros do centro à borda
+const A_PE := 120.0 ## metros do centro à borda
+const A_CAVALO := 230.0
 const HORA := {"dia": Color(0.96, 0.82, 0.48), "tarde": Color(0.95, 0.54, 0.24), "noite": Color(0.60, 0.72, 0.96)}
 const SEPIA := Color(0.17, 0.10, 0.06)
 
 var meio := Vector2.ZERO
 var _t := 1.0
+var _alcance := A_PE
 var _avisos: Array[Array] = [] # [ícone, texto, forte]
 
 
@@ -29,8 +31,9 @@ func avanca(delta: float) -> void:
 		return
 	_t = 0.0
 	_avisos = _que_avisos()
+	_alcance = move_toward(_alcance, A_CAVALO if jogo.heroi.estado == HeroiCalcada.E.RIDE else A_PE, 9.0)
 	var h := jogo.heroi.global_position
-	var l := [Vector2(h.x, h.z).snappedf(0.5), snappedf(jogo.heroi.rotation.y, 0.06), int(jogo.vigilia.andamento() * 300.0), jogo.partida.fase, jogo.partida.dia, _avisos, margem]
+	var l := [Vector2(h.x, h.z).snappedf(0.5), snappedf(jogo.heroi.rotation.y, 0.06), int(jogo.vigilia.andamento() * 300.0), jogo.partida.fase, jogo.partida.dia, _avisos, margem, _alcance]
 	for i in jogo.mestre.vivos():
 		if i.estado != InimigoCalcada.E.RONDA:
 			l.append(Vector2(i.global_position.x, i.global_position.z).snappedf(1.0))
@@ -73,12 +76,15 @@ func _draw() -> void:
 	var eu := Vector2(h.x, h.z)
 	mancha(c + Vector2(0, 14), Vector2(RAIO, RAIO) * 1.75, Color(TINTA, 0.42))
 	disco(c, RAIO + 7, Color(TINTA, 0.80))
-	rodela_do_mapa(c, RAIO, eu, ALCANCE)
+	if jogo.fundos.ativo():
+		_planta(c, eu)
+		return
+	rodela_do_mapa(c, RAIO, eu, _alcance)
 	anel(c, RAIO + 1, Color(0.10, 0.06, 0.04, 0.95), true)
 	mancha(c - Vector2(0, RAIO - 13), Vector2(17, 15), Color(0.88, 0.78, 0.60))
 	escreve(TITULO, "N", c - Vector2(0, RAIO - 20), 19, SEPIA, 1, false)
-	var no := func(onde: Vector2) -> Vector2: return c + (onde - eu) / ALCANCE * RAIO
-	var dentro := func(onde: Vector2, folga: float) -> bool: return (onde - eu).length() / ALCANCE * RAIO < RAIO - folga
+	var no := func(onde: Vector2) -> Vector2: return c + (onde - eu) / _alcance * RAIO
+	var dentro := func(onde: Vector2, folga: float) -> bool: return (onde - eu).length() / _alcance * RAIO < RAIO - folga
 	for f in jogo.mundo.fogos:
 		var q := Vector2(f.global_position.x, f.global_position.z)
 		if dentro.call(q, 8.0):
@@ -95,12 +101,12 @@ func _draw() -> void:
 			draw_circle(no.call(q), 6.4 if i.ficha.chefe else 4.0, Color(0.95, 0.88, 0.76), true, -1.0, true)
 			draw_circle(no.call(q), 5.0 if i.ficha.chefe else 2.8, Color(0.66, 0.05, 0.03), true, -1.0, true)
 	if jogo.espera_gente(): # quem espera ao portão vê-se sempre, nem que seja na borda
-		var q := (Vector2(NpcCallChip.MURO.x, NpcCallChip.MURO.z) - eu) / ALCANCE * RAIO
+		var q := (Vector2(NpcCallChip.MURO.x, NpcCallChip.MURO.z) - eu) / _alcance * RAIO
 		disco(c + q.limit_length(RAIO - 9), 11, Color(0.96, 0.88, 0.74))
 		icone("gente", c + q.limit_length(RAIO - 9), 9, Color(0.62, 0.09, 0.04))
 	var o: Variant = jogo.cronicas.alvo()
 	if o != null and not jogo.fundos.ativo(): # o que a história pede, sempre à vista, nem que seja na borda
-		var q := ((o as Vector2) - eu) / ALCANCE * RAIO
+		var q := ((o as Vector2) - eu) / _alcance * RAIO
 		disco(c + q.limit_length(RAIO - 10), 11, Color(0.99, 0.80, 0.36))
 		icone("livro", c + q.limit_length(RAIO - 10), 9, SEPIA)
 	seta_do_heroi(c, 9.0, -jogo.heroi.rotation.y)
@@ -109,6 +115,27 @@ func _draw() -> void:
 	escreve(TITULO, t, c + Vector2(0, RAIO + 30), 26, OSSO, 1)
 	if OpcoesCalcada.fluidez:
 		escreve(FORTE, "%d fps" % int(Engine.get_frames_per_second()), Vector2(c.x - RAIO - 16, c.y - RAIO + 16), 18, OSSO, 2)
+	var y := c.y + RAIO + 40
+	for a in _avisos:
+		_aviso(Vector2(c.x, y + 15), a)
+		y += 34
+
+
+## Debaixo da terra: as salas à volta, riscadas como numa planta.
+func _planta(c: Vector2, eu: Vector2) -> void:
+	disco(c, RAIO, Color(0.20, 0.16, 0.15))
+	var k := RAIO / 42.0
+	for q: Vector2 in jogo.fundos.fundo.planta():
+		var p := (q - eu) * k
+		if p.length() < RAIO - 5:
+			draw_rect(Rect2(c + p - Vector2.ONE * k * 0.66, Vector2.ONE * k * 1.32), Color(0.86, 0.76, 0.58))
+	for i in jogo.mestre.vivos():
+		var p := (Vector2(i.global_position.x, i.global_position.z) - eu) * k
+		if i.estado != InimigoCalcada.E.RONDA and p.length() < RAIO - 5:
+			disco(c + p, 5.0 if i.ficha.chefe else 3.4, Color(0.66, 0.05, 0.03))
+	anel(c, RAIO + 1, Color(0.10, 0.06, 0.04, 0.95), true)
+	seta_do_heroi(c, 9.0, -jogo.heroi.rotation.y)
+	escreve(TITULO, "Masmorra", c + Vector2(0, RAIO + 30), 26, OSSO, 1)
 	var y := c.y + RAIO + 40
 	for a in _avisos:
 		_aviso(Vector2(c.x, y + 15), a)

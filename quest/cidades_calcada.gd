@@ -3,7 +3,7 @@ extends Node3D
 ## A gente das outras cidades: quem forja, quem vende, quem tem recados e quem só anda na rua.
 ## Nascem uma a uma quando se chega perto e recolhem-se quando se vai embora.
 
-## id: [x, z, [[quem, nome, serviço, dx, dz, pose, fala, outra fala]]]. As medidas são a partir do meio da praça.
+## id: [x, z, [[quem, nome, serviço, dx, dz, pose, fala, outra fala]]]. As medidas são a partir do meio do pátio, nove metros para dentro da muralha.
 const LISTA := {
 	"penhalta": [320, 696, [
 		["ferreiro", "Rodrigo, ferreiro de Penhalta", "forja", -6.0, -3.0, "bracos_cruzados", "Aqui o ferro parte com o frio. Bato-lhe duas vezes por cada uma das tuas.", "A pedra desta serra é boa. A gente é que já foi mais."],
@@ -58,9 +58,9 @@ func _nasce(id: String) -> void:
 		_gente[id] = []
 	var c: Array = LISTA[id]
 	var g: Array = c[2][_gente[id].size()]
-	var q := jogo.mundo.pousa(c[0] + g[3], c[1] + g[4], 0.8)
+	var q := jogo.mundo.pousa(c[0] + g[3], c[1] - 9.0 + g[4], 0.8) # dentro dos muros
 	var m := MoradorCalcada.new()
-	m.ficha = {"quem": g[0], "nome": g[1], "servico": g[2], "rotina": [[q.x, q.z, g[5], 60.0, rad_to_deg(atan2(q.x - c[0], q.z - c[1]))]], "falas": [g[6], g[7]]}
+	m.ficha = {"quem": g[0], "nome": g[1], "servico": g[2], "rotina": [[q.x, q.z, g[5], 60.0, rad_to_deg(atan2(q.x - c[0], q.z - c[1] + 9.0))]], "falas": [g[6], g[7]]}
 	add_child(m)
 	m.prepara(jogo)
 	_gente[id].append(m)

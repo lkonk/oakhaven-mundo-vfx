@@ -104,7 +104,7 @@ func _faz_mar() -> void:
 func _acende() -> void:
 	for l: Dictionary in mapa.d.mundo.luzes.tochas:
 		_lumes.append({"p": Vector3(l.x, l.y, l.z), "c": Color(1.0, 0.68, 0.36), "f": float(l.forca) * 4.2, "r": 13.0})
-	for l: Dictionary in mapa.d.mundo.luzes.brasas:
+	for l: Dictionary in mapa.d.mundo.luzes.brasas + mapa.d.mundo.get("cidades", {}).get("luzes", []):
 		_lumes.append({"p": Vector3(l.x, l.y, l.z), "c": Color.hex((int(l.c) << 8) | 0xff), "f": minf(float(l.f) * 0.24, 5.0), "r": float(l.r) * 1.1})
 	var m := MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D

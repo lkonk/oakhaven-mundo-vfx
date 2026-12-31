@@ -338,16 +338,51 @@ func fogueira(id: String) -> void:
 func mapa(_de := "") -> void:
 	var c: Dictionary = jogo.partida.caravana
 	_lugar = jogo.partida.onde if c.is_empty() or c.get("feita", false) else "portagem"
+	_olha_no_mapa(jogo._lugar(_lugar).get("em", Vector2.ZERO))
+	_centro = _centro_quer
 	_abre({"tipo": "mapa", "titulo": "", "itens": [], "volta": _retoma})
 
 
-## Deitado, o pergaminho enche a altura do ecrã; em pé, a largura.
+## Deitado, a carta enche a altura do ecrã; em pé, a largura.
 func _quadro_mapa() -> Rect2:
 	if de_pe():
 		var l := size.x + 16.0
 		return Rect2(-8, maxf(margem.position.y - 40.0, 0.0), l, l)
 	var a := size.y + 12.0
 	return Rect2(maxf(margem.position.x - 34.0, 0.0), -6, a, a)
+
+
+## Quanto se vê do mundo: 1 é a folha toda.
+const PERTO_MAPA := 3.4
+var _lente := PERTO_MAPA
+var _lente_quer := PERTO_MAPA
+var _centro := Vector2(0.5, 0.2)
+var _centro_quer := Vector2(0.5, 0.2)
+
+
+func _olha_no_mapa(q: Vector2) -> void:
+	_centro_quer = MapaMundo.uv(q)
+
+
+func _arrasta_mapa(quanto: Vector2) -> void:
+	_centro_quer = (_centro_quer - quanto / (_quadro_mapa().size * _lente)).clamp(Vector2.ZERO, Vector2.ONE)
+	_centro = _centro_quer
+
+
+func _afasta_mapa() -> void:
+	_lente_quer = 1.0 if _lente_quer > 1.0 else PERTO_MAPA
+	if _lente_quer > 1.0:
+		_olha_no_mapa(jogo._lugar(_lugar).get("em", Vector2.ZERO))
+	AudioBusManager.diz("folha")
+
+
+## O pedaço da folha que está à vista, de 0 a 1.
+func _janela_mapa() -> Rect2:
+	var k := 1.0 - exp(-9.0 * get_process_delta_time())
+	_lente = lerpf(_lente, _lente_quer, k)
+	_centro = _centro.lerp(_centro_quer, k)
+	var l := 1.0 / _lente
+	return Rect2((_centro - Vector2(l, l) * 0.5).clamp(Vector2.ZERO, Vector2(1.0 - l, 1.0 - l)), Vector2(l, l))
 
 
 func _viu(id: String) -> bool:
@@ -357,13 +392,28 @@ func _viu(id: String) -> bool:
 func _desenha_mapa() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.028, 0.024, 0.024))
 	var r := _quadro_mapa()
-	draw_texture_rect(PERGAMINHO, r, false)
-	var no := func(q: Vector2) -> Vector2: return r.position + MapaMundo.uv(q) * r.size
+	var j := _janela_mapa()
+	draw_texture_rect_region(PERGAMINHO, r, Rect2(j.position * PERGAMINHO.get_size(), j.size * PERGAMINHO.get_size()))
+	if _lente > 1.02: # a folha escurece para o lado do texto
+		for i in 7:
+			draw_rect(Rect2(r.end.x - 6 - i * 5, r.position.y, 6 + i * 5, r.size.y) if not de_pe() else Rect2(r.position.x, r.end.y - 6 - i * 5, r.size.x, 6 + i * 5), Color(0.028, 0.024, 0.024, 0.20))
+	var no := func(q: Vector2) -> Vector2: return r.position + (MapaMundo.uv(q) - j.position) / j.size * r.size
 	var chama: Vector2 = Vector2(0, 9) if jogo.espera_gente() else Vector2.INF
+	var dentro := r.grow(-14)
 	for l in LugaresCalcada.LISTA:
-		_marca_lugar(l, no.call(l.em))
+		var c: Vector2 = no.call(l.em)
+		if dentro.has_point(c) and l.id != _lugar:
+			_marca_lugar(l, c)
+	var eleito: Dictionary = jogo._lugar(_lugar)
+	if not eleito.is_empty() and dentro.has_point(no.call(eleito.em)):
+		_marca_lugar(eleito, no.call(eleito.em))
+	var o: Variant = jogo.cronicas.alvo()
+	if o != null: # a história seguida
+		var c: Vector2 = (no.call(o) as Vector2).clamp(dentro.position, dentro.end)
+		disco(c, 13, Color(0.99, 0.80, 0.36))
+		icone("livro", c, 11, SEPIA)
 	var h := jogo.heroi.global_position
-	var eu: Vector2 = no.call(Vector2(h.x, h.z))
+	var eu: Vector2 = (no.call(Vector2(h.x, h.z) if not jogo.fundos.ativo() else jogo.fundos.onde(jogo.fundos.reg)) as Vector2).clamp(dentro.position, dentro.end)
 	if chama != Vector2.INF:
 		var c: Vector2 = no.call(chama)
 		var k := fposmod(_idade * 0.8, 1.0)
@@ -381,11 +431,21 @@ func _desenha_mapa() -> void:
 func _marca_lugar(l: Dictionary, c: Vector2) -> void:
 	var p := jogo.partida
 	var visto := _viu(l.id)
-	var tinta_ := Color(SEPIA, 0.96 if visto else 0.55)
+	var tinta_ := Color(SEPIA, 0.96 if visto else 0.62)
+	var longe: bool = _lente < 2.0 and l.id != _lugar
+	if longe: # folha toda: só um sinal, para se lerem as terras
+		_alvos.append([Rect2(c - Vector2(22, 22), Vector2(44, 44)), _escolhe_lugar.bind(l.id)])
+		if visto:
+			disco(c, 11, Color(0.93, 0.85, 0.66, 0.92))
+			icone(l.id, c, 10, tinta_)
+		else:
+			disco(c, 4.5, Color(0.93, 0.85, 0.66, 0.9))
+			disco(c, 2.6, tinta_)
+		return
 	if l.id == _lugar:
 		mancha(c, Vector2(52, 52), Color(0.86, 0.36, 0.10, 0.55))
 		anel(c, 29, Color(0.62, 0.12, 0.05, 0.95), true)
-	mancha(c, Vector2(30, 30), Color(0.80, 0.70, 0.52, 0.75))
+	mancha(c, Vector2(32, 32), Color(0.93, 0.85, 0.66, 0.85))
 	if visto:
 		icone(l.id, c, 19, tinta_)
 	else:
@@ -396,7 +456,7 @@ func _marca_lugar(l: Dictionary, c: Vector2) -> void:
 		icone("fogo", c + Vector2(24, -10), 11, Color(0.78, 0.22, 0.04))
 	if visto:
 		var y := 38.0 if l.id != "portagem" else -44.0 # a sul da Portagem fica o portão
-		mancha(c + Vector2(0, y - 8), Vector2(TITULO.get_string_size(l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x * 0.62, 18), Color(0.80, 0.70, 0.52, 0.72))
+		mancha(c + Vector2(0, y - 8), Vector2(TITULO.get_string_size(l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x * 0.62, 18), Color(0.93, 0.85, 0.66, 0.85))
 		escreve(TITULO, l.nome, c + Vector2(0, y), 22, tinta_, 1, false)
 	_alvos.append([Rect2(c - Vector2(36, 34), Vector2(72, 76)), _escolhe_lugar.bind(l.id)])
 
@@ -444,6 +504,8 @@ func _conta_lugar(q: Rect2) -> void:
 		_tecla(Rect2(x + 4, y + 14 if not de_pe() else q.end.y - bt, minf(q.size.x - 20, 320) if not de_pe() else q.size.x * 0.58, bt), "Viajar para aqui", jogo.viaja.bind(_lugar), true, "aceita")
 	var f := Rect2(q.end.x - 150, q.end.y - bt, 142, bt) if de_pe() else Rect2(q.end.x - 142, margem.position.y + 4, 134, 50)
 	_tecla(f, "Fechar", _retoma, false, "volta")
+	var g := Rect2(f.position.x - 196, f.position.y, 186, f.size.y) if not de_pe() else Rect2(f.position.x - 40, f.position.y - bt - 14, 182, bt)
+	_tecla(g, "Ver tudo" if _lente_quer > 1.0 else "Aproximar", _afasta_mapa, false)
 
 
 ## O que já se fez do mundo todo, ao fundo da página.
@@ -482,6 +544,8 @@ func _senhor_de_pe(l: Dictionary) -> String:
 
 func _escolhe_lugar(id: String) -> void:
 	_lugar = id
+	if _lente_quer > 1.0:
+		_olha_no_mapa(jogo._lugar(id).get("em", Vector2.ZERO))
 	AudioBusManager.diz("toque")
 
 
@@ -496,6 +560,7 @@ func _vizinho(dir: Vector2) -> void:
 			melhor = l.id
 	if melhor != "":
 		_lugar = melhor
+		_olha_no_mapa(jogo._lugar(melhor).em)
 
 
 # ---------- Pausa ----------

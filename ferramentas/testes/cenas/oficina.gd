@@ -9,7 +9,9 @@ func corre() -> void:
 	var a: PackedStringArray = r.args()
 	var parte: String = a[2] if a.size() > 2 else "armas"
 	var p := Partida.new(); p.heroi = a[3] if a.size() > 3 else "brites"; p.xp = 9000; p.moedas = 5000; p.ferro = 200; p.turfa = 50; p.arma = 2
-	await j.comeca(p); j.painel.fecha(); j.a_correr = true
+	j.painel._vai(p)
+	while not j.a_correr: await r.process_frame
+	j.painel.fecha(); j.a_correr = true
 	p.relogio = 5.0
 	await call("_" + parte, p)
 	print("LOG fim ", parte, " falhas ", mal)
@@ -74,10 +76,11 @@ func _menus(p) -> void:
 	j.painel._grava_runa(m); await r.q(3); _todas("runas"); await r.foto("menu_runa")
 	j.painel._loja_pecas(m); await r.q(3); _todas("loja"); await r.foto("menu_loja")
 	j.painel._encomendas(m); await r.q(3); _todas("encomendas"); await r.foto("menu_encomendas")
-	j.painel.mapa(); await r.q(6); await r.foto("menu_mapa"); j.painel.fecha()
-func _vai_cidade(id: String) -> void:
+	for id: String in ["penhalta", "lumes", "neve"]: p.vistos.append(id) if "vistos" in p else null
+	j.painel.mapa(); await r.q(6); await r.foto("menu_mapa"); j.painel._afasta_mapa(); await r.q(60); await r.foto("menu_mapa2"); j.painel.fecha()
+func _vai_cidade(id: String, fora := false) -> void:
 	var c: Array = CidadesCalcada.LISTA[id]
-	await j.muda_para(Vector3(c[0], 0, c[1] + 9.0), 0.0); j.a_correr = true
+	await j.muda_para(Vector3(c[0], 0, c[1] + (30.0 if fora else -30.0)), 0.0 if fora else PI); j.a_correr = true
 	await _espera(3.0)
 func _cidades(_p) -> void:
 	for id: String in CidadesCalcada.LISTA:
@@ -85,6 +88,16 @@ func _cidades(_p) -> void:
 		var g: Array = j.cidades._gente.get(id, [])
 		ve("gente em " + id, g.size() == 3, str(g.size()))
 		await r.foto("cidade_" + id)
+		await _vai_cidade(id, true); await r.foto("fora_" + id)
+		var h0: float = j.heroi.global_position.z # entra a pé pelo portão e sai pelo outro
+		for k in 30 * 14:
+			var h = j.heroi.global_position; var dz: float = h.z - c0(id).y
+			var alvo := Vector3(c0(id).x + (4.2 if absf(dz + 17.0) < 8.0 else 0.0), 0, h.z - 6.0)
+			var w: Vector3 = (alvo - h) * Vector3(1, 0, 1); w = w.normalized().rotated(Vector3.UP, -j.camara.global_rotation.y)
+			j.hud.comandos.vara = Vector2(w.x, w.z); await r.physics_frame; _quieto()
+		j.hud.comandos.vara = Vector2.ZERO
+		print("LOG andou de ", h0 - c0(id).y, " a ", j.heroi.global_position.z - c0(id).y)
+		await _vai_cidade(id)
 		for m in g:
 			var chao: float = j.mundo.altura(m.global_position.x, m.global_position.z)
 			ve("  no chão", absf(m.global_position.y - chao) < 2.5, "%.1f %.1f" % [m.global_position.y, chao])
@@ -100,3 +113,12 @@ func _livre(p) -> void:
 	ve("dia seguinte", p.livre and p.fase == "dia", "dia %d fase %s" % [p.dia, p.fase])
 	p.relogio = 99999.0; await r.seg(3.0)
 	print("LOG fase ", p.fase, " dia ", p.dia)
+
+func _carta(p) -> void:
+	for l in LugaresCalcada.LISTA.slice(0, 40): p.vistos.append(l.id) if "vistos" in p else null
+	await _vai_cidade("penhalta"); await r.foto("a"); j.painel.mapa(); await r.q(6); await r.foto("b"); j.painel._afasta_mapa(); await r.q(60); await r.foto("c"); j.painel.fecha()
+	j.painel._retoma(); j.a_correr = true; j.fundos.entra("azul")
+	await r.seg(3.0); await r.foto("d")
+
+func c0(id: String) -> Vector2:
+	return Vector2(CidadesCalcada.LISTA[id][0], CidadesCalcada.LISTA[id][1])

@@ -303,3 +303,11 @@ func em(sala: String, u := 0.0, v := 0.0) -> Vector3:
 func na_sala(p: Vector3) -> String:
 	var k := Vector2i(roundi((p.x - SITIO.x) / L), roundi((p.z - SITIO.z) / L))
 	return _casas.get(k, "")
+
+
+## O meio de cada casa de chão, visto de cima.
+func planta() -> PackedVector2Array:
+	var l := PackedVector2Array()
+	for k: Vector2i in _casas:
+		l.append(Vector2(SITIO.x + k.x * L, SITIO.z + k.y * L))
+	return l

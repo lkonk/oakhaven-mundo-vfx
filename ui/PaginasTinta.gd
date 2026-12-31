@@ -85,6 +85,14 @@ func _aceita_no_mapa() -> void:
 	pass
 
 
+func _arrasta_mapa(_quanto: Vector2) -> void:
+	pass
+
+
+func _afasta_mapa() -> void:
+	pass
+
+
 func _muda_aba(_i: int) -> void:
 	pass
 
@@ -115,6 +123,9 @@ func _input(e: InputEvent) -> void:
 		_arrasto += absf(e.relative.y) + absf(e.relative.x)
 		if _arrasto >= 14.0:
 			_premido = -1
+			if _pag.tipo == "mapa":
+				_arrasta_mapa(e.relative * (size / get_viewport().get_visible_rect().size))
+				return
 			_rola = clampf(_rola - e.relative.y, 0.0, _rola_max)
 			_lanco = lerpf(_lanco, -e.velocity.y, 0.5)
 		return
@@ -145,7 +156,9 @@ func _input(e: InputEvent) -> void:
 			if _pag.get("volta", Callable()).is_valid():
 				(_pag.volta as Callable).call()
 		"aba-", "aba+":
-			if _pag.get("abas", false):
+			if _pag.tipo == "mapa":
+				_afasta_mapa()
+			elif _pag.get("abas", false):
 				_muda_aba(_aba + (1 if o == "aba+" else -1))
 
 
