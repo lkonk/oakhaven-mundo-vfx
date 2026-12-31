@@ -54,6 +54,7 @@ const PASTA := "res://data/montarias/%s.tres"
 	"estrada": Vector2(1.08, 1.03), "ponte": Vector2(0.92, 1.0), "agua": Vector2(0.55, 0.5),
 	"m_neve": Vector2(0.64, 0.92), "geada": Vector2(0.62, 0.92), "ossario": Vector2(0.72, 0.93), "arcos": Vector2(0.80, 0.96),
 	"breu": Vector2(0.84, 0.97), "bruma": Vector2(0.80, 0.95), "m_brasa": Vector2(0.80, 0.97), "penedia": Vector2(0.94, 0.98),
+	"marca": Vector2(0.66, 0.92), "paul": Vector2(0.84, 0.95), "costa": Vector2(0.86, 0.97), "cinza": Vector2(0.86, 0.98),
 	"laminas": Vector2(0.92, 0.97), "pontes": Vector2(0.94, 0.98)}
 @export var chuva := 0.80
 ## Salto de altura no chão, em metros, que o faz tropeçar a correr.

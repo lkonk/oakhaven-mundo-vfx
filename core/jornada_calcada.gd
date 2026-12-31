@@ -10,7 +10,7 @@ signal descansou(ciclo: int)
 const CEU := {"dia": 0, "tarde": 1, "noite": 2}
 const DIZ_HORA := {"dia": "Amanheceu", "tarde": "Entardece", "noite": "Caiu a noite"}
 ## Ao fim da calçada, onde Ausenda responde.
-const FIM_DA_CALCADA := Vector2(0.0, 58.0)
+const FIM_DA_CALCADA := Vector2(-260.0, 1528.0) ## o terreiro da Sé
 const ARENA := 46.0 ## mais longe do que isto ela volta à água
 
 var jogo: JogoCalcada
@@ -224,7 +224,7 @@ func chama_ausenda() -> void:
 		return
 	var n := p().badalos.size()
 	jogo.mestre.recolhe_tudo()
-	var o := Vector3(0.0, 0.0, FIM_DA_CALCADA.y + 15.0)
+	var o := Vector3(FIM_DA_CALCADA.x, 0.0, FIM_DA_CALCADA.y + 15.0)
 	o.y = jogo.mundo.altura(o.x, o.z) + 0.05
 	ausenda = jogo.mestre.solta("cantora", o, 0.0, {"perigo": clampi(2 + p().nivel() / 4, 2, 6), "vida": 1.45 - 0.15 * n})
 	if ausenda == null:
@@ -242,8 +242,8 @@ func chama_ausenda() -> void:
 		for i in 3:
 			var s := SoldadoCalcada.new()
 			jogo.add_child(s)
-			var x := -1.8 + 1.8 * i
-			var z := FIM_DA_CALCADA.y + 4.0 + absf(x)
+			var x := FIM_DA_CALCADA.x - 1.8 + 1.8 * i
+			var z := FIM_DA_CALCADA.y + 4.0 + absf(x - FIM_DA_CALCADA.x)
 			s.prepara(jogo, Vector3(x, jogo.mundo.altura(x, z), z))
 			s.figura.tinge(Color(0.45, 0.80, 1.0, 0.6))
 			_legiao.append(s)
@@ -313,6 +313,6 @@ func ve_viajantes() -> void:
 	p().caravana = {"i": p().chegados, "feita": false, "dentro": false, "dia": p().dia}
 	jogo.poe_viajantes(p().chegados)
 	p().chegados += 1
-	if jogo.heroi.global_position.length() < 400.0:
+	if NpcCallChip.ate_a_porta(jogo.heroi.global_position) < 400.0:
 		AudioBusManager.diz("badalada", -4.0)
 		jogo.hud.nota("Há viajantes à porta da Portagem", "gente")

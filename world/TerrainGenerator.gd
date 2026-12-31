@@ -7,7 +7,7 @@ const PASSO := 4.0
 const LADO := 32 ## quadrados por lado da malha de desenho
 const PARTE := 32.0 ## lado, em metros, de cada pedaço de chão sólido
 const NOS := 8 ## quadrados de 4 m por lado do pedaço
-const PARTES := 192
+const PARTES := 128
 
 
 ## Quadrado de 32 x 32 com saia; y é 0 em cima e 1 na saia. A altura entra no shader, lida da mesma grelha.

@@ -271,6 +271,7 @@ func _troca_partida(troca: Callable, sitio := {}, no_escuro := Callable()) -> vo
 		await _firma(sitio.pos, sitio.olha)
 		for c: String in ["vida", "folego", "frascos", "fulgor"]:
 			heroi.set(c, sitio[c])
+		heroi._repouso = 0.0 # o tempo do ensaio não conta como descanso
 	hud.liga(true)
 	if no_escuro.is_valid():
 		no_escuro.call()
@@ -552,7 +553,7 @@ func _recolhe_dia() -> void:
 ## De vez em quando, longe de tudo, alguém sai do nevoeiro.
 func _encontro() -> void:
 	var h := heroi.global_position
-	if Vector2(h.x, h.z + 60.0).length() < 170.0 or _no_lugar != "" or mestre.vivos().size() > 3 or jornada.ausenda != null:
+	if Vector2(h.x, h.z).distance_to(_lugar("portagem").em) < 170.0 or _no_lugar != "" or mestre.vivos().size() > 3 or jornada.ausenda != null:
 		return
 	var quanto := float(DadosCalcada.ENCONTROS["lua" if jornada.lua_de_sangue() else partida.fase])
 	var fim: Variant = partida.decidiu("fim")
@@ -737,7 +738,7 @@ func _le_legua(onde: Vector3) -> void:
 	if perto.is_empty():
 		return
 	var v: Vector2 = perto.em - aqui
-	var rumos: Array[String] = ["nascente", "sudeste", "sul", "sudoeste", "poente", "noroeste", "norte", "nordeste"]
+	var rumos: Array[String] = ["poente", "noroeste", "norte", "nordeste", "nascente", "sudeste", "sul", "sudoeste"]
 	hud.titulo(str(perto.nome), "%d passos para %s" % [roundi(v.length() / 0.75 / 50.0) * 50, rumos[posmod(roundi(v.angle() / (PI / 4.0)), 8)]])
 	AudioBusManager.diz("folha")
 
@@ -928,8 +929,8 @@ func viajantes() -> Array[MoradorCalcada]:
 func poe_viajantes(i: int) -> void:
 	var c := DadosCalcada.CARAVANAS[i]
 	for k in (c.quem as Array).size():
-		var x := -1.2 + k * 1.7
-		_viajantes.append(_gente({"quem": c.quem[k], "nome": c.nome, "rotina": [[x, 8.9 + k * 0.5, "parado" if k == 0 else "bracos_cruzados", 60.0, 0.0]], "falas": [c.fala]}))
+		var q := LugaresCalcada.na_portagem(-1.2 + k * 1.7, 8.9 + k * 0.5)
+		_viajantes.append(_gente({"quem": c.quem[k], "nome": c.nome, "rotina": [[q.x, q.y, "parado" if k == 0 else "bracos_cruzados", 60.0, 180.0]], "falas": [c.fala]}))
 
 
 func _tira_viajantes() -> void:
@@ -946,7 +947,8 @@ func resolve_caravana(aceita: bool) -> void:
 	if aceita and c.falso:
 		for v: Array in c.vem:
 			for k in int(v[1]):
-				var i := _nasce(v[0], -2.4 + k * 2.4, 11.5 + k, "viajantes", {"perigo": clampi(partida.nivel() / 3, 1, 6)})
+				var q := LugaresCalcada.na_portagem(-2.4 + k * 2.4, 11.5 + k)
+				var i := _nasce(v[0], q.x, q.y, "viajantes", {"perigo": clampi(partida.nivel() / 3, 1, 6)})
 				if i:
 					i.furia = true
 					efeitos.agua(i.global_position)

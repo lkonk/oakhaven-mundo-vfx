@@ -137,7 +137,7 @@ static func _semeia(d: DadosMundo) -> void:
 		b[7] = tipos.find(nome)
 		b.encode_u16(8, int(e * 4096.0))
 		b.encode_u16(10, int(e * g.randf_range(0.88, 1.18) * 4096.0))
-		var n := kz * 96 + kx
+		var n := kz * MapaMundo.HORTAS + kx
 		if not novas.has(n):
 			novas[n] = PackedByteArray()
 		novas[n].append_array(b)
@@ -233,7 +233,7 @@ static func junta_caixas(d: DadosMundo, l: Array[AABB], camara := 1.0) -> void:
 				# meio metro de sobra: quem anda na divisa não encontra uma fresta
 				var q := b.intersection(AABB(Vector3(x - 0.5, b.position.y, z - 0.5), Vector3(33.0, b.size.y, 33.0)))
 				if q.size.x > 0.02 and q.size.z > 0.02:
-					(novas.get_or_add(kz * 192 + kx, []) as Array).append_array([q.position.x, q.end.x, q.position.y, q.end.y, q.position.z, q.end.z, camara])
+					(novas.get_or_add(kz * MapaMundo.CASAS + kx, []) as Array).append_array([q.position.x, q.end.x, q.position.y, q.end.y, q.position.z, q.end.z, camara])
 	var casas: Array = novas.keys()
 	casas.sort()
 	var tudo := PackedFloat32Array()

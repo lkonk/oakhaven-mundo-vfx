@@ -1,6 +1,6 @@
 class_name MundoCalcada
 extends Node3D
-## O mundo de 6 x 6 km com o que nele se usa: marcos, fogueiras, arcas, folhas e chuva.
+## O mundo de 4 x 4 km com o que nele se usa: marcos, fogueiras, arcas, folhas e chuva.
 ## O que só se vê (chão, construções, flora, céu) está em CenarioAventura. Não conhece regras do jogo.
 
 signal andou(quanto: float)

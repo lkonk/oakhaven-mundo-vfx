@@ -1,6 +1,6 @@
 # A Calçada dos Afogados
 
-Jogo de exploração em Godot 4 (testado no 4.3 e no 4.7, renderizador **Mobile**). Aventura e fantasia num mundo aberto de 6 × 6 km. O que vale e o que já não vale: `PROJECT_MEMORY.md`.
+Jogo de exploração em Godot 4 (testado no 4.3 e no 4.7, renderizador **Mobile**). Aventura e fantasia num mundo aberto de 4 × 4 km. O que vale e o que já não vale: `PROJECT_MEMORY.md`.
 
 ## Jogar
 Importe o repositório no Xogot (ou clone e abra no Godot), espere a importação e toque em **Executar**. Funciona com o celular deitado ou em pé.
@@ -27,7 +27,7 @@ As letras mudam em **Opções**: Automático, Switch (GameSir Nova Lite), Xbox o
 
 **A cavalo:** vara a fundo galopa e o botão de correr dá esporas; salto salta (outra vez no ar, segundo salto), defesa puxa a rédea. O golpe corta para o lado do inimigo; o golpe pesado a galope é uma carga; o poder sai da sela só com Gaspar e Mécia (Brites e Fernão atiram o consumível). Desmontar parado passa a perna; em andamento salta para o lado da vara, e golpear no ar cai em cima de quem lá estiver. Sem vara, segue a estrada sozinho. Recusa precipícios e água funda. A loba Geada amansa-se a nascente de Penhalta; as bardas fazem-se na ferreira.
 
-**No mundo:** seis cidades, 82 lugares, 12 histórias com escolhas, 13 colégios com prova, 10 masmorras, peças de seis raridades com runas, sete segundas armas, uma árvore por ofício e encomendas.
+**No mundo:** a Calçada e a Sé, seis cidades em ruínas, 83 lugares, 12 histórias com escolhas, 13 colégios com prova, 10 masmorras, peças de seis raridades com runas, sete segundas armas, uma árvore por ofício e encomendas.
 
 **Gaspar e Mécia fazem magia:** quatro feitiços nas casas, de 46, cada um com a sua recarga, e um ataque básico sem custo. **Brites e Fernão não fazem:** têm quatro habilidades só deles (níveis 1, 3, 6 e 10) e consumíveis contados, que voltam na fogueira. Os feitiços aprendem-se com o nível, nas fogueiras, nas arcas, com as folhas do Livro Afogado e com os três senhores. Escolhem-se em **Menu, Poderes**. Alternar arma e feitiço faz o **laço**: mais 7% por elo.
 
@@ -291,7 +291,24 @@ Medido antes e depois: dos 49,5 km de estrada, 12 não tinham nada a menos de 28
 - Ligação: nada a ligar à mão. `CenarioAventura` cria `Beira`, `Contacto` e o miúdo; `mundo_calcada.gd` cria `Fumos`. `main_scene` e `spawn_transform`: iguais ao PR 2.
 - Prova: `prova.gd -- densidade` (vazios, marcos à vista, pontes, vaus, miudezas) e `integridade mundo PARTE PARTES`, que agora também vê a beira da estrada.
 
+## Mapa novo de 4 × 4 km
+O mapa anterior era o da versão web, só enfeitado. Este foi traçado de novo: relevo, rios, estradas, terras e cidades.
+
+- `NOVO:` a Lagoa Negra ao centro, a Calçada a atravessá-la com arcos, estátuas e torres afundadas, e a Sé dos Afogados numa ilha, com fachada, rosácea, coroa de pilares e a nave a entrar na água. Chega-se pelo sul; as serras fecham o norte.
+- `NOVO:` a Portagem em ruínas: porta aberta, panos caídos, sineira, capela, mercado e 24 casas sem telhado. Nada para defender.
+- `NOVO:` cinco cidades diferentes entre si: Penhalta (torre e aqueduto na serra), Rubral (fornos de tijolo e moinho), Vidral (agulhas de vidro e estufas), Altalua (crescente de pedra e forjas), Carvalhosa (salão de madeira e paliçada).
+- `NOVO:` 18 pontes de pedra, de madeira e suspensas; 41 km de estrada; mapa de pergaminho pintado do relevo novo, com o norte em cima.
+- `NOVO:` `ferramentas/mapa/` (o desenho e o mundo) e `ferramentas/mundo/ergue_ruinas.gd` (as construções). Ordem em `ferramentas/mapa/LEIA-ME.md`.
+- `MELHORAR:` lugares, casas soltas, colégios, masmorras e histórias mudaram-se para o mapa novo. Os modelos das construções soltas são os que já havia.
+- `MELHORAR:` os números da grelha vivem em `world/MapaMundo.gd` (canto, passo de 4 m, 128 × 128 casas) e servem malha, colisão, inimigos, mapa e minimapa.
+- `SUPERSEDED:` 454 malhas do mapa antigo, a grade do portão, as dicas de vigia e de portão, `junta_cidades.gd`, `acerta_pontes.gd` e `tira_grade.gd`.
+- Partidas antigas abrem: acordam na mesma fogueira, já no sítio novo, e as moedas caídas no mapa antigo voltam à bolsa.
+- `main_scene` e `spawn_transform`: iguais. Prova: `estradas cavalo PARTE 24` (0 a 23), `integridade mundo PARTE 4`, `densidade`, `historias`, `jornada`.
+
 ## Lista de testes no iPhone
+- [ ] Mapa novo: da praia à Portagem, pela Calçada até à Sé, em tela cheia com a GameSir Nova Lite: quantos quadros por segundo nos perfis Baixa e Média, no pior momento?
+- [ ] No meio da Calçada, olhar para a Sé e rodar a câmera: há saltos?
+- [ ] As seis cidades distinguem-se de longe? Alguma ainda lembra o mapa antigo?
 Xogot em tela cheia, som ligado, primeiro só com o toque e depois com o GameSir Nova Lite.
 
 - [ ] Abre e chega à tela inicial. Quantos segundos?

@@ -15,7 +15,7 @@ varying float chao;
 varying vec4 s; // sementes: x desenho, y largura, z altura, w altura no cartão
 
 float solo(vec2 p) {
-	vec2 g = clamp((p - ORIGEM) / 4.0, vec2(0.0), vec2(1535.0));
+	vec2 g = clamp((p - ORIGEM) / 4.0, vec2(0.0), vec2(1023.0));
 	ivec2 i = ivec2(floor(g)); vec2 f = fract(g);
 	return max(mix(mix(texelFetch(altura, i, 0).r, texelFetch(altura, i + ivec2(1, 0), 0).r, f.x), mix(texelFetch(altura, i + ivec2(0, 1), 0).r, texelFetch(altura, i + ivec2(1, 1), 0).r, f.x), f.y), -0.75);
 }

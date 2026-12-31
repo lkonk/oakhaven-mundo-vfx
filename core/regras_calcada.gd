@@ -23,7 +23,7 @@ const PESO_DANO := 0.42
 ## Lições e encomendas cuja frase muda por este jogo ter fulgor e poderes em vez da habilidade da web.
 const DIZ_AQUI := {
 	"flores": "Apanha turfa ou ferro 5 vezes no caminho.",
-	"caminho": "Decide 3 vezes quem entra pelo portão do mar.",
+	"caminho": "Decide 3 vezes o destino de alguém no caminho.",
 	"mare": "Nadas 50 % mais depressa.",
 	"gume": "Mais 8 % de dano para sempre.",
 	"claustro": "O frasco cura mais 35 %.",

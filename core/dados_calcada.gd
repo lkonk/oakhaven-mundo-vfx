@@ -113,22 +113,22 @@ const OBRAS: Array[Dictionary] = [
 # ---------- Gente da cidade ----------
 ## rotina: [x, z, clipe, segundos, olha (graus)]
 const GENTE: Array[Dictionary] = [
-	{"id": "bento", "quem": "ferreiro", "nome": "Bento, o ferreiro", "servico": "forja", "rotina": [[10.5, -60.0, "lenha", 14.0, -90.0], [9.0, -57.5, "bracos_cruzados", 7.0, 70.0]],
+	{"id": "bento", "quem": "ferreiro", "nome": "Bento, o ferreiro", "servico": "forja", "rotina": [[-270.5, 290.0, "lenha", 14.0, 90.0], [-269.0, 287.5, "bracos_cruzados", 7.0, -110.0]],
 		"falas": ["Traz-me ferro da serra e eu dou-te fio.", "Três golpes seguidos: o terceiro parte ossos.", "Quando um deles brilhar na cara, rola. Não apares por orgulho."]},
-	{"id": "anselmo", "quem": "anciao", "nome": "Anselmo, o deão", "servico": "livro", "rotina": [[-5.5, -77.0, "ajoelhado", 30.0, 180.0]],
+	{"id": "anselmo", "quem": "anciao", "nome": "Anselmo, o deão", "servico": "livro", "rotina": [[-254.5, 307.0, "ajoelhado", 30.0, 0.0]],
 		"falas": ["A Sé perdeu os três badalos. Sem sino, eles não se lembram que morreram.", "Um está com o abade, outro com o alcaide. O terceiro, no breu.", "Ausenda não é má. É mãe. É pior."]},
-	{"id": "dulce", "quem": "taberneira", "nome": "Dulce, a taberneira", "servico": "loja", "rotina": [[-10.0, -64.0, "falar", 10.0, 60.0], [-8.5, -57.0, "bracos_cruzados", 8.0, -40.0]],
+	{"id": "dulce", "quem": "taberneira", "nome": "Dulce, a taberneira", "servico": "loja", "rotina": [[-250.0, 294.0, "falar", 10.0, -120.0], [-251.5, 287.0, "bracos_cruzados", 8.0, 140.0]],
 		"falas": ["Ainda há sopa. Ninguém pergunta de quê.", "Vendo turfa. Uma fogueira acesa vale mais do que uma espada."]},
-	{"id": "ines", "quem": "moca", "nome": "Inês", "servico": "recado", "rotina": [[4.0, -56.0, "colher", 9.0, -140.0], [3.0, -47.0, "parado", 4.0, 40.0], [-9.0, -46.0, "regar", 9.0, -60.0], [3.0, -47.0, "parado", 3.0, 150.0]],
+	{"id": "ines", "quem": "moca", "nome": "Inês", "servico": "recado", "rotina": [[-264.0, 286.0, "colher", 9.0, 40.0], [-263.0, 277.0, "parado", 4.0, -140.0], [-251.0, 276.0, "regar", 9.0, 120.0], [-263.0, 277.0, "parado", 3.0, -30.0]],
 		"falas": ["O poço devolve vozes à noite. Finjo que não ouço.", "Preciso de um favor. Pago com o que tenho."]},
-	{"id": "rui", "quem": "guarda", "nome": "Rui, mestre de obras", "servico": "obras", "rotina": [[3.5, -4.5, "parado", 9.0, 180.0], [3.0, -8.0, "parado", 7.0, 0.0]],
+	{"id": "rui", "quem": "guarda", "nome": "Rui, mestre de obras", "servico": "obras", "rotina": [[-263.5, 234.5, "parado", 9.0, 0.0], [-263.0, 238.0, "parado", 7.0, -180.0]],
 		"falas": ["Este portão já não fecha, e ainda bem. Uma porta aberta traz mais gente do que uma muralha.", "Vês os cinco fogos da calçada? São marcos de quem vinha a pé pelo mar. Acende-os e ficam acesos.", "Traz-me ferro e braços, que eu levanto o que caiu.", "Diz-se que Ausenda responde a quem levar um badalo até ao fim da calçada. Eu não ia sem os três."]},
 ]
 
 const RECADOS: Array[Dictionary] = [
 	{"texto": "Calar 5 afogados", "tipo": "mata", "alvo": "afogado", "n": 5, "moedas": 30, "xp": 60},
 	{"texto": "Trazer 4 pedaços de ferro", "tipo": "ferro", "alvo": "", "n": 4, "moedas": 35, "xp": 50},
-	{"texto": "Acender uma fogueira de vigia nova", "tipo": "fogueira", "alvo": "", "n": 1, "moedas": 25, "xp": 60},
+	{"texto": "Acender uma fogueira nova", "tipo": "fogueira", "alvo": "", "n": 1, "moedas": 25, "xp": 60},
 	{"texto": "Calar 3 rastejos", "tipo": "mata", "alvo": "rastejo", "n": 3, "moedas": 40, "xp": 70},
 	{"texto": "Encontrar uma folha do Livro Afogado", "tipo": "folha", "alvo": "", "n": 1, "moedas": 30, "xp": 70},
 	{"texto": "Desarmar 3 lanceiros", "tipo": "mata", "alvo": "lanceiro", "n": 3, "moedas": 50, "xp": 90},

@@ -81,7 +81,7 @@ func _draw() -> void:
 	anel(c, RAIO + 1, Color(0.10, 0.06, 0.04, 0.95), true)
 	mancha(c - Vector2(0, RAIO - 13), Vector2(17, 15), Color(0.88, 0.78, 0.60))
 	escreve(TITULO, "N", c - Vector2(0, RAIO - 20), 19, SEPIA, 1, false)
-	var no := func(onde: Vector2) -> Vector2: return c + (onde - eu) / _alcance * RAIO
+	var no := func(onde: Vector2) -> Vector2: return c - (onde - eu) / _alcance * RAIO
 	var dentro := func(onde: Vector2, folga: float) -> bool: return (onde - eu).length() / _alcance * RAIO < RAIO - folga
 	for f in jogo.mundo.fogos:
 		var q := Vector2(f.global_position.x, f.global_position.z)
@@ -98,16 +98,16 @@ func _draw() -> void:
 		if i.estado != InimigoCalcada.E.RONDA and dentro.call(q, 5.0):
 			draw_circle(no.call(q), 6.4 if i.ficha.chefe else 4.0, Color(0.95, 0.88, 0.76), true, -1.0, true)
 			draw_circle(no.call(q), 5.0 if i.ficha.chefe else 2.8, Color(0.66, 0.05, 0.03), true, -1.0, true)
-	if jogo.espera_gente() and eu.length() < NpcCallChip.CHAMA: # quem espera à porta vê-se nem que seja na borda
-		var q := (Vector2(NpcCallChip.MURO.x, NpcCallChip.MURO.z) - eu) / _alcance * RAIO
+	if jogo.espera_gente() and NpcCallChip.ate_a_porta(h) < NpcCallChip.CHAMA: # quem espera à porta vê-se nem que seja na borda
+		var q := (eu - Vector2(NpcCallChip.MURO.x, NpcCallChip.MURO.z)) / _alcance * RAIO
 		disco(c + q.limit_length(RAIO - 9), 11, Color(0.96, 0.88, 0.74))
 		icone("gente", c + q.limit_length(RAIO - 9), 9, Color(0.62, 0.09, 0.04))
 	var o: Variant = jogo.cronicas.alvo()
 	if o != null and not jogo.fundos.ativo(): # o que a história pede, sempre à vista, nem que seja na borda
-		var q := ((o as Vector2) - eu) / _alcance * RAIO
+		var q := (eu - (o as Vector2)) / _alcance * RAIO
 		disco(c + q.limit_length(RAIO - 10), 11, Color(0.99, 0.80, 0.36))
 		icone("livro", c + q.limit_length(RAIO - 10), 9, SEPIA)
-	seta_do_heroi(c, 9.0, -jogo.heroi.rotation.y)
+	seta_do_heroi(c, 9.0, PI - jogo.heroi.rotation.y)
 	_hora(c)
 	var t := "Ensaio" if GameState.is_training_area else String({"dia": "Dia", "tarde": "Tarde", "noite": "Noite"}.get(jogo.partida.fase, "Dia"))
 	escreve(TITULO, t, c + Vector2(0, RAIO + 30), 26, OSSO, 1)

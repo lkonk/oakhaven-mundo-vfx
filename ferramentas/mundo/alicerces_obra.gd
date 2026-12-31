@@ -1,9 +1,9 @@
 extends RefCounted
 ## O trabalho de `alicerces.gd`, à parte: só se lê depois de os autoloads existirem.
 
-const ATE := Vector2i(13, 21)
+const ATE := Vector2i(8, 15)
 const LIVRE := 2.4 ## metros do eixo da estrada que ficam desimpedidos
-const DE := Vector2i(-11, -2)
+const DE := Vector2i(-9, -2)
 
 
 func corre(root: Node) -> void:
@@ -106,7 +106,7 @@ func _remata(root: Node) -> void:
 	var f := WorldIntegrityValidator.new(c)
 	var tudo: AlicercesMundo = load(AlicercesMundo.FICHEIRO)
 	var n := 0
-	for x in f.frestas(f.caixas_em(Rect2(MapaMundo.X0, MapaMundo.Z0, 6144, 6144), true)):
+	for x in f.frestas(f.caixas_em(Rect2(MapaMundo.X0, MapaMundo.Z0, MapaMundo.LADO, MapaMundo.LADO), true)):
 		tudo.junta_caixa(x[2])
 		n += 1
 	print("FISCAL rematadas ", n, " ", error_string(ResourceSaver.save(tudo, AlicercesMundo.FICHEIRO, ResourceSaver.FLAG_COMPRESS)))

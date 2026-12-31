@@ -52,7 +52,7 @@ func _passo(c, id: String, opc: int) -> bool:
 	print("  passo ", n, " ", s.tipo, " ", o)
 	if o == null: return false
 	var andou := func() -> bool: return c.passo(id) != n
-	if s.tipo == "corre": o = Vector2(0, 11)
+	if s.tipo == "corre": o = Vector2(-260, 219)
 	await _vai(o)
 	await _ate(func() -> bool: return false, 1.6)
 	var o2: Variant = c.alvo()
@@ -92,7 +92,7 @@ func _passo(c, id: String, opc: int) -> bool:
 			await r.seg(1.0); var f := _xz(s.p); await _vai(f); return await _ate(andou)
 		"corre":
 			if not await _usa(s.acao): return false
-			await r.seg(1.0); j.heroi.global_position = Vector3(0, j.mundo.altura(0, 60) + 0.2, 60); await r.seg(1.0); j.heroi.global_position = Vector3(0, j.mundo.altura(0, 11) + 0.2, 11)
+			await r.seg(1.0); j.heroi.global_position = Vector3(-260, j.mundo.altura(-260, 170) + 0.2, 170); await r.seg(1.0); j.heroi.global_position = Vector3(-260, j.mundo.altura(-260, 219) + 0.2, 219)
 			return await _ate(andou)
 	if not await _usa(s.acao if s.has("acao") else "Seguir a luz pequena"): return false
 	var volta := [0]

@@ -179,12 +179,12 @@ func _onde(quem: String) -> Vector2:
 	match quem:
 		"leonor":
 			if d.decidiu("princesa") == "viva":
-				return Vector2(7.6, -14.0)
+				return LugaresCalcada.na_portagem(7.6, -14.0)
 			if passo("princesa") > 4:
 				return Vector2.INF
 		"mago":
 			if d.decidiu("mago") == "livre":
-				return Vector2(-7.8, -17.0)
+				return LugaresCalcada.na_portagem(-7.8, -17.0)
 		"zeferino":
 			if d.decidiu("porta") == "errado":
 				return Vector2.INF
@@ -199,12 +199,12 @@ func _onde(quem: String) -> Vector2:
 				return Vector2.INF
 		"lia":
 			if d.decidiu("fim") == "lista":
-				return Vector2(4.2, -46.0)
+				return LugaresCalcada.na_portagem(4.2, -46.0)
 			if d.decidiu("fim"):
 				return Vector2.INF
 		"tome":
 			if d.decidiu("tome") == "vigia":
-				return Vector2(-2.6, 14.0)
+				return LugaresCalcada.na_portagem(-2.6, 14.0)
 	if g.has("p") and quem != "martim":
 		return _xz(g.p)
 	for id: String in todas():
@@ -595,7 +595,8 @@ func _comeca(id: String) -> void:
 				jogo.mestre.chefe_mudou.emit(i)
 				AudioBusManager.musica("chefe")
 		"corre":
-			var l := _segue_novo("lia", Vector3(1.4, 0, 12))
+			var onde := LugaresCalcada.na_portagem(1.4, 12.0)
+			var l := _segue_novo("lia", Vector3(onde.x, 0, onde.y))
 			_corre = {"id": id, "tipo": "corre", "t": 46.0, "foi": false, "lider": l}
 			jogo.hud.titulo("Até ao fim da calçada e volta", "Quarenta e cinco segundos. A rir, se conseguires.")
 		"siga":
@@ -715,13 +716,16 @@ func _quadro_corre(delta: float) -> void:
 		"corre":
 			_corre.t -= delta
 			var l: SeguidorCalcada = _corre.lider
-			var vai := 62.0 if not _corre.foi else 9.0
-			var d := h.z - l.global_position.z if not _corre.foi else l.global_position.z - h.z
-			l.vai(delta, Vector3(1.2, 0, vai), clampf(6.4 + d * 0.35, 3.0, 9.5))
-			if h.z > 58.0 and not _corre.foi:
+			# metros para sul da soleira da Portagem: corre-se da porta até aos 60 e volta-se
+			var eu := LugaresCalcada.PORTA.y - h.z
+			var ela := LugaresCalcada.PORTA.y - l.global_position.z
+			var vai := LugaresCalcada.na_portagem(1.2, 62.0 if not _corre.foi else 9.0)
+			var d := eu - ela if not _corre.foi else ela - eu
+			l.vai(delta, Vector3(vai.x, 0, vai.y), clampf(6.4 + d * 0.35, 3.0, 9.5))
+			if eu > 58.0 and not _corre.foi:
 				_corre.foi = true
 				jogo.hud.titulo("Lia", "Agora para trás! Não vale parar!")
-			if _corre.foi and h.z < 13.0:
+			if _corre.foi and eu < 13.0:
 				_larga()
 				avanca(id, "Ninguém pagou. Ninguém deu o nome. O mar não soube o que fazer.")
 			elif _corre.t <= 0.0:

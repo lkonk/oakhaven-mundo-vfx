@@ -374,12 +374,12 @@ const PERTO_MAPA := 5.0
 var _nomes_no_mapa: Array[Rect2] = [] ## onde já há letras, para não se pisarem
 var _lente := PERTO_MAPA
 var _lente_quer := PERTO_MAPA
-var _centro := Vector2(0.5, 0.2)
-var _centro_quer := Vector2(0.5, 0.2)
+var _centro := Vector2(0.5, 0.8)
+var _centro_quer := Vector2(0.5, 0.8)
 
 
 func _olha_no_mapa(q: Vector2) -> void:
-	_centro_quer = MapaMundo.uv(q)
+	_centro_quer = MapaMundo.uv_carta(q)
 
 
 func _arrasta_mapa(quanto: Vector2) -> void:
@@ -415,8 +415,8 @@ func _desenha_mapa() -> void:
 	if _lente > 1.02: # a folha escurece para o lado do texto
 		for i in 7:
 			draw_rect(Rect2(r.end.x - 6 - i * 5, r.position.y, 6 + i * 5, r.size.y) if not de_pe() else Rect2(r.position.x, r.end.y - 6 - i * 5, r.size.x, 6 + i * 5), Color(0.028, 0.024, 0.024, 0.20))
-	var no := func(q: Vector2) -> Vector2: return r.position + (MapaMundo.uv(q) - j.position) / j.size * r.size
-	var chama: Vector2 = Vector2(0, 9) if jogo.espera_gente() else Vector2.INF
+	var no := func(q: Vector2) -> Vector2: return r.position + (MapaMundo.uv_carta(q) - j.position) / j.size * r.size
+	var chama: Vector2 = Vector2(NpcCallChip.MURO.x, NpcCallChip.MURO.z) if jogo.espera_gente() else Vector2.INF
 	var dentro := r.grow(-14)
 	_nomes_no_mapa.clear()
 	for l in LugaresCalcada.LISTA:
@@ -439,7 +439,7 @@ func _desenha_mapa() -> void:
 		anel(c, 10.0 + 18.0 * k, Color(0.70, 0.14, 0.05, 1.0 - k))
 		icone("gente", c, 13, Color(0.62, 0.09, 0.04))
 	anel(eu, 20.0 + 2.0 * sin(_idade * 3.0), Color(0.62, 0.09, 0.05, 0.7))
-	seta_do_heroi(eu, 13.0, -jogo.heroi.rotation.y)
+	seta_do_heroi(eu, 13.0, PI - jogo.heroi.rotation.y)
 	# ao lado (ou por baixo): o lugar escolhido
 	var q := Rect2(r.end.x + 22, margem.position.y + 10, margem.end.x - r.end.x - 26, margem.size.y - 14)
 	if de_pe():
@@ -474,7 +474,7 @@ func _marca_lugar(l: Dictionary, c: Vector2) -> void:
 	if l.has("fogueira") and l.id in p.fogueiras:
 		icone("fogo", c + Vector2(24, -10), 11, Color(0.78, 0.22, 0.04))
 	if visto:
-		var y := 38.0 if l.id != "portagem" else -44.0 # a sul da Portagem fica a calçada
+		var y := 38.0
 		var w := TITULO.get_string_size(l.nome, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		var q := Rect2(c + Vector2(-w * 0.5 - 4, y - 20), Vector2(w + 8, 26))
 		if l.id != _lugar and _nomes_no_mapa.any(func(o: Rect2) -> bool: return o.intersects(q)):
@@ -666,7 +666,7 @@ func _proximo_passo() -> String:
 	if "verdadeiro" in p.finais:
 		return "Ausenda e Lia foram-se. O resto do mundo ainda cá está."
 	if p.marcos.size() < WorldModeConfig.MARCOS:
-		return "Acende os cinco marcos da calçada, a sul da Portagem."
+		return "Acende os cinco marcos da Calçada, sobre a Lagoa Negra, a norte da Portagem."
 	if p.badalos.is_empty():
 		return "Os badalos da Sé estão com o abade, o alcaide e a mãe do breu."
 	if p.badalos.size() < WorldModeConfig.BADALOS:

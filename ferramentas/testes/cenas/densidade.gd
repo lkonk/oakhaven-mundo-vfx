@@ -129,7 +129,7 @@ func _miudo(c: CenarioAventura) -> void:
 	ve(corpos == 0, "as miudezas não têm corpo sólido")
 	var nos := c.miudo.find_children("*", "MultiMeshInstance3D", true, false)
 	ve(nos.size() > 20 and nos.all(func(n: MultiMeshInstance3D) -> bool: return n.visibility_range_end > 0.0), "%d grupos de miudezas, todos com alcance" % nos.size())
-	var k := Vector2i(100, 40)
+	var k := Vector2i(floori(160.0 / MiudoMundo.CASA), floori(960.0 / MiudoMundo.CASA))
 	var a: Dictionary = c.miudo.espalha(k)
 	ve(not a.is_empty() and str(a) == str(c.miudo.espalha(k)), "as miudezas nascem sempre no mesmo sítio")
 

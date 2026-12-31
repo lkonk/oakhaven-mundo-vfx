@@ -23,8 +23,8 @@ func _mundo(f: WorldIntegrityValidator, parte: int, partes: int) -> void:
 	var soma := {}
 	var n := 0
 	var vistos := 0
-	for z in range(-2, 22):
-		for x in range(-11, 14):
+	for z in range(-2, 15):
+		for x in range(-9, 8):
 			n += 1
 			if n % partes != parte:
 				continue

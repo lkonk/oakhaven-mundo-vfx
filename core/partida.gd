@@ -8,7 +8,7 @@ signal aprendeu(i: int)
 signal subiu_nivel(n: int)
 
 ## 2: mundo aberto. A versão 1 era a do cerco; WorldModeConfig.migra_partida traz essas partidas para aqui.
-const VERSAO := 2
+const VERSAO := 3
 ## Campos guardados. Um campo novo com valor por omissão não estraga partidas antigas.
 const CAMPOS: Array[String] = ["heroi", "dificuldade", "dia", "fase", "relogio", "gente", "moedas", "ferro", "turfa", "xp", "pontos", "atributos", "arma", "poderes", "poder", "mao", "itens", "item", "amuletos", "postos", "obras", "arcas", "folhas", "fogueiras", "badalos", "colhidos", "caravana", "recado", "feitos", "limpos", "onde", "abatidos", "acabou", "azar", "corda", "vistos", "caidos", "salvos", "pao", "ervas", "mont", "bolsa", "eq", "outra", "lumes", "talentos", "licoes", "runas", "cron", "contas", "encomendas", "fundos", "bocas", "lia", "seq", "venda", "ciclo", "marcos", "chegados", "perdidas", "finais"]
 
@@ -445,6 +445,8 @@ static func de_dicionario(d: Dictionary) -> Partida:
 		return null
 	if int(d.versao) < 2:
 		d = WorldModeConfig.migra_partida(d)
+	if int(d.versao) < 3:
+		d = WorldModeConfig.migra_mapa(d)
 	var p := Partida.new()
 	for c in CAMPOS:
 		if d.has(c):

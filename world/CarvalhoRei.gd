@@ -3,11 +3,12 @@ extends Node3D
 ## O Carvalho-Rei: um tronco de vinte metros de largo com um castelo na forquilha e a copa por cima de tudo.
 ## O castelo é uma construção do mundo; aqui cresce a árvore que o segura. A copa são bordos do próprio bosque.
 
-const ONDE := Vector2(744.0, 1470.0)
-const CASTELO := 53.6 ## altura a que assentam as torres
+const ONDE := Vector2(1348.0, 2242.0)
+const CASTELO := 102.33 ## altura a que assentam as torres
 const CASCA := Color(0.46, 0.35, 0.28)
 const LONGE := 2400.0
 const PERTO := 210.0
+const SOBE := 48.73 ## quanto a colina levanta tudo o resto
 ## Pernadas: ângulo, distância e altura da ponta, grossura no arranque.
 const PERNADAS := [[0.35, 25.0, 74.0, 2.7], [1.15, 29.0, 66.0, 2.9], [1.95, 24.0, 78.0, 2.5], [2.75, 28.0, 68.0, 2.8], [3.55, 25.0, 76.0, 2.6], [4.3, 30.0, 65.0, 3.0], [5.05, 24.0, 79.0, 2.5], [5.8, 28.0, 69.0, 2.8]]
 
@@ -29,7 +30,7 @@ func ergue(mapa: MapaMundo, flora: FloraMundo) -> void:
 	_tampa(o + Vector3(0, CASTELO + 1.0, 0), 10.6)
 	for i in 11:
 		var a := i * TAU / 11.0 + s.randf_range(-0.16, 0.16)
-		if absf(angle_difference(a, PI)) < 0.34: # a porta fica virada a norte, livre de raízes
+		if absf(angle_difference(a, -PI * 0.5)) < 0.34: # a porta fica virada a nascente, livre de raízes
 			continue
 		var d := Vector3(sin(a), 0, cos(a))
 		var l := s.randf_range(15.0, 23.0)
@@ -41,8 +42,8 @@ func ergue(mapa: MapaMundo, flora: FloraMundo) -> void:
 	for q: Array in PERNADAS:
 		var d := Vector3(sin(q[0]), 0, cos(q[0]))
 		var lado := d.cross(Vector3.UP) * s.randf_range(-3.0, 3.0)
-		var ponta: Vector3 = o + d * float(q[1]) + Vector3(0, q[2], 0)
-		var p: Array[Vector3] = [o + d * 6.0 + Vector3(0, CASTELO - 9.0, 0), o + d * 13.5 + Vector3(0, CASTELO - 1.0, 0), o + d * 19.0 + lado + Vector3(0, lerpf(CASTELO, q[2], 0.42), 0), ponta]
+		var ponta: Vector3 = o + d * float(q[1]) + Vector3(0, SOBE + float(q[2]), 0)
+		var p: Array[Vector3] = [o + d * 6.0 + Vector3(0, CASTELO - 9.0, 0), o + d * 13.5 + Vector3(0, CASTELO - 1.0, 0), o + d * 19.0 + lado + Vector3(0, lerpf(CASTELO, SOBE + float(q[2]), 0.42), 0), ponta]
 		_ramo(p, [q[3] * 1.25, q[3], q[3] * 0.72, q[3] * 0.4], 12, 0.07)
 		_copa(ponta - Vector3(0, 3.0, 0), d, s.randf_range(2.2, 2.6), s)
 		_copa(p[2] - Vector3(0, 1.0, 0) + d * 2.0, d, s.randf_range(1.6, 1.9), s)
@@ -50,7 +51,7 @@ func ergue(mapa: MapaMundo, flora: FloraMundo) -> void:
 		var fora := p[2] + d.rotated(Vector3.UP, 0.5) * 13.0 + Vector3(0, 2.5, 0)
 		_ramo([p[2], p[2].lerp(fora, 0.5) + Vector3(0, 1.6, 0), fora], [q[3] * 0.6, q[3] * 0.42, q[3] * 0.24], 8, 0.05)
 		_copa(fora - Vector3(0, 2.0, 0), d, s.randf_range(1.7, 2.0), s)
-		var dentro := ponta.lerp(o + Vector3(0, float(q[2]) + 12.0, 0), 0.5)
+		var dentro := ponta.lerp(o + Vector3(0, SOBE + float(q[2]) + 12.0, 0), 0.5)
 		_ramo([ponta - d * 1.0 - Vector3(0, 2.0, 0), dentro], [q[3] * 0.45, q[3] * 0.25], 7, 0.04)
 		_copa(dentro - Vector3(0, 2.0, 0), d * 0.3, s.randf_range(1.8, 2.2), s)
 	_poe(flora)

@@ -249,10 +249,10 @@ func _ao_longe() -> void:
 		if cegos.is_empty():
 			break
 		var melhor := []
-		for tenta in 90:
+		for tenta in 300:
 			var olho: Vector3 = cegos[sorte.randi() % cegos.size()][0]
 			var p := Vector2(olho.x, olho.z) + Vector2.from_angle(sorte.randf() * TAU) * sorte.randf_range(60.0, 300.0)
-			var tipo: String = tipos[(vez + tenta / 45) % 3]
+			var tipo: String = tipos[(vez + tenta / 150) % 3]
 			var t: Array = c.tamanho[tipo]
 			var giro := sorte.randf() * TAU
 			if not _cabe(p, Vector2(cos(giro), -sin(giro)), t[0], t[1], 3.4 if tipo == "torre" else 4.6, 7.0):

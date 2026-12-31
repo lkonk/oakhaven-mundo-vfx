@@ -4,7 +4,7 @@ extends PecaHud
 ## Fica por baixo do minimapa, fora do centro. Só conta um toque limpo dentro do botão desenhado:
 ## um dedo que arrasta por cima dele continua a virar a câmera.
 
-const MURO := Vector3(0, 0, 9)
+const MURO := Vector3(-260, 9, 221) ## à frente da porta das Ruínas da Portagem
 const CHAMA := 400.0 ## mais longe do que isto não se chama ninguém
 const PERTO := 16.0 ## metros a que já se pode decidir
 const ALTO := 46.0
@@ -50,7 +50,7 @@ func escolhe(nome: String) -> void:
 
 ## Quem chama agora. Só um de cada vez, os viajantes primeiro.
 func _chama() -> Dictionary:
-	if GameState.is_training_area or jogo.heroi.global_position.length() > CHAMA:
+	if GameState.is_training_area or ate_a_porta(jogo.heroi.global_position) > CHAMA:
 		return {}
 	if jogo.espera_gente():
 		return {"icone": "gente", "texto": "Viajantes à porta", "onde": MURO, "gente": true}
@@ -60,6 +60,10 @@ func _chama() -> Dictionary:
 			if m.ficha.servico == "recado":
 				return {"icone": "fala", "texto": String(m.ficha.nome).get_slice(",", 0) + " espera-te", "onde": m.global_position, "gente": false}
 	return {}
+
+
+static func ate_a_porta(p: Vector3) -> float:
+	return Vector2(p.x - MURO.x, p.z - MURO.z).length()
 
 
 func longe() -> float:

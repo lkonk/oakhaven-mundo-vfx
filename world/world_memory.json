@@ -5,7 +5,7 @@
   "entry_scene_path": "res://world/scenes/OpenWorldEntry.tscn",
   "PROGRESSION_MODE": "OPEN_LEGACY_ER",
   "VISUAL_STYLE": "cel_shading_dark_adventure_fantasy",
-  "world_size_m": 6000.0,
+  "world_size_m": 4096.0,
   "fonte": "core/WorldModeConfig.gd manda; a prova `jornada` falha se os dois disserem coisas diferentes",
   "ACTIVE": {
     "campanha": [
@@ -37,7 +37,8 @@
     "derrota por queda de muralha": "não há; cair deixa as moedas no chão",
     "PortagemDefenseEntry.tscn": "OpenWorldEntry.tscn",
     "legado HTML5/Three.js": "Godot 4, só",
-    "começar na praça da Portagem": "chegar pela praia da Ilha do Desembarque"
+    "começar na praça da Portagem": "chegar pela praia da Ilha do Desembarque",
+    "mapa de 6 × 6 km da versão web": "mapa novo de 4 × 4 km (ferramentas/mapa/)"
   },
   "DEPRECATED_PATHS": [
     "res://_archive/legacy_html_spawn/",
@@ -62,7 +63,7 @@
       0.6,
       -288.0
     ],
-    "olha": "sul"
+    "olha": "norte"
   },
   "integridade": {
     "fiscal": "res://world/WorldIntegrityValidator.gd",
@@ -76,7 +77,7 @@
     "beira": "res://world/dados/beira.res",
     "ferramenta": "res://ferramentas/mundo/beira.gd",
     "prova": "densidade",
-    "estrada_km": 49.5,
+    "estrada_km": 41.4,
     "sem_nada_por_perto_km": 2.7,
     "maior_troco_nu_m": 37
   }

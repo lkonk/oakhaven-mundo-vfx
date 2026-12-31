@@ -29,7 +29,9 @@ func clica(nome):
 func corre():
 	DirAccess.remove_absolute("user://save_campaign.json"); DirAccess.remove_absolute("user://save_campaign.bak.json"); 
 	DirAccess.remove_absolute("user://save_campaign.json"); DirAccess.remove_absolute("user://save_campaign.bak.json")
-	await clica("Nova vig"); print("LOG pagina ", j.painel._pag.titulo)
+	await clica("Nova j")
+	if j.painel._pag.titulo == "Começar de novo?": await clica("Começar de novo")
+	print("LOG pagina ", j.painel._pag.titulo)
 	await clica("Fern"); print("LOG pagina ", j.painel._pag.titulo, " heroi ", j.heroi.quem)
 	await clica("Escolher"); print("LOG pagina ", j.painel._pag.titulo)
 	await clica("Sentinela"); print("LOG pagina ", j.painel._pag.titulo)

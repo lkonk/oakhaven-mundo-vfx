@@ -160,8 +160,8 @@ func camera():
 	depressa = false; vara(0, 0)
 	if h.estado == 12: h._larga_sela()
 	await j.muda_para(CAMPO, 0.0); await r.seg(1.5); var longe: float = j.camara._dist
-	await j.muda_para(Vector3(420, 0, 3950), 0.0); await r.seg(2.5); var g: float = j.camara.escala.gigante
+	await j.muda_para(Vector3(172, 0, 2754), PI * 0.5); await r.seg(2.5); var g: float = j.camara.escala.gigante
 	ve("junto dos Guardiões recua", g > 0.4 and j.camara.escala.recuo > 1.0, "peso %.2f, %.1f m e %.1f m, ergue %.2f" % [g, longe, j.camara._dist, j.camara.escala.ergue])
-	var topo: Vector2 = j.camara.lente.unproject_position(Vector3(420, j.mundo.altura(420, 3914) + 30.0, 3914)); var ecra: Vector2 = j.get_viewport().get_visible_rect().size
+	var topo: Vector2 = j.camara.lente.unproject_position(Vector3(136, j.mundo.altura(136, 2754) + 30.0, 2754)); var ecra: Vector2 = j.get_viewport().get_visible_rect().size
 	ve("o topo cabe na imagem", topo.y > -ecra.y * 0.12, "%.0f de %.0f" % [topo.y, ecra.y])
 	await j.muda_para(CAMPO, 0.0); await r.seg(2.0); ve("longe dele volta ao normal", j.camara.escala.gigante < 0.2, "%.2f" % j.camara.escala.gigante)
