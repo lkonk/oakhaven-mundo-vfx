@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+[ext_resource type="Resource" path="res://data/movesets/rastejo.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -11,11 +12,9 @@ dano = 9.0
 velocidade = 5.6
 andar = 1.5
 vista = 20.0
-alcance = 1.7
 raio = 0.32
 altura = 1.4
 firmeza = 8.0
-espera = Vector2(0.5, 1.2)
 trocas = {"parado": "z_parado", "andar": "z_andar"}
 xp = 9
-golpes = Array[Dictionary]([{"a": "gancho", "ritmo": 0.7, "bate": [0.27], "alc": 1.9, "arco": 80.0, "passo": 1.8, "forca": 1.0, "fim": 0.47}, {"a": "soco", "ritmo": 0.8, "bate": [0.25], "alc": 1.9, "arco": 80.0, "passo": 1.4, "forca": 0.8, "fim": 0.5}])
+arquetipo = ExtResource("2")

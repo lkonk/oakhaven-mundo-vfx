@@ -1,0 +1,87 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://ai/EnemyArchetype.gd" id="1"]
+[ext_resource type="Script" path="res://ai/EnemyPattern.gd" id="2"]
+
+[sub_resource type="Resource" id="garra"]
+script = ExtResource("2")
+id = &"garra"
+max_range = 4.8
+base_weight = 1.1
+telegraph_sec = 0.72
+punishable_recovery_sec = 0.8
+combo_steps = Array[Dictionary]([{"a": "z_garra", "ritmo": 1.1, "bate": [0.57], "fim": 1.3, "alc": 3.8, "arco": 120.0, "passo": 2.0, "forca": 1.0}])
+
+[sub_resource type="Resource" id="rasga_e_rasga"]
+script = ExtResource("2")
+id = &"rasga_e_rasga"
+kind = 1
+max_range = 4.4
+cooldown_sec = 4.0
+punishable_recovery_sec = 1.3
+combo_steps = Array[Dictionary]([{"a": "gancho", "ritmo": 0.9, "bate": [0.27], "fim": 0.47, "alc": 3.6, "arco": 120.0, "passo": 1.5, "forca": 0.65},
+{"a": "soco", "ritmo": 0.9, "bate": [0.25], "fim": 0.5, "alc": 3.6, "arco": 120.0, "passo": 1.3, "forca": 0.6},
+{"a": "z_garra", "ritmo": 1.15, "bate": [0.57], "fim": 1.3, "alc": 3.8, "arco": 130.0, "passo": 1.8, "forca": 1.0, "depois": 0.65}])
+
+[sub_resource type="Resource" id="atira_se"]
+script = ExtResource("2")
+id = &"atira_se"
+kind = 2
+min_range = 4.5
+max_range = 11.0
+base_weight = 1.3
+cooldown_sec = 4.0
+telegraph_sec = 0.75
+lock_rotation_during_telegraph = true
+punishable_recovery_sec = 1.2
+combo_steps = Array[Dictionary]([{"a": "investida", "ritmo": 0.95, "bate": [0.33], "fim": 1.05, "alc": 3.6, "arco": 100.0, "passo": 7.4, "forca": 1.1, "arco_y": 1.0}])
+
+[sub_resource type="Resource" id="breu"]
+script = ExtResource("2")
+id = &"breu"
+kind = 6
+min_range = 3.0
+max_range = 13.0
+base_weight = 0.9
+cooldown_sec = 9.0
+telegraph_sec = 0.9
+punishable_recovery_sec = 1.0
+combo_steps = Array[Dictionary]([{"a": "chamar", "ritmo": 1.2, "bate": [0.8], "fim": 1.3, "forca": 0.7, "area": {"raio": 2.1, "demora": 0.85, "quantos": 4, "onde": "heroi", "cada": 0.32}}])
+
+[sub_resource type="Resource" id="uivo"]
+script = ExtResource("2")
+id = &"uivo"
+kind = 4
+max_range = 7.5
+base_weight = 0.7
+cooldown_sec = 10.0
+telegraph_sec = 1.1
+punishable_recovery_sec = 1.4
+combo_steps = Array[Dictionary]([{"a": "golpe_3", "ritmo": 1.05, "bate": [0.67], "fim": 1.4, "alc": 3.8, "arco": 360.0, "passo": 0.8, "forca": 1.0, "onda": 10.0}])
+
+[sub_resource type="Resource" id="chama_rastejo"]
+script = ExtResource("2")
+id = &"chama_rastejo"
+kind = 7
+max_range = 20.0
+cooldown_sec = 24.0
+phase_min = 2
+telegraph_sec = 1.0
+punishable_recovery_sec = 0.8
+combo_steps = Array[Dictionary]([{"a": "chamar", "ritmo": 1.1, "bate": [0.8], "fim": 1.3, "forca": 0.0, "chama": "rastejo", "quantos": 2}])
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"mae"
+role_tag = &"fera"
+preferred_distance = 3.8
+strafe_speed_mult = 1.2
+footsies_m = 0.7
+flank_bias = 0.5
+phase_hp_thresholds = PackedFloat32Array(0.5)
+pause_sec = Vector2(0.8, 1.7)
+turn_rate = 4.5
+repeat_penalty = 0.2
+react_to_heal_or_whiff = 0.55
+warning_color = Color(0.55, 1.0, 0.25, 1)
+patterns = Array[ExtResource("2")]([SubResource("garra"), SubResource("rasga_e_rasga"), SubResource("atira_se"), SubResource("breu"), SubResource("uivo"), SubResource("chama_rastejo")])

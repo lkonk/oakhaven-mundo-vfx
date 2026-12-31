@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+[ext_resource type="Resource" path="res://data/movesets/serpe.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -11,13 +12,11 @@ dano = 28.0
 velocidade = 4.6
 andar = 1.8
 vista = 34.0
-alcance = 4.6
 raio = 1.3
 altura = 3.0
 firmeza = 260.0
-espera = Vector2(1.0, 2.0)
 chefe = true
 fera = "serpe"
 materia = "carne"
 xp = 420
-golpes = Array[Dictionary]([{"a": "morde", "ritmo": 0.75, "bate": [0.34], "alc": 5.0, "arco": 90.0, "passo": 2.0, "forca": 1.1, "fim": 0.62}, {"a": "cauda", "ritmo": 0.8, "bate": [0.5], "alc": 6.2, "arco": 360.0, "passo": 0.0, "forca": 1.0, "fim": 1.0}, {"a": "sopra", "ritmo": 0.8, "bate": [0.45], "alc": 24.0, "arco": 360.0, "passo": 0.0, "forca": 0.9, "fim": 1.0, "projetil": true, "tiros": 5}, {"a": "salta", "ritmo": 0.7, "bate": [0.42], "alc": 4.8, "arco": 100.0, "passo": 10.0, "forca": 1.3, "fim": 0.9, "longe": true}])
+arquetipo = ExtResource("2")

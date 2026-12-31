@@ -90,9 +90,14 @@ static func gente() -> PackedStringArray:
 		elif not Elenco.LISTA.has(q):
 			r.append("%s (%s) não tem figura" % [q, l[q]])
 		else:
-			for g in MestreCalcada.ficha(q).golpes:
-				if g.has("chama") and not ResourceLoader.exists(MestreCalcada.PASTA % g.chama):
-					r.append("%s chama %s, que não existe" % [q, g.chama])
+			var a := MestreCalcada.ficha(q).arquetipo
+			if a == null or a.patterns.is_empty():
+				r.append("%s não tem golpes" % q)
+				continue
+			for p in a.patterns:
+				for g in p.combo_steps:
+					if g.has("chama") and not ResourceLoader.exists(MestreCalcada.PASTA % g.chama):
+						r.append("%s chama %s, que não existe" % [q, g.chama])
 	return r
 
 
@@ -123,12 +128,22 @@ static func leitura() -> PackedStringArray:
 		var c := load("res://data/inimigos/" + f.trim_suffix(".remap")) as FichaInimigo
 		if c == null:
 			continue
-		for g in c.golpes:
-			var ritmo := minf(float(g.ritmo) * 1.18, float(g.bate[0]) / LEITURA_MIN)
-			if float(g.bate[0]) / ritmo < LEITURA_MIN - 0.001:
-				r.append("%s, %s: aviso de %.2f s" % [c.quem, g.a, float(g.bate[0]) / ritmo])
-			if g.get("sinal", 0.0) and float(g.sinal) < LEITURA_MIN:
-				r.append("%s, %s: sinal de %.2f s" % [c.quem, g.a, float(g.sinal)])
+		if c.arquetipo == null:
+			r.append("%s não tem arquétipo" % c.quem)
+			continue
+		for p in c.arquetipo.patterns:
+			if not p.fere():
+				continue
+			# a fúria apressa 15 %, sem nunca passar da leitura
+			if maxf(p.telegraph_sec / 1.15, EnemyBrainFSM.LEITURA) < LEITURA_MIN - 0.001 or p.telegraph_sec < LEITURA_MIN:
+				r.append("%s, %s: aviso de %.2f s" % [c.quem, p.id, p.telegraph_sec])
+			for g in p.combo_steps:
+				for i in range(1, (g.bate as Array).size()):
+					var entre := (float(g.bate[i]) - float(g.bate[i - 1])) / (float(g.ritmo) * 1.15)
+					if entre < EnemyBrainFSM.LEITURA_SERIE:
+						r.append("%s, %s: %.2f s entre pancadas" % [c.quem, p.id, entre])
+				if g.has("area") and float(g.area.demora) + float(p.telegraph_sec) < 0.9:
+					r.append("%s, %s: marca no chão curta demais" % [c.quem, p.id])
 	return r
 
 

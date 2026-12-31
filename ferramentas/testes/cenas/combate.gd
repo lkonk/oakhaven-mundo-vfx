@@ -74,10 +74,10 @@ func caixas():
 		ve("quem entra com ela aberta também leva, uma vez", n == 0 and h.hitbox.tocados() == 1 and absf(9000.0 - tarde.vida) < 40.0, "%d %.0f" % [n, tarde.vida])
 		await r.seg(0.3); ve("fecha-se sozinha", not h.hitbox.aberta)
 	await limpo(); var i = poe(1.7, 0.0, "afogado"); await r.q(2); var v: float = h.vida
-	i.estado = InimigoCalcada.E.GOLPE; i._golpe = i.ficha.golpes[0]; i._bate(h)
+	i.estado = InimigoCalcada.E.GOLPE; i._bate(i.arq.patterns[0].combo_steps[0])
 	ve("a HitBox do inimigo encontra a HurtBox do herói", h.vida < v, "%.0f de %.0f" % [h.vida, v])
 	await limpo(); i = poe(1.7, 0.0, "afogado"); h.descansa(1.0); await r.q(2); v = h.vida
-	i.estado = InimigoCalcada.E.GOLPE; i._golpe = i.ficha.golpes[0]; i._bate(h); ve("e os i-frames passam por ela", h.vida == v)
+	i.estado = InimigoCalcada.E.GOLPE; i._bate(i.arq.patterns[0].combo_steps[0]); ve("e os i-frames passam por ela", h.vida == v)
 	i._morre(); await r.q(2); ve("morto já não é alvo", h.hitbox.abre(h.global_position, 3.0, h.frente()) == 0); h.hitbox.fecha()
 func rali():
 	await limpo(); poe(1.7); await r.q(3)

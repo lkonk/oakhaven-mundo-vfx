@@ -2,6 +2,8 @@ class_name InimigoCalcada
 extends CharacterBody3D
 ## Um inimigo. Regras aqui (vida, golpes, estados); a imagem está em Figura.
 ## Guarda um lugar, de dia e de noite, e volta para ele se o deixarem.
+## Como luta vem todo de fora: `arq` (EnemyArchetype) diz o jeito e os golpes, `selector` escolhe e `cerebro` conta o tempo.
+## Aqui não há nomes de inimigos: um golpe novo é uma linha em res://data/movesets/.
 
 enum E { RONDA, PERSEGUE, RODEIA, GOLPE, FERIDO, CAIDO, MORTO, EXPOSTO }
 
@@ -12,7 +14,13 @@ var ativo := false
 var morto := false
 var vida := 1.0
 var vida_cheia := 1.0
-var estado := E.RONDA
+## Sair de GOLPE, seja porque caminho for, larga o golpe a meio e devolve o lugar.
+var estado := E.RONDA:
+	set(v):
+		var antes := estado
+		estado = v
+		if antes == E.GOLPE and v != E.GOLPE:
+			_larga_golpe()
 var casa := Vector3.ZERO
 var furia := false
 var lugar := ""
@@ -32,8 +40,17 @@ var aberto := 0.0 # aparado ou sem aprumo: leva o dobro
 var _t := 0.0
 var _espera := 0.0
 var _alvo := Vector3.ZERO
+var arq: EnemyArchetype
+var cerebro := EnemyBrainFSM.new()
+var selector := PatternSelector.new()
+var fase := 1
+## O passo da série que está a bater agora.
 var _golpe := {}
-var _batidas := 0
+var _distracao := &"" # o que o herói fez de errado há pouco
+var _distrai := 0.0
+var _passo_t := 0.0 # para o vaivém dos duelistas
+var _guarda_alta := false
+var _salto := 0.0
 var _abalo := 0.0
 var _empurra := Vector3.ZERO
 var _lado := 1.0
@@ -70,6 +87,13 @@ var _escala := 1.0 # da figura, sem o tamanho de cada um
 
 
 func _ready() -> void:
+	arq = ficha.arquetipo
+	cerebro.passou.connect(_passou)
+	cerebro.segurou.connect(func(q: float) -> void: figura.apressa(q))
+	cerebro.soltou.connect(func(q: float) -> void: figura.apressa(q))
+	cerebro.bateu.connect(_bate)
+	cerebro.mudou.connect(_mudou)
+	cerebro.acabou.connect(_acabou)
 	collision_layer = 2
 	collision_mask = 1 | 2 | 4
 	floor_max_angle = deg_to_rad(Passada.INIMIGO)
@@ -123,7 +147,12 @@ func nasce(onde: Vector3, olha := 0.0, extra := {}) -> void:
 	morto = false
 	ativo = true
 	furia = false
+	fase = 1
 	estado = E.RONDA
+	selector.esquece()
+	_distrai = 0.0
+	_guarda_alta = false
+	_salto = 0.0
 	_t = 0.0
 	_espera = randf_range(0.5, 2.0)
 	_alvo = onde
@@ -171,6 +200,7 @@ func chama_se() -> String:
 
 func recolhe() -> void:
 	ativo = false
+	estado = E.RONDA
 	_voa = 0.0
 	_poe_guarda("")
 	morto = false
@@ -182,8 +212,14 @@ func recolhe() -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
 
 
+## Avisa ou bate. A recuperar já não é perigo: é a vez do herói.
 func a_atacar() -> bool:
-	return estado == E.GOLPE
+	return estado == E.GOLPE and cerebro.perigoso()
+
+
+## Acabou de bater e ainda não se recompôs.
+func a_recuperar() -> bool:
+	return estado == E.GOLPE and cerebro.estado == EnemyBrainFSM.S.RECOVERY
 
 
 ## Sai da água ou do chão antes de se mexer.
@@ -549,56 +585,290 @@ func decide() -> void:
 		estado = E.RONDA
 		_alvo = casa
 		return
-	if _espera <= 0.0 and d < _alcance_max():
-		var g := _escolhe(d)
-		if not g.is_empty() and mestre.pede_vez(self, float(g.bate[0]) / _ritmo_de(g)):
-			_ataca(g)
-			return
-	estado = E.RODEIA if d < ficha.alcance * 1.9 else E.PERSEGUE
+	if _espera <= 0.0 and d < arq.alcance_max() and _tenta(d):
+		return
+	estado = E.RODEIA if d < maxf(arq.preferred_distance * 1.5, arq.preferred_distance + 2.5) else E.PERSEGUE
 
 
-func _alcance_max() -> float:
-	var m := 0.0
-	for g in ficha.golpes:
-		m = maxf(m, float(g.alc) + float(g.passo) * 0.8)
-	return m
+# ---------- Golpes ----------
+
+## O herói bebeu o frasco ou falhou um golpe ali perto: alguns não perdoam.
+func repara(que: StringName) -> void:
+	if morto or not ativo or estado not in [E.RODEIA, E.PERSEGUE] or randf() > arq.react_to_heal_or_whiff or _ate_heroi().length() > arq.alcance_max():
+		return
+	_distracao = que
+	_distrai = 0.9
+	_espera = 0.0
 
 
-func _escolhe(d: float) -> Dictionary:
-	var l: Array[Dictionary] = []
-	for g in ficha.golpes:
-		if g.get("furia", false) and not furia:
-			continue
-		if g.get("longe", false) != (d > ficha.alcance * 1.6) and not g.get("projetil", false):
-			continue
-		if d < float(g.alc) + float(g.passo) * 0.7:
-			l.append(g)
-	return l.pick_random() if not l.is_empty() else {}
-
-
-func _ataca(g: Dictionary) -> void:
+func _tenta(d: float) -> bool:
+	var p := selector.escolhe(arq, d, vida / vida_cheia, mestre.agora(), randf(), _distracao if _distrai > 0.0 else &"")
+	if p == null:
+		return false
+	var demora := randf() * p.telegraph_jitter_sec
+	var pressa := 1.15 if furia else 1.0
+	if p.fere() and not mestre.pede_vez(self, maxf(p.telegraph_sec / pressa, EnemyBrainFSM.LEITURA) + demora, arq.aggro_slot_cost):
+		return false
+	selector.usou(p, mestre.agora())
+	_distrai = 0.0
+	_baixa_guarda()
 	estado = E.GOLPE
-	_golpe = g
-	_batidas = 0
 	_t = 0.0
-	figura.faz(g.a, {"ritmo": _ritmo(), "entra": 0.14, "sai": 0.3})
-	AudioBusManager.toca("aviso" if not ficha.flutua else "sussurro", global_position, -4.0)
-	_olho.visible = true
+	cerebro.comeca(p, pressa, demora)
+	if p.fere():
+		AudioBusManager.toca("aviso" if not ficha.flutua else "sussurro", global_position, -4.0)
+	return true
 
 
-func _ritmo() -> float:
-	return _ritmo_de(_golpe)
+## Ataca já, com este golpe, sem pedir vez. Para as provas e para as cenas.
+func forca_golpe(id: StringName) -> void:
+	_baixa_guarda()
+	estado = E.GOLPE
+	_t = 0.0
+	cerebro.comeca(arq.padrao(id))
 
 
-## Por mais depressa que bata, há sempre o tempo mínimo para ler o aviso.
-func _ritmo_de(g: Dictionary) -> float:
-	return minf(float(g.ritmo) * (1.18 if furia else 1.0), float(g.bate[0]) / MestreCalcada.LEITURA)
+func _passou(n: int, g: Dictionary, ritmo: float) -> void:
+	_golpe = g
+	figura.faz(g.a, {"ritmo": ritmo, "entra": 0.14 if n == 0 else 0.09, "sai": 0.3})
+
+
+func _mudou(_de: int, para: int) -> void:
+	if para == EnemyBrainFSM.S.RECOVERY:
+		_olho.visible = false
+		mestre.arena.devolve(self)
+
+
+func _acabou(inteiro: bool) -> void:
+	if inteiro and estado == E.GOLPE:
+		_espera = randf_range(arq.pause_sec.x, arq.pause_sec.y) * (0.6 if furia else 1.0)
+		_t = 0.0
+		estado = E.RODEIA
+
+
+func _larga_golpe() -> void:
+	cerebro.interrompe()
+	mestre.arena.devolve(self)
+	_olho.visible = false
+	_salto = 0.0
+	if figura and not morto:
+		figura.desfaz(0.0)
+
+
+## Quanto dura a corrida para cima do herói: começa antes da pancada, para se ver vir.
+func _corrida(g: Dictionary) -> float:
+	return clampf(absf(float(g.get("passo", 0.0))) / 13.0, 0.2, 0.55)
+
+
+## O passo do golpe, em m/s: avança (ou recua) só no fim do aviso, e para antes de atravessar o herói.
+func _avanca() -> Vector3:
+	var g := _golpe
+	var falta := cerebro.falta()
+	var passo: float = g.get("passo", 0.0)
+	_salto = 0.0
+	if g.is_empty() or falta < -0.5 or passo == 0.0:
+		return Vector3.ZERO
+	var dura := _corrida(g)
+	if falta > dura:
+		return Vector3.ZERO
+	if g.has("arco_y"):
+		_salto = sin(PI * clampf(1.0 - falta / dura, 0.0, 1.0)) * float(g.arco_y)
+	if passo > 0.0 and _ate_heroi().length() < ficha.raio + 1.0:
+		return Vector3.ZERO
+	return -global_basis.z * passo / dura / (g.bate as Array).size()
+
+
+## A direção que ainda corrige enquanto ataca. Zero = já escolheu.
+func _mira() -> Vector3:
+	match cerebro.estado:
+		EnemyBrainFSM.S.TELEGRAPH:
+			return Vector3.ZERO if cerebro.padrao.lock_rotation_during_telegraph and cerebro.t > 0.25 else _ate_heroi()
+		EnemyBrainFSM.S.EXECUTING:
+			if _golpe.get("vira", false) or cerebro.n > 0 and cerebro.batidas == 0 and cerebro.falta() > 0.16:
+				return _ate_heroi()
+	return Vector3.ZERO
+
+
+func _quadro_golpe(delta: float) -> void:
+	var d := _ate_heroi().length()
+	if cerebro.pode_desistir() and d > cerebro.padrao.max_range + 1.5:
+		figura.solta_acao(0.25)
+		_espera = 0.4
+		estado = E.RODEIA
+		return
+	cerebro.ainda = d < 5.0 + ficha.raio + maxf(float(_golpe.get("alc", 0.0)) - 2.5, 0.0) and not mestre.jogo.heroi.morto
+	cerebro.quadro(delta)
+	if estado != E.GOLPE:
+		return
+	if not cerebro.ocupado(): # posto em GOLPE por fora, sem golpe nenhum
+		estado = E.RODEIA
+		return
+	var falta := cerebro.falta()
+	_olho.visible = falta < 0.42 and falta > 0.05 and float(_golpe.get("forca", 0.0)) > 0.0
+	_olho.scale = Vector3.ONE * (0.9 if ficha.raio < 0.45 else 1.5) * clampf(1.0 - absf(falta - 0.22) * 4.0, 0.05, 1.0)
+	if _olho.visible: # o brilho sai da cabeça, esteja ela onde estiver
+		_olho.global_position = figura.osso("Head") - global_basis.z * 0.14 + Vector3(0, 0.08, 0)
+	if _golpe.has("some") and cerebro.estado == EnemyBrainFSM.S.TELEGRAPH:
+		figura.desfaz(clampf(1.0 - falta / 0.3, 0.0, 0.85))
+
+
+func _bate(g: Dictionary) -> void:
+	_golpe = g
+	var j := mestre.jogo
+	var h := j.heroi
+	if g.has("some"):
+		_some_se(g.some)
+	if g.has("chama"):
+		for i in int(g.get("quantos", 2)):
+			var a := randf() * TAU
+			var p := global_position + Vector3(cos(a), 0, sin(a)) * 3.5
+			p.y = j.mundo.altura(p.x, p.z) + 0.1
+			var n := mestre.solta(g.chama, p, rotation.y)
+			if n:
+				n.casa = casa
+				n.estado = E.PERSEGUE
+				n.sobe = 1.0
+		j.efeitos.anel(global_position, arq.warning_color, 5.0)
+		AudioBusManager.toca("canto", global_position, 2.0)
+	var forca: float = g.get("forca", 0.0)
+	if forca <= 0.0:
+		return
+	# a pancada que também racha o chão reparte a força: ninguém leva duas vezes o golpe inteiro
+	var resto := dano() * forca * (0.45 if g.has("alc") else 1.0)
+	if g.has("onda"):
+		j.solta_onda(global_position, float(g.onda), resto, self)
+	if g.has("area"):
+		_marca_areas(g.area, resto)
+	if g.get("projetil", false):
+		_dispara(g, h)
+	var alc: float = g.get("alc", 0.0)
+	if alc <= 0.0:
+		return
+	AudioBusManager.toca("corta", global_position, 0.0 if ficha.raio < 0.45 else 3.0)
+	var frente := -global_basis.z
+	if g.get("chao", false):
+		var p := global_position + frente * alc * 0.7
+		j.efeitos.pancada(j.no_chao(p), 1.6)
+		j.camara.treme(0.55 if longe_de(h) < 9.0 else 0.2)
+		if longe_de(h) < 7.0:
+			j.impacto.para(0.05)
+		AudioBusManager.toca("pancada", p)
+	if j.magia.isco != null and not ficha.chefe:
+		return # bateu no reflexo
+	# o raio do herói já conta na HurtBox dele
+	hitbox.abre(global_position, alc - 0.33, frente, float(g.get("arco", 100.0)), h.dados.hitbox_inimigo)
+
+
+## `tiros` em leque de `leque` graus, ou lado a lado se não o tiver.
+func _dispara(g: Dictionary, h: HeroiCalcada) -> void:
+	if ficha.fera == "":
+		figura.faz("magia_solta", {"entra": 0.05, "sai": 0.3})
+	var de := figura.osso("hand_l") + Vector3(0, 0.1, 0)
+	var n := int(g.get("tiros", 1))
+	var leque: float = deg_to_rad(g.get("leque", 0.0))
+	for i in n:
+		var q := float(i) - (n - 1) * 0.5
+		var dir := (-global_basis.z).rotated(Vector3.UP, -q * leque / maxf(n - 1.0, 1.0))
+		mestre.jogo.atira(de + global_basis.x * q * (0.8 if leque == 0.0 else 0.15), h, dano() * float(g.forca), "alma", dir)
+
+
+## `onde`: heroi (a primeira onde ele está, as outras atrás dele), frente (em linha), eu (à minha volta), roda (um anel à volta dele e a última ao meio: foge-se pelos vãos).
+func _marca_areas(a: Dictionary, q: float) -> void:
+	var h := mestre.jogo.heroi
+	var n := int(a.get("quantos", 1))
+	var raio: float = a.raio
+	var demora: float = a.get("demora", 0.8)
+	var gira := randf() * TAU
+	for i in n:
+		var p := global_position
+		var mais: float = float(a.get("cada", 0.16)) * i
+		match String(a.get("onde", "heroi")):
+			"heroi":
+				p = h.global_position + h.velocity * Vector3(1, 0, 1) * mais * 0.8
+				if i > 0:
+					p += Vector3(cos(gira + i * 2.4), 0, sin(gira + i * 2.4)) * raio * 1.55
+			"frente":
+				p += -global_basis.z * (ficha.raio + raio * (0.9 + 1.5 * i))
+			"roda":
+				p = h.global_position
+				if i < n - 1:
+					p += Vector3(cos(gira + TAU * i / (n - 1)), 0, sin(gira + TAU * i / (n - 1))) * raio * 2.1
+		mestre.areas.marca(p, raio, demora + mais, q, self, arq.warning_color)
+
+
+## Desfaz-se e volta noutro sítio: às costas do herói ou longe dele, sem atravessar paredes.
+func _some_se(para: String) -> void:
+	var j := mestre.jogo
+	var h := j.heroi
+	var dir := h.global_basis.z if para == "costas" else (global_position - h.global_position) * Vector3(1, 0, 1)
+	dir = dir.normalized() if dir.length() > 0.1 else global_basis.z
+	var longe := ficha.raio + 1.9 if para == "costas" else maxf(arq.preferred_distance, 7.0)
+	if para != "costas":
+		dir = dir.rotated(Vector3.UP, randf_range(-1.0, 1.0))
+	var peito := h.global_position + Vector3(0, 1.0, 0)
+	var q := PhysicsRayQueryParameters3D.create(peito, peito + dir * (longe + ficha.raio), 1)
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	if r:
+		longe = maxf(peito.distance_to(r.position) - ficha.raio - 0.2, ficha.raio + 0.9)
+	j.efeitos.anel(global_position, arq.warning_color, 1.6)
+	var p := h.global_position + dir * longe
+	p.y = j.mundo.altura(p.x, p.z) + 0.05
+	if absf(p.y - h.global_position.y) < 2.5 and p.y > MapaMundo.MAR - 0.3:
+		global_position = p
+		velocity = Vector3.ZERO
+	var olha := _ate_heroi()
+	rotation.y = atan2(-olha.x, -olha.z)
+	j.efeitos.brilho(global_position + Vector3(0, ficha.altura * 0.6, 0), 1.8, arq.warning_color)
+	AudioBusManager.toca("sussurro", global_position, 0.0)
+	create_tween().tween_method(func(k: float) -> void:
+		if not morto:
+			figura.desfaz(k), 0.85, 0.0, 0.3)
+
+
+# ---------- Guarda de arma ----------
+
+## Só quem tem escudo ou ferro para isso, a rodear, de frente. Baixa-a para bater: é aí que se entra.
+func _quadro_guarda_alta() -> void:
+	var quer := arq.guard_ratio > 0.0 and estado == E.RODEIA and _ate_heroi().length() < arq.preferred_distance + 3.0
+	if quer and (not _guarda_alta or figura.acao == ""):
+		_guarda_alta = true
+		figura.faz("aparar_segura", {"torso": true, "entra": 0.22, "sai": 0.2})
+	elif not quer and _guarda_alta:
+		_baixa_guarda()
+
+
+func _baixa_guarda() -> void:
+	if _guarda_alta:
+		_guarda_alta = false
+		if figura.acao == "aparar_segura":
+			figura.solta_acao(0.15)
+
+
+## Quanto do golpe passa a guarda. Um golpe pesado abre-a.
+func _apara(dano_dele: float, de: Vector3, forca: float) -> float:
+	var vem := ((de - global_position) * Vector3(1, 0, 1)).normalized()
+	if not _guarda_alta or (-global_basis.z).dot(vem) < 0.35:
+		return dano_dele
+	var onde := global_position - global_basis.z * (ficha.raio + 0.25) + Vector3(0, ficha.altura * 0.62, 0)
+	mestre.jogo.efeitos.aparo(onde)
+	AudioBusManager.toca("aparo", onde, -3.0)
+	if forca >= 5.0:
+		_baixa_guarda()
+		_atordoa(0.8)
+		aberto = maxf(aberto, 0.9)
+		return dano_dele
+	_espera = minf(_espera, 0.25) # responde a quem lhe bate no escudo
+	return dano_dele * (1.0 - arq.guard_ratio)
 
 
 ## `tipo`: arma, feitico, tecnica, item ou queda. `categoria` é a do feitiço, para a guarda mágica.
 func leva(dano: float, de: Vector3, forca := 3.0, tipo := "arma", categoria := "") -> void:
 	if morto or not ativo:
 		return
+	if tipo == "arma":
+		dano = _apara(dano, de, forca)
+	if a_recuperar():
+		dano *= 1.2
 	if guarda != "" and tipo != "resto" and not embate(_peso_na_guarda(tipo, categoria, forca)):
 		dano *= PASSA_GUARDA
 	if males.has("ergue") and tipo == "arma": # suspenso, a arma malha à vontade: até quatro pancadas o seguram no ar
@@ -630,22 +900,26 @@ func leva(dano: float, de: Vector3, forca := 3.0, tipo := "arma", categoria := "
 	if vida <= 0.0:
 		_morre()
 		return
-	if ficha.chefe and not furia and vida < vida_cheia * 0.5:
+	var nova := arq.fase(vida / vida_cheia)
+	if ficha.chefe and nova > fase:
+		fase = nova
 		furia = true
 		exposto = 0.0
 		hitbox.fecha()
 		_abalo = 0.0
-		figura.faz("chamar", {"ritmo": 1.6, "sai": 0.3})
 		estado = E.FERIDO
-		_t = 0.0
-		_espera = 1.3
+		figura.faz("chamar", {"ritmo": 1.6, "sai": 0.3})
+		_t = -0.8
+		_espera = 0.5
 		mestre.jogo.efeitos.anel(global_position, Color(0.3, 0.8, 1.0), 7.0)
 		mestre.jogo.camara.treme(0.7)
 		AudioBusManager.toca("rosna_" + ficha.quem, global_position, 4.0)
 		return
+	fase = nova
 	if estado == E.EXPOSTO or _voa > 0.0 or guarda != "": # de joelhos, no ar ou com guarda já não vacila mais
 		return
-	_abalo += dano
+	# a meio de certos golpes aguenta mais; depois de falhar, menos
+	_abalo += dano * (1.0 - cerebro.padrao.poise_damage_reduction if a_atacar() else 1.4 if a_recuperar() else 1.0)
 	if _abalo >= ficha.firmeza:
 		_abalo = 0.0
 		aberto = 1.1
@@ -689,6 +963,7 @@ func _physics_process(delta: float) -> void:
 	delta *= tempo
 	_t += delta
 	_espera = maxf(_espera - delta, 0.0)
+	_distrai = maxf(_distrai - delta, 0.0)
 	aberto = maxf(aberto - delta, 0.0)
 	veia = maxf(veia - delta, 0.0)
 	if sobe > 0.0 and not morto:
@@ -717,25 +992,18 @@ func _physics_process(delta: float) -> void:
 				olha = d
 		E.PERSEGUE:
 			olha = _ate_heroi()
-			if olha.length() > ficha.alcance * 0.85:
+			if olha.length() > arq.preferred_distance * 0.85:
 				vai = olha.normalized() * ficha.velocidade
 		E.RODEIA:
 			olha = _ate_heroi()
-			var dir := olha.normalized()
-			var falta := olha.length() - ficha.alcance * (1.15 if _espera <= 0.0 else 1.5)
-			if _t > 2.2:
-				_t = 0.0
-				_lado = -_lado if randf() < 0.6 else _lado
-			vai = (dir * clampf(falta, -1.0, 1.0) + Vector3(-dir.z, 0, dir.x) * _lado * 0.75).limit_length(1.0) * ficha.andar * 1.35
+			vai = _rodeia(olha, delta)
 		E.GOLPE:
-			_quadro_golpe(delta, h)
-			olha = _ate_heroi() if _batidas == 0 or _golpe.get("furia", false) else Vector3.ZERO
-			var c := _t * _ritmo()
-			var b: float = _golpe.bate[mini(_batidas, _golpe.bate.size() - 1)]
-			if c > b - 0.28 and c < b + 0.02 and _ate_heroi().length() > ficha.raio + 1.0:
-				vai = -global_basis.z * float(_golpe.passo) / 0.3 * _ritmo() / _golpe.bate.size()
+			_quadro_golpe(delta)
+			if estado == E.GOLPE:
+				olha = _mira()
+				vai = _avanca()
 		E.FERIDO:
-			if _t > (0.42 if not ficha.chefe else 1.3 if furia and _espera > 0.0 else 0.5):
+			if _t > (0.42 if not ficha.chefe else 0.5):
 				estado = E.RODEIA
 		E.EXPOSTO:
 			exposto -= delta
@@ -756,9 +1024,11 @@ func _physics_process(delta: float) -> void:
 				if _some >= 1.0:
 					recolhe()
 					return
+	if not morto:
+		_quadro_guarda_alta()
 	if olha.length() > 0.1:
 		var alvo := atan2(-olha.x, -olha.z)
-		rotation.y = lerp_angle(rotation.y, alvo, 1.0 - exp(-(4.0 if estado == E.GOLPE else 8.0) * delta))
+		rotation.y = lerp_angle(rotation.y, alvo, 1.0 - exp(-(arq.turn_rate if estado == E.GOLPE else 8.0) * delta))
 	var solto := _passa_males(real) if not morto else 1.0
 	if morto and estado != E.MORTO:
 		return
@@ -788,10 +1058,30 @@ func _physics_process(delta: float) -> void:
 	if ficha.flutua:
 		_boia += delta
 		figura.position.y = 0.32 + 0.09 * sin(_boia * 1.9) - (0.3 if morto else 0.0) * minf(_t, 1.0) + _alto
-	elif _alto > 0.0 or figura.position.y != 0.0:
-		figura.position.y = _alto
-		figura.pes.peso = 0.0 if _alto > 0.05 else 1.0
+	elif _alto > 0.0 or _salto > 0.0 or figura.position.y != 0.0:
+		figura.position.y = _alto + _salto
+		figura.pes.peso = 0.0 if figura.position.y > 0.05 else 1.0
 	_anima(delta, longe)
+
+
+## Entre dois golpes: a distância de que gosta, a medir o herói, a procurar-lhe as costas ou a fugir dele.
+func _rodeia(olha: Vector3, delta: float) -> Vector3:
+	var dir := olha.normalized()
+	var d := olha.length()
+	var h := mestre.jogo.heroi
+	_passo_t += delta
+	if _t > 2.2:
+		_t = 0.0
+		if randf() < arq.flank_bias:
+			var costas := h.global_position + h.global_basis.z * d - global_position
+			_lado = 1.0 if Vector3(-dir.z, 0, dir.x).dot(costas) > 0.0 else -1.0
+		elif randf() < 0.6:
+			_lado = -_lado
+	var v := ficha.andar * 1.35 * arq.strafe_speed_mult
+	if arq.kite_distance > 0.0 and d < arq.kite_distance:
+		return (-dir + Vector3(-dir.z, 0, dir.x) * _lado * 0.6).normalized() * maxf(v, ficha.velocidade * 0.75)
+	var quer := arq.preferred_distance * (1.0 if _espera <= 0.0 else 1.25) + sin(_passo_t * 2.6) * arq.footsies_m
+	return (dir * clampf((d - quer) * 1.6, -1.0, 1.0) + Vector3(-dir.z, 0, dir.x) * _lado * 0.75).limit_length(1.0) * v
 
 
 ## Parede no caminho: segue-a por um instante. Se por ali não der, tenta o outro lado.
@@ -816,69 +1106,11 @@ func _contorna(vai: Vector3, delta: float) -> Vector3:
 	return vai
 
 
-func _quadro_golpe(_d: float, h: HeroiCalcada) -> void:
-	var c := _t * _ritmo()
-	var b: Array = _golpe.bate
-	if _batidas < b.size():
-		var falta := (float(b[_batidas]) - c) / _ritmo()
-		_olho.visible = falta < 0.42 and falta > 0.05
-		_olho.scale = Vector3.ONE * (0.9 if ficha.raio < 0.45 else 1.5) * clampf(1.0 - absf(falta - 0.22) * 4.0, 0.05, 1.0)
-		if c >= float(b[_batidas]):
-			_batidas += 1
-			_bate(h)
-	elif c > float(_golpe.fim):
-		_olho.visible = false
-		if _golpe.has("segue") and _ate_heroi().length() < 4.6 and (furia or randf() < 0.65):
-			_ataca(ficha.golpes[int(_golpe.segue)])
-			return
-		_espera = randf_range(ficha.espera.x, ficha.espera.y) * (0.6 if furia else 1.0)
-		estado = E.RODEIA
-		_t = 0.0
-
-
-func _bate(h: HeroiCalcada) -> void:
-	var j := mestre.jogo
-	if _golpe.has("chama"):
-		for i in int(_golpe.get("quantos", 2)):
-			var a := randf() * TAU
-			var p := global_position + Vector3(cos(a), 0, sin(a)) * 3.5
-			p.y = j.mundo.altura(p.x, p.z) + 0.1
-			var n := mestre.solta(_golpe.chama, p, rotation.y)
-			if n:
-				n.casa = casa
-				n.estado = E.PERSEGUE
-				n.sobe = 1.0
-		j.efeitos.anel(global_position, Color(0.3, 0.9, 0.8), 5.0)
-		AudioBusManager.toca("canto", global_position, 2.0)
-		return
-	if _golpe.has("onda"):
-		j.solta_onda(global_position, float(_golpe.onda), dano() * float(_golpe.forca), self)
-		return
-	if _golpe.get("projetil", false):
-		figura.faz("magia_solta", {"entra": 0.05, "sai": 0.3})
-		var de := figura.osso("hand_l") + Vector3(0, 0.1, 0)
-		for i in int(_golpe.get("tiros", 1)):
-			var lado := (float(i) - (float(_golpe.get("tiros", 1)) - 1.0) * 0.5) * 0.8
-			j.atira(de + global_basis.x * lado, h, dano(), "alma", -global_basis.z)
-		return
-	AudioBusManager.toca("corta", global_position, 0.0 if ficha.raio < 0.45 else 3.0)
-	var frente := -global_basis.z
-	if _golpe.get("chao", false):
-		var p := global_position + frente * float(_golpe.alc) * 0.7
-		j.efeitos.pancada(j.no_chao(p), 1.6)
-		j.camara.treme(0.55 if longe_de(h) < 9.0 else 0.2)
-		AudioBusManager.toca("pancada", p)
-	if j.magia.isco != null and not ficha.chefe:
-		return # bateu no reflexo
-	# o raio do herói já conta na HurtBox dele
-	hitbox.abre(global_position, float(_golpe.alc) - 0.33, frente, _golpe.arco, h.dados.hitbox_inimigo)
-
-
 ## A HitBox deste golpe encontrou o herói.
 func _tocou(b: HurtBox3D) -> void:
 	var h := b.dono as HeroiCalcada
 	if h and estado == E.GOLPE and absf(h.global_position.y - global_position.y) < 2.0:
-		h.leva(dano() * float(_golpe.forca), global_position, ficha.raio > 0.45, self)
+		h.leva(dano() * float(_golpe.get("forca", 1.0)), global_position, ficha.raio > 0.45, self)
 
 
 func longe_de(n: Node3D) -> float:
@@ -906,6 +1138,7 @@ func desviado(q: float) -> void:
 	if morto or not ativo or estado == E.EXPOSTO:
 		return
 	hitbox.fecha()
+	_baixa_guarda()
 	_atordoa(0.55 if not ficha.chefe else 0.3)
 	abala(q)
 

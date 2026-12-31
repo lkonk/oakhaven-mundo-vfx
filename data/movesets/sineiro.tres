@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://ai/EnemyArchetype.gd" id="1"]
+[ext_resource type="Script" path="res://ai/EnemyPattern.gd" id="2"]
+
+[sub_resource type="Resource" id="malhada"]
+script = ExtResource("2")
+id = &"malhada"
+max_range = 3.2
+base_weight = 1.1
+telegraph_sec = 0.8
+punishable_recovery_sec = 0.8
+combo_steps = Array[Dictionary]([{"a": "golpe_1", "ritmo": 0.8, "bate": [0.23], "fim": 0.43, "alc": 2.4, "arco": 120.0, "passo": 1.2, "forca": 1.0}])
+
+[sub_resource type="Resource" id="duas_badaladas"]
+script = ExtResource("2")
+id = &"duas_badaladas"
+kind = 1
+max_range = 3.1
+base_weight = 0.9
+cooldown_sec = 4.0
+telegraph_sec = 0.85
+punishable_recovery_sec = 1.3
+combo_steps = Array[Dictionary]([{"a": "golpe_1", "ritmo": 0.8, "bate": [0.23], "fim": 0.43, "alc": 2.4, "arco": 120.0, "passo": 1.1, "forca": 0.8},
+{"a": "golpe_3", "ritmo": 1.1, "bate": [0.67], "fim": 1.4, "alc": 2.6, "arco": 100.0, "passo": 1.2, "forca": 1.2, "chao": true, "depois": 0.8}])
+
+[sub_resource type="Resource" id="dobre"]
+script = ExtResource("2")
+id = &"dobre"
+kind = 4
+max_range = 6.5
+base_weight = 0.9
+cooldown_sec = 8.0
+telegraph_sec = 1.1
+punishable_recovery_sec = 1.3
+combo_steps = Array[Dictionary]([{"a": "golpe_3", "ritmo": 1.0, "bate": [0.67], "fim": 1.4, "forca": 0.9, "onda": 7.0}])
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"sineiro"
+role_tag = &"comum"
+preferred_distance = 2.2
+strafe_speed_mult = 0.7
+pause_sec = Vector2(1.1, 2.3)
+turn_rate = 3.0
+warning_color = Color(1.0, 0.78, 0.3, 1)
+patterns = Array[ExtResource("2")]([SubResource("malhada"), SubResource("duas_badaladas"), SubResource("dobre")])

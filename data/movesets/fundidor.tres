@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://ai/EnemyArchetype.gd" id="1"]
+[ext_resource type="Script" path="res://ai/EnemyPattern.gd" id="2"]
+
+[sub_resource type="Resource" id="bigorna"]
+script = ExtResource("2")
+id = &"bigorna"
+kind = 3
+max_range = 4.8
+base_weight = 1.2
+telegraph_sec = 1.15
+lock_rotation_during_telegraph = true
+poise_damage_reduction = 0.8
+punishable_recovery_sec = 1.5
+combo_steps = Array[Dictionary]([{"a": "golpe_3", "ritmo": 1.15, "bate": [0.67], "fim": 1.4, "alc": 4.2, "arco": 100.0, "passo": 1.6, "forca": 1.15, "chao": true}])
+
+[sub_resource type="Resource" id="martela_tres"]
+script = ExtResource("2")
+id = &"martela_tres"
+kind = 1
+max_range = 4.7
+base_weight = 0.8
+cooldown_sec = 9.0
+telegraph_sec = 1.0
+poise_damage_reduction = 0.8
+punishable_recovery_sec = 2.0
+combo_steps = Array[Dictionary]([{"a": "golpe_3", "ritmo": 1.3, "bate": [0.67], "fim": 1.4, "alc": 4.0, "arco": 100.0, "passo": 1.2, "forca": 0.7, "chao": true},
+{"a": "golpe_3", "ritmo": 1.3, "bate": [0.67], "fim": 1.4, "alc": 4.0, "arco": 100.0, "passo": 1.2, "forca": 0.7, "chao": true, "depois": 0.75},
+{"a": "golpe_3", "ritmo": 1.2, "bate": [0.67], "fim": 1.4, "alc": 4.2, "arco": 110.0, "passo": 1.6, "forca": 1.1, "chao": true, "depois": 1.0}])
+
+[sub_resource type="Resource" id="arrasta_o_malho"]
+script = ExtResource("2")
+id = &"arrasta_o_malho"
+max_range = 4.3
+telegraph_sec = 0.95
+poise_damage_reduction = 0.5
+punishable_recovery_sec = 1.0
+combo_steps = Array[Dictionary]([{"a": "golpe_2", "ritmo": 0.7, "bate": [0.27], "fim": 0.53, "alc": 4.0, "arco": 190.0, "passo": 0.9, "forca": 0.85}])
+
+[sub_resource type="Resource" id="escoria"]
+script = ExtResource("2")
+id = &"escoria"
+kind = 6
+min_range = 4.0
+max_range = 13.0
+base_weight = 1.1
+cooldown_sec = 7.0
+telegraph_sec = 1.0
+punishable_recovery_sec = 1.0
+combo_steps = Array[Dictionary]([{"a": "arremesso", "ritmo": 1.0, "bate": [0.5], "fim": 1.1, "forca": 0.75, "area": {"raio": 1.9, "demora": 0.9, "quantos": 5, "onde": "heroi", "cada": 0.3}}])
+
+[sub_resource type="Resource" id="veio_de_lava"]
+script = ExtResource("2")
+id = &"veio_de_lava"
+kind = 6
+min_range = 3.0
+max_range = 12.0
+base_weight = 0.9
+cooldown_sec = 9.0
+telegraph_sec = 1.0
+lock_rotation_during_telegraph = true
+punishable_recovery_sec = 1.4
+combo_steps = Array[Dictionary]([{"a": "golpe_3", "ritmo": 1.1, "bate": [0.67], "fim": 1.4, "forca": 0.9, "chao": true, "area": {"raio": 1.8, "demora": 0.4, "quantos": 6, "onde": "frente", "cada": 0.13}}])
+
+[sub_resource type="Resource" id="sopro_da_forja"]
+script = ExtResource("2")
+id = &"sopro_da_forja"
+kind = 4
+max_range = 8.5
+base_weight = 0.8
+cooldown_sec = 11.0
+telegraph_sec = 1.2
+poise_damage_reduction = 0.8
+punishable_recovery_sec = 1.5
+combo_steps = Array[Dictionary]([{"a": "golpe_3", "ritmo": 1.05, "bate": [0.67], "fim": 1.4, "forca": 1.1, "onda": 12.0}])
+
+[sub_resource type="Resource" id="chama_brasido"]
+script = ExtResource("2")
+id = &"chama_brasido"
+kind = 7
+max_range = 20.0
+cooldown_sec = 30.0
+phase_min = 2
+telegraph_sec = 1.0
+punishable_recovery_sec = 0.8
+combo_steps = Array[Dictionary]([{"a": "chamar", "ritmo": 1.1, "bate": [0.8], "fim": 1.3, "forca": 0.0, "chama": "brasido", "quantos": 2}])
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"fundidor"
+role_tag = &"colosso"
+preferred_distance = 3.9
+strafe_speed_mult = 0.55
+aggro_slot_cost = 2
+phase_hp_thresholds = PackedFloat32Array(0.5)
+pause_sec = Vector2(1.1, 2.1)
+turn_rate = 2.4
+repeat_penalty = 0.25
+react_to_heal_or_whiff = 0.4
+warning_color = Color(1.0, 0.45, 0.08, 1)
+patterns = Array[ExtResource("2")]([SubResource("bigorna"), SubResource("martela_tres"), SubResource("arrasta_o_malho"), SubResource("escoria"), SubResource("veio_de_lava"), SubResource("sopro_da_forja"), SubResource("chama_brasido")])

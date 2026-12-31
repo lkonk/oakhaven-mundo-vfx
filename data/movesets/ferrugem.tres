@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://ai/EnemyArchetype.gd" id="1"]
+[ext_resource type="Script" path="res://ai/EnemyPattern.gd" id="2"]
+
+[sub_resource type="Resource" id="corte_moido"]
+script = ExtResource("2")
+id = &"corte_moido"
+kind = 1
+max_range = 3.4
+base_weight = 1.2
+cooldown_sec = 4.0
+telegraph_sec = 0.7
+punishable_recovery_sec = 1.5
+combo_steps = Array[Dictionary]([{"a": "golpe_1", "ritmo": 0.85, "bate": [0.23], "fim": 0.43, "alc": 3.0, "arco": 130.0, "passo": 0.9, "forca": 0.7},
+{"a": "golpe_2", "ritmo": 0.85, "bate": [0.27], "fim": 0.53, "alc": 3.0, "arco": 150.0, "passo": 0.9, "forca": 0.7},
+{"a": "golpe_3", "ritmo": 1.1, "bate": [0.67], "fim": 1.4, "alc": 3.2, "arco": 90.0, "passo": 1.2, "forca": 1.15, "chao": true, "depois": 0.85}])
+
+[sub_resource type="Resource" id="estoca"]
+script = ExtResource("2")
+id = &"estoca"
+min_range = 1.0
+max_range = 4.0
+telegraph_sec = 0.58
+punishable_recovery_sec = 0.7
+combo_steps = Array[Dictionary]([{"a": "investida", "ritmo": 1.0, "bate": [0.33], "fim": 1.05, "alc": 3.2, "arco": 45.0, "passo": 1.2, "forca": 0.9}])
+
+[sub_resource type="Resource" id="muro_que_anda"]
+script = ExtResource("2")
+id = &"muro_que_anda"
+kind = 2
+min_range = 3.6
+max_range = 7.4
+cooldown_sec = 7.0
+telegraph_sec = 0.95
+lock_rotation_during_telegraph = true
+poise_damage_reduction = 0.8
+punishable_recovery_sec = 1.4
+combo_steps = Array[Dictionary]([{"a": "investida", "ritmo": 0.8, "bate": [0.33], "fim": 1.05, "alc": 2.9, "arco": 80.0, "passo": 5.2, "forca": 1.1}])
+
+[sub_resource type="Resource" id="sacode_a_ferrugem"]
+script = ExtResource("2")
+id = &"sacode_a_ferrugem"
+kind = 6
+max_range = 2.8
+base_weight = 0.7
+cooldown_sec = 10.0
+hp_ratio_max = 0.6
+telegraph_sec = 0.75
+punishable_recovery_sec = 1.1
+combo_steps = Array[Dictionary]([{"a": "chamar", "ritmo": 1.2, "bate": [0.8], "fim": 1.3, "forca": 0.6, "area": {"raio": 2.9, "demora": 0.6, "quantos": 1, "onde": "eu", "cada": 0.16}}])
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"ferrugem"
+role_tag = &"guarda"
+preferred_distance = 2.8
+strafe_speed_mult = 0.55
+guard_ratio = 0.6
+pause_sec = Vector2(1.0, 2.0)
+turn_rate = 3.0
+react_to_heal_or_whiff = 0.25
+warning_color = Color(0.95, 0.42, 0.14, 1)
+patterns = Array[ExtResource("2")]([SubResource("corte_moido"), SubResource("estoca"), SubResource("muro_que_anda"), SubResource("sacode_a_ferrugem")])

@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://ai/EnemyArchetype.gd" id="1"]
+[ext_resource type="Script" path="res://ai/EnemyPattern.gd" id="2"]
+
+[sub_resource type="Resource" id="ponta_do_estandarte"]
+script = ExtResource("2")
+id = &"ponta_do_estandarte"
+min_range = 1.0
+max_range = 4.4
+base_weight = 1.1
+telegraph_sec = 0.62
+punishable_recovery_sec = 0.75
+combo_steps = Array[Dictionary]([{"a": "investida", "ritmo": 1.0, "bate": [0.33], "fim": 1.05, "alc": 3.3, "arco": 50.0, "passo": 1.6, "forca": 1.0}])
+
+[sub_resource type="Resource" id="pano_ao_vento"]
+script = ExtResource("2")
+id = &"pano_ao_vento"
+max_range = 3.1
+telegraph_sec = 0.72
+punishable_recovery_sec = 0.8
+combo_steps = Array[Dictionary]([{"a": "golpe_2", "ritmo": 0.85, "bate": [0.27], "fim": 0.53, "alc": 3.1, "arco": 220.0, "passo": 0.7, "forca": 0.9}])
+
+[sub_resource type="Resource" id="a_frente"]
+script = ExtResource("2")
+id = &"a_frente"
+kind = 2
+min_range = 4.4
+max_range = 8.4
+base_weight = 1.2
+cooldown_sec = 6.0
+telegraph_sec = 0.8
+punishable_recovery_sec = 1.3
+combo_steps = Array[Dictionary]([{"a": "investida", "ritmo": 0.9, "bate": [0.33], "fim": 1.05, "alc": 3.2, "arco": 60.0, "passo": 5.8, "forca": 1.0},
+{"a": "golpe_2", "ritmo": 0.9, "bate": [0.27], "fim": 0.53, "alc": 3.1, "arco": 160.0, "passo": 1.0, "forca": 0.7}])
+
+[sub_resource type="Resource" id="chama_lanceiro"]
+script = ExtResource("2")
+id = &"chama_lanceiro"
+kind = 7
+max_range = 20.0
+cooldown_sec = 24.0
+hp_ratio_max = 0.6
+telegraph_sec = 1.0
+punishable_recovery_sec = 0.8
+combo_steps = Array[Dictionary]([{"a": "chamar", "ritmo": 1.1, "bate": [0.8], "fim": 1.3, "forca": 0.0, "chama": "lanceiro", "quantos": 1}])
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"alferes"
+role_tag = &"comando"
+preferred_distance = 3.2
+strafe_speed_mult = 1.0
+footsies_m = 0.4
+guard_ratio = 0.35
+phase_hp_thresholds = PackedFloat32Array(0.6)
+pause_sec = Vector2(0.9, 1.9)
+turn_rate = 4.5
+react_to_heal_or_whiff = 0.45
+warning_color = Color(1.0, 0.35, 0.25, 1)
+patterns = Array[ExtResource("2")]([SubResource("ponta_do_estandarte"), SubResource("pano_ao_vento"), SubResource("a_frente"), SubResource("chama_lanceiro")])

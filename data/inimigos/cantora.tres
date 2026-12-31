@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="FichaInimigo" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="FichaInimigo" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://mundo_vfx/jogo/ficha_inimigo.gd" id="1"]
+[ext_resource type="Resource" path="res://data/movesets/cantora.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -11,12 +12,10 @@ dano = 22.0
 velocidade = 3.8
 andar = 1.5
 vista = 30.0
-alcance = 7.0
 raio = 0.5
 altura = 2.4
 firmeza = 150.0
-espera = Vector2(0.9, 1.8)
 chefe = true
 materia = "alma"
 xp = 500
-golpes = Array[Dictionary]([{"a": "magia_abre", "ritmo": 0.6, "bate": [0.5], "alc": 20.0, "arco": 360.0, "passo": 0.0, "forca": 1.0, "fim": 0.53, "projetil": true, "tiros": 3}, {"a": "golpe_3", "ritmo": 0.62, "bate": [0.67], "alc": 18.0, "arco": 360.0, "passo": 0.0, "forca": 1.2, "fim": 1.3, "onda": 13.0}, {"a": "golpe_2", "ritmo": 0.5, "bate": [0.27], "alc": 3.4, "arco": 170.0, "passo": 2.0, "forca": 1.1, "fim": 0.53}, {"a": "chamar", "ritmo": 0.9, "bate": [0.9], "alc": 22.0, "arco": 360.0, "passo": 0.0, "forca": 1.0, "fim": 1.5, "chama": "afogado", "quantos": 2, "apaga": true}, {"a": "golpe_forte", "ritmo": 0.8, "bate": [0.5, 1.17, 1.87], "alc": 3.6, "arco": 170.0, "passo": 5.0, "forca": 0.9, "fim": 2.6, "furia": true}])
+arquetipo = ExtResource("2")

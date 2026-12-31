@@ -285,13 +285,27 @@ func _poe(p: Dictionary) -> void:
 	_anima(q)
 
 
+## A matéria de um aviso no chão, para quem marca o chão sem ser um poder (EnemyAreas).
+static func materia_de_aviso(no: Node3D) -> ShaderMaterial:
+	return _materia(no, "aviso")
+
+
+## Onde pôr uma marca redonda de raio `r`, deitada na encosta de `altura` (x, z).
+static func deitado_em(onde: Vector3, r: float, altura: Callable) -> Transform3D:
+	return _deitado(Transform3D(Basis.IDENTITY, onde), Vector3(r, 0.20 + r * 0.04, r), altura)
+
+
 ## A caixa de um desenho no chão, deitada na encosta: assim é baixa e não pinta quem está em cima.
 func _deita(x: Transform3D, medida: Vector3) -> Transform3D:
+	return _deitado(x, medida, chao)
+
+
+static func _deitado(x: Transform3D, medida: Vector3, chao_em: Callable) -> Transform3D:
 	var f := x.basis.x.normalized() * medida.x * 0.6
 	var g := x.basis.z.normalized() * medida.z * 0.6
 	var h := func(d: Vector3) -> Vector3:
 		var o := x.origin + d
-		return Vector3(o.x, chao.call(o.x, o.z), o.z)
+		return Vector3(o.x, chao_em.call(o.x, o.z), o.z)
 	var a: Vector3 = h.call(f)
 	var b: Vector3 = h.call(-f)
 	var c: Vector3 = h.call(g)
@@ -299,7 +313,7 @@ func _deita(x: Transform3D, medida: Vector3) -> Transform3D:
 	var eixo := (a - b).normalized()
 	var cima := (c - e).cross(a - b).normalized()
 	var meio := (a + b + c + e) * 0.25
-	return Transform3D(Basis(eixo * medida.x, cima * medida.y, eixo.cross(cima) * medida.z), (meio + Vector3(x.origin.x, float(chao.call(x.origin.x, x.origin.z)), x.origin.z)) * 0.5)
+	return Transform3D(Basis(eixo * medida.x, cima * medida.y, eixo.cross(cima) * medida.z), (meio + Vector3(x.origin.x, float(chao_em.call(x.origin.x, x.origin.z)), x.origin.z)) * 0.5)
 
 
 func _afina(m: ShaderMaterial, tipo: String, p: Dictionary, c: Array) -> void:

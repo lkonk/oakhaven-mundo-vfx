@@ -1,0 +1,106 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://ai/EnemyArchetype.gd" id="1"]
+[ext_resource type="Script" path="res://ai/EnemyPattern.gd" id="2"]
+
+[sub_resource type="Resource" id="machadada"]
+script = ExtResource("2")
+id = &"machadada"
+kind = 3
+max_range = 5.2
+base_weight = 1.1
+telegraph_sec = 1.2
+lock_rotation_during_telegraph = true
+poise_damage_reduction = 0.8
+punishable_recovery_sec = 1.5
+combo_steps = Array[Dictionary]([{"a": "golpe_3", "ritmo": 1.2, "bate": [0.67], "fim": 1.4, "alc": 4.6, "arco": 80.0, "passo": 1.8, "forca": 1.25, "chao": true}])
+
+[sub_resource type="Resource" id="ceifa"]
+script = ExtResource("2")
+id = &"ceifa"
+kind = 1
+max_range = 4.8
+cooldown_sec = 3.0
+telegraph_sec = 1.0
+poise_damage_reduction = 0.5
+punishable_recovery_sec = 1.3
+combo_steps = Array[Dictionary]([{"a": "golpe_2", "ritmo": 0.7, "bate": [0.27], "fim": 0.53, "alc": 4.4, "arco": 200.0, "passo": 1.0, "forca": 0.8},
+{"a": "golpe_1", "ritmo": 0.55, "bate": [0.23], "fim": 0.43, "alc": 4.4, "arco": 200.0, "passo": 1.0, "forca": 0.85, "depois": 0.85}])
+
+[sub_resource type="Resource" id="arvore_que_cai"]
+script = ExtResource("2")
+id = &"arvore_que_cai"
+kind = 2
+min_range = 5.0
+max_range = 10.5
+base_weight = 1.2
+cooldown_sec = 8.0
+telegraph_sec = 1.15
+lock_rotation_during_telegraph = true
+poise_damage_reduction = 0.8
+punishable_recovery_sec = 1.9
+combo_steps = Array[Dictionary]([{"a": "golpe_3", "ritmo": 1.2, "bate": [0.67], "fim": 1.4, "alc": 4.4, "arco": 140.0, "passo": 6.8, "forca": 1.2, "chao": true, "arco_y": 1.9, "onda": 5.0}])
+
+[sub_resource type="Resource" id="raizes_velhas"]
+script = ExtResource("2")
+id = &"raizes_velhas"
+kind = 6
+min_range = 4.0
+max_range = 14.0
+cooldown_sec = 9.0
+telegraph_sec = 1.0
+punishable_recovery_sec = 1.1
+combo_steps = Array[Dictionary]([{"a": "chamar", "ritmo": 1.0, "bate": [0.8], "fim": 1.3, "forca": 0.75, "area": {"raio": 2.0, "demora": 0.95, "quantos": 5, "onde": "heroi", "cada": 0.42}}])
+
+[sub_resource type="Resource" id="pisa"]
+script = ExtResource("2")
+id = &"pisa"
+kind = 4
+max_range = 8.0
+base_weight = 0.8
+cooldown_sec = 10.0
+telegraph_sec = 1.15
+poise_damage_reduction = 0.8
+punishable_recovery_sec = 1.4
+combo_steps = Array[Dictionary]([{"a": "golpe_3", "ritmo": 1.05, "bate": [0.67], "fim": 1.4, "forca": 1.1, "onda": 12.0}])
+
+[sub_resource type="Resource" id="chama_ramudo"]
+script = ExtResource("2")
+id = &"chama_ramudo"
+kind = 7
+max_range = 20.0
+cooldown_sec = 34.0
+phase_min = 2
+telegraph_sec = 1.0
+punishable_recovery_sec = 0.8
+combo_steps = Array[Dictionary]([{"a": "chamar", "ritmo": 1.1, "bate": [0.8], "fim": 1.3, "forca": 0.0, "chama": "ramudo", "quantos": 1}])
+
+[sub_resource type="Resource" id="derruba_a_mata"]
+script = ExtResource("2")
+id = &"derruba_a_mata"
+kind = 10
+max_range = 7.5
+base_weight = 1.2
+cooldown_sec = 18.0
+phase_min = 2
+telegraph_sec = 1.2
+poise_damage_reduction = 0.9
+punishable_recovery_sec = 2.6
+combo_steps = Array[Dictionary]([{"a": "golpe_2", "ritmo": 0.75, "bate": [0.27], "fim": 0.53, "alc": 4.4, "arco": 220.0, "passo": 1.8, "forca": 0.7},
+{"a": "golpe_2", "ritmo": 0.75, "bate": [0.27], "fim": 0.53, "alc": 4.4, "arco": 220.0, "passo": 1.8, "forca": 0.7, "depois": 0.7, "sempre": true},
+{"a": "golpe_3", "ritmo": 1.2, "bate": [0.67], "fim": 1.4, "alc": 4.6, "arco": 110.0, "passo": 2.4, "forca": 1.2, "chao": true, "depois": 1.0, "sempre": true, "area": {"raio": 1.9, "demora": 0.45, "quantos": 5, "onde": "frente", "cada": 0.13}}])
+
+[resource]
+script = ExtResource("1")
+enemy_id = &"lenhador"
+role_tag = &"colosso"
+preferred_distance = 4.2
+strafe_speed_mult = 0.5
+aggro_slot_cost = 2
+phase_hp_thresholds = PackedFloat32Array(0.5)
+pause_sec = Vector2(1.1, 2.1)
+turn_rate = 2.2
+repeat_penalty = 0.25
+react_to_heal_or_whiff = 0.35
+warning_color = Color(0.55, 0.95, 0.3, 1)
+patterns = Array[ExtResource("2")]([SubResource("machadada"), SubResource("ceifa"), SubResource("arvore_que_cai"), SubResource("raizes_velhas"), SubResource("pisa"), SubResource("chama_ramudo"), SubResource("derruba_a_mata")])
