@@ -107,86 +107,78 @@ def bate(s, d, g=.8, forte=False): # tambores de dois em dois segundos
     for b0 in np.arange(s, s + d - .01, 2.0):
         for o, a, f in desenho:
             if b0 + o < s + d - .01: tambor(b0 + o, g * a, f, rng.uniform(-.4, .4))
-# 0 a 8: o mar. Sino, bordão e um canto só
-sino(.4, nota(50), .9, 6.5); sino(4.0, nota(45), .4, 5, -.4); bordao(.2, 8.0, .15, sai=.3)
-for s, d, c, g in ((1.0, 3.0, Dm, .045), (4.0, 2.0, Bb, .055), (6.0, 2.0, Gm, .07)): cordas(c, s, d, g, 1300 + s * 60)
-canto(((3.0, 1.0, 74), (4.0, 1.5, 77), (5.5, .5, 76), (6.0, 1.0, 70), (7.0, .5, 72), (7.5, .5, 73)), .055); sobe(8.0, 2.2, .32)
-# 8 a 12: a galope
-baque(8.0, .8); bate(8.0, 4.0, .7); anda(8.0, 2.0, Dm); anda(10.0, 2.0, Bb); cordas(Dm, 8.0, 2.0, .085, 2300); cordas(Bb, 10.0, 2.0, .09, 2400)
-canto(((8.0, 1.0, 74), (9.0, .5, 76), (9.5, .5, 77), (10.0, 1.5, 81), (11.5, .5, 79)), .07); metal(8.0, 26, 2.4, .15); sobe(12.0, 1.0, .25)
-# 12 a 33: as terras. O tema cresce, um acorde por terra
-baque(12.0, .75)
-TERRAS = ((12.0, 2.5, Dm), (14.5, 2.0, F), (16.5, 2.0, C), (18.5, 2.0, Bb), (20.5, 2.0, Gm), (22.5, 2.0, Dm), (24.5, 2.0, Bb), (26.5, 2.5, F), (29.0, 2.0, Gm), (31.0, 2.0, A))
+# 0 a 5: o mar. Sino, bordão e um canto só
+sino(.4, nota(50), .9, 6.5); sino(3.0, nota(45), .4, 5, -.4); bordao(.2, 5.0, .15, sai=.3)
+for s, d, c, g in ((1.0, 2.0, Dm, .05), (3.0, 2.0, Gm, .07)): cordas(c, s, d, g, 1300 + s * 90)
+canto(((2.0, 1.0, 74), (3.0, 1.0, 77), (4.0, .5, 72), (4.5, .5, 73)), .055); sobe(5.0, 1.8, .32)
+# 5 a 9: a galope
+baque(5.0, .8); bate(5.0, 4.0, .7); anda(5.0, 2.0, Dm); anda(7.0, 2.0, Bb); cordas(Dm, 5.0, 2.0, .085, 2300); cordas(Bb, 7.0, 2.0, .09, 2400)
+canto(((5.0, 1.0, 74), (6.0, .5, 76), (6.5, .5, 77), (7.0, 1.5, 81), (8.5, .5, 79)), .07); metal(5.0, 26, 2.4, .15); sobe(9.0, 1.0, .25)
+# 9 a 37: as terras. O tema cresce, um acorde por terra; a partir das horas abranda com a luz
+baque(9.0, .75)
+TERRAS = ((9.0, 2.5, Dm), (11.5, 2.0, F), (13.5, 2.0, C), (15.5, 2.0, Bb), (17.5, 2.0, Gm), (19.5, 2.0, Dm), (21.5, 2.0, Bb), (23.5, 2.0, C), (25.5, 2.5, Gm), (28.0, 2.5, F), (30.5, 2.0, Bb), (32.5, 2.0, Gm), (34.5, 2.5, A))
 for i, (s, d, c) in enumerate(TERRAS):
-    g = min(.085 + i * .005, .115)
-    cordas(c, s, d, g, 2500 + i * 90, .12, .4)
-    if s < 29: anda(s, d, c, .10 + i * .004); bate(s, d, .62 + i * .03, i > 3); metal(s, RAIZ[c] - 12, 1.6, .09 + i * .008); tambor(s, .9, 46)
-    if i >= 3: coro([n + 12 for n in c[1:]], s, d, .10 + i * .008, .15, .4)
-canto(((12.0, 1.0, 74), (13.0, .5, 77), (13.5, 1.0, 81), (14.5, 1.0, 84), (15.5, .5, 82), (16.0, .5, 81), (16.5, 1.5, 79), (18.0, .5, 76), (18.5, 1.0, 77), (19.5, 1.0, 74), (20.5, 1.0, 82), (21.5, .5, 81), (22.0, .5, 79),
-    (22.5, 1.5, 81), (24.0, .5, 77), (24.5, 1.0, 82), (25.5, 1.0, 86), (26.5, 1.5, 84), (28.0, 1.0, 81), (29.0, 2.0, 79), (31.0, 2.0, 76)), .068, 3600, True)
-sobe(26.5, 1.2, .22)
-# 33 a 36: a noite, quase nada
-bordao(31.0, 5.0, .12, 26, 190, 1.5, .1); sino(33.1, nota(38), .6, 4.5); coro((50, 57, 61), 33.4, 2.0, .11, .8, .5); sobe(36.0, 1.6, .36)
-# 36 a 42,5: os donos da noite
-for s, d, c in ((36.0, 2.5, Dm), (38.5, 1.5, Bb), (40.0, 2.5, A)):
-    baque(s, .85, 2.4); metal(s, RAIZ[c] - 12, d, .22); coro([n + 12 for n in c], s, d - .1, .19, .06, .3); cordas(c, s, d, .08, 1900, .05)
-    for o in np.arange(0, d, .5): tambor(s + o, .55 if o else .9, 48)
-anda(40.0, 2.5, A, .13, .125); sobe(42.5, 1.0, .3)
-# 42,5 a 49,5: a luta
-for s, d, c in ((42.5, 1.5, Dm), (44.0, 1.5, Bb), (45.5, .5, Gm), (47.5, 2.0, A)):
-    anda(s, d, c, .16, .125); cordas(c, s, d, .10, 2800, .03, .15); metal(s, RAIZ[c] - 12, min(d, 1.4), .17); bate(s, d, .9, True); baque(s, .45, 1.4)
-coro((62, 69, 74), 46.05, 1.3, .12, .3, .2); sobe(47.5, .9, .30) # o aparo: a música prende a respiração
-# 49,5 a 57: chefe contra chefe
-for s, d, c in ((49.5, 2.0, Dm), (51.5, 1.5, F), (53.0, 2.5, Bb), (55.5, 1.5, A)):
-    baque(s, .7, 1.8); metal(s, RAIZ[c] - 12, d, .22); metal(s + d / 2, RAIZ[c] - 12, d / 2, .15); anda(s, d, c, .15, .125); bate(s, d, .95, True)
-    cordas([n + 12 for n in c], s, d, .10, 3200, .04, .2); coro([n + 12 for n in c], s, d, .19, .08, .2)
-canto(((49.5, 1.0, 81), (50.5, 1.0, 82), (51.5, 1.5, 84), (53.0, 1.5, 86), (54.5, 1.0, 89), (55.5, 1.5, 88)), .06, 3800, True); sobe(57.0, 1.2, .34)
-# 57 a 68,5: os poderes, um golpe por corte
-P = [(k, S[k]) for k in S if k.startswith("p_")]; F0 = S["final"]
+    g = min(.085 + i * .004, .115)
+    cordas(c, s, d, g, 2500 + i * 80, .12, .4)
+    if s < 30: anda(s, d, c, .10 + i * .0035); bate(s, d, .62 + i * .028, i > 3); metal(s, RAIZ[c] - 12, 1.6, .09 + i * .007); tambor(s, .9, 46)
+    if i >= 3: coro([n + 12 for n in c[1:]], s, d, .10 + i * .006, .15, .4)
+canto(((9.0, 1.0, 74), (10.0, .5, 77), (10.5, 1.0, 81), (11.5, 1.0, 84), (12.5, .5, 82), (13.0, .5, 81), (13.5, 1.5, 79), (15.0, .5, 76), (15.5, 1.0, 77), (16.5, 1.0, 74), (17.5, 1.0, 82), (18.5, .5, 81), (19.0, .5, 79),
+    (19.5, 1.5, 81), (21.0, .5, 77), (21.5, 1.0, 82), (22.5, 1.0, 86), (23.5, 1.5, 84), (25.0, .5, 82), (25.5, 1.5, 82), (27.0, 1.0, 86), (28.0, 1.5, 84), (29.5, 1.0, 81), (30.5, 2.0, 82), (32.5, 2.0, 79), (34.5, 2.4, 76)), .068, 3600, True)
+sobe(25.5, 1.0, .18); sobe(30.5, 1.2, .20)
+for i, n in enumerate((81, 86, 88, 93)): sino(34.6 + i * .5, nota(n), .16, 3, (-.5, .5, -.2, .3)[i]) # as luzes do castelo
+# 37 a 40: um vulto diante da torre, quase nada
+bordao(35.5, 4.6, .13, 26, 190, 1.5, .1); sino(37.1, nota(38), .6, 4.5); coro((50, 57, 61), 37.4, 2.0, .11, .8, .5); sobe(40.0, 1.3, .30)
+# 40 a 45,5: os olhos. Meios-tons que se roçam, um coração e vozes que sobem com a torre
+def olhar(s, d, g, n=(50, 51, 57, 63)):
+    coro(n, s, d, g, d * .6, .3, ((420, 1.), (900, .35), (2500, .10))); cordas(n[:2], s, d, g * .5, 1100, d * .5, .3)
+    t = tt(d); f = nota(n[-1] + 12) * 2 ** (np.sin(np.pi * t / d) * .5 / 12); poe(np.sin(2 * np.pi * np.cumsum(f) / R + 1.6 * np.sin(2 * np.pi * np.cumsum(f * 1.41) / R)) * np.sin(np.pi * t / d) ** 2, s, g * .16, .4, .9)
+baque(40.0, .7, 2.6); olhar(40.0, 3.0, .15); olhar(43.0, 2.5, .21, (53, 54, 60, 66)); bordao(40.0, 5.5, .17, 26, 210, .3, .1)
+for s in np.arange(40.0, 45.4, 1.0): tambor(s, .62 + (s - 40) * .05, 44); tambor(s + .22, .36 + (s - 40) * .04, 40)
+for i in range(20): curta((38, 39)[i % 2], 43.0 + i * .125, .05 + i * .006, .2, 1300, .3 if i % 2 else -.3)
+sobe(45.5, 2.0, .42)
+# 45,5 a 52,5: a lua de sangue abre a torre, a lava e dois gigantes ao longe
+for s, d, c in ((45.5, 2.5, Dm), (48.0, 2.0, Bb), (50.0, 2.5, A)):
+    baque(s, .9, 2.4); metal(s, RAIZ[c] - 12, d, .22); metal(s + d / 2, RAIZ[c] - 12, d / 2, .13); coro([n + 12 for n in c], s, d, .19, .06, .2); cordas([n + 12 for n in c], s, d, .09, 2900, .04, .2)
+    bate(s, d, .85, True); anda(s, d, c, .14, .125)
+canto(((45.5, 1.5, 81), (47.0, 1.0, 82), (48.0, 2.0, 86), (50.0, 1.5, 88), (51.5, 1.0, 85)), .06, 3800, True); sobe(52.5, 1.2, .34)
+# 52,5 a 65: os poderes, um golpe por corte
+P = [(k, S[k]) for k in S if k.startswith("p_")]; F0 = S["olho"]
 for i, (k, s) in enumerate(P):
-    d = (P[i + 1][1] if i + 1 < len(P) else F0) - s; c = (Dm, Dm, Bb, F, C, Gm, Bb, F, A)[i]; g = 1 + i * .035
+    d = (P[i + 1][1] if i + 1 < len(P) else F0) - s; c = (Dm, Bb, F, C, Gm, Bb, A)[i]; g = 1 + i * .04
     baque(s, .72 * g, 1.7); metal(s, RAIZ[c] - 12, d + .2, .20 * g); cordas([n + 12 for n in c], s, d, .11 * g, 3400, .03, .15); coro([n + 12 for n in c], s, d, .22 * g, .05, .2)
     anda(s, d, c, .17, .125); bate(s, d, 1.0, True)
-canto(((57.0, 1.5, 86), (58.5, 1.5, 89), (60.0, 1.0, 86), (61.0, 1.0, 84), (62.0, 1.0, 88), (63.0, 1.5, 91), (64.5, 1.0, 89), (65.5, 1.5, 93), (67.0, 1.5, 97)), .055, 4200, True); sobe(F0, 1.4, .30)
-# 68,5 a 70,5: frente a frente. Só o chão a tremer e um crescendo; corte seco
-baque(F0, .8, 2.4); bordao(F0, 1.95, .20, 26, 260, .3, .02); coro((50, 57, 62, 65, 69, 74), F0 + .2, 1.7, .34, 1.4, .05); cordas((38, 50, 57, 62, 65, 74), F0 + .1, 1.85, .10, 3300, 1.6, .04); sobe(F0 + 2.0, 1.9, .5)
+canto(((52.5, 1.0, 86), (53.5, 1.0, 88), (54.5, 1.5, 89), (56.0, 1.0, 84), (57.0, 1.0, 86), (58.0, 1.5, 88), (59.5, 1.5, 91), (61.0, 1.0, 89), (62.0, 1.0, 93), (63.0, 2.0, 97)), .055, 4200, True); sobe(F0, 1.4, .30)
+# 65 a 67: o olho olha de volta. Um crescendo e corte seco
+baque(F0, .9, 2.4); bordao(F0, 1.95, .20, 26, 260, .3, .02); coro((50, 51, 57, 62, 63, 69, 75), F0 + .1, 1.85, .34, 1.5, .05); cordas((38, 50, 51, 62, 63, 75), F0 + .1, 1.85, .10, 3300, 1.6, .04); sobe(F0 + 2.0, 1.9, .5)
 for i in range(12): tambor(F0 + .3 + 1.65 * (1 - (1 - i / 12) ** 1.6), .3 + i * .055, 50)
 # o título
 T = S["fecho"]; baque(T, 1.1, 4.5); sino(T, nota(50), 1.0, 6); sino(T, nota(38), .55, 6); metal(T, 26, 3.4, .22); cordas(Dm, T, 2.6, .065, 1600, .02, 1.6); coro((50, 57, 62), T, 2.0, .14, .02, 1.9); canto(((T + 1.0, 1.0, 74), (T + 2.0, 1.6, 77)), .04)
 
 # ---------- Sons das cenas ----------
 def em(p, q): return S[p] + q
-cama(mar(8.4), 0, .30, 1.2, .5); cama(vento(8.2), .2, .10, 1.4, .4)
-for i in range(16): fx("casco_pedra", em("calcada", .05 + i * .235 + (.06 if i % 2 else 0)), .30 * (1 if i < 8 else .72), .9 + .05 * (i % 3), -.1 + .02 * i)
-fx("relincho", em("calcada", .15), .28, 1.0, -.3); cama(mar(4.4), 8.0, .20, .4, .5); cama(vento(4.0), 8.0, .12, .3, .3)
-cama(vento(21.0, (200, 520, 1200)), 12.0, .13, .5, 1.0)
-for p in ("vidral", "rubral", "carvalho", "serpe_morta", "penedia", "geada", "ilhas"): # o sopro das passagens
+cama(mar(5.4), 0, .30, 1.2, .5); cama(vento(5.2), .2, .10, 1.4, .4)
+for i in range(16): fx("casco_pedra", em("calcada", .05 + i * .235 + (.06 if i % 2 else 0)), .26 * (1 if i < 6 else .62), .9 + .05 * (i % 3), -.1 + .02 * i)
+fx("relincho", em("calcada", .15), .22, 1.0, -.3); cama(mar(4.4), 5.0, .22, .4, .5); cama(vento(4.0), 5.0, .12, .3, .3)
+cama(vento(28.0, (200, 520, 1200)), 9.0, .13, .5, 1.0)
+for p in ("vidral", "rubral", "carvalho", "serpe_morta", "dragoes", "penedia", "geada", "sorvo", "ilhas", "titas"): # o sopro das passagens
     d = .55; t = tt(d); poe(varre(ruido(d), 300, 3600) * np.sin(np.pi * t / d) ** 2, S[p] - .30, .34, 0, .15, efeitos)
-cama(fogo(2.0), S["rubral"], .10); cama(mar(3.6), S["ilhas"] - .2, .10)
-fx("noite", em("horas", 2.0), .35, 1.0, .2, .5); cama(vento(3.6, (120, 300, 700)), 32.6, .20, .5, .2)
-for i in range(5): fx("passo_seco", em("noite", .25 + i * .55), .34, .85, .1, .9)
-cama(fogo(2.6), S["fundidor"], .20, .05, .1); fx("transforma", em("fundidor", .55), .3, .5); fx("i_ferro", em("fundidor", 1.33), .95, .6, 0, .6); fx("i_fogo", em("fundidor", 1.36), .7, .7)
-fx("p_gelo", em("viuva", .55), .6, .9, 0, .6); fx("i_gelo", em("viuva", .92), .5, 1.0, .3); fx("sino", em("viuva", 0), .2, .6, 0, .9)
+cama(fogo(2.0), S["rubral"], .10); cama(mar(3.0), S["ilhas"] - .2, .10)
+for i in range(6): fx("i_terra", em("sorvo", .15 + i * .37), .16, .55 + .07 * (i % 3), rng.uniform(-.7, .7), .7) # pedras a subir
+fx("noite", em("horas", 2.0), .35, 1.0, .2, .5); cama(vento(8.6, (120, 300, 700)), S["vulto"] - .4, .22, .5, .4)
+for i in range(6): fx("passo_seco", em("vulto", .2 + i * .5), .30, .85, .1, .9)
+def pisca(s, g, tom=1.0, pan=0.0): # um olho que se abre: molhado e grave
+    d = .34; t = tt(d); f = 190 * tom * (1 + 1.3 * np.exp(-t * 26)); poe((np.sin(2 * np.pi * np.cumsum(f) / R) * np.exp(-t * 16) + passa(ruido(d), 500 * tom, 1700 * tom) * np.exp(-((t - .05) / .03) ** 2) * .7) * np.minimum(t / .004, 1), s, g, pan, .7, efeitos)
+for i in range(9): pisca(em("olhos_a", .3 + i * .29 + .06 * (i % 3)), .16 + .012 * i, .8 + .13 * (i % 4), (-.7, .5, -.2, .8, -.5, .1, .6, -.8, .3)[i])
+for i in range(12): pisca(em("olhos_b", .1 + i * .19), .20 + .012 * i, .75 + .11 * (i % 5), (-.6, .6, 0, .8, -.8, .3)[i % 6])
+trovao(em("olhos_c", 0), .65, .9); cama(fogo(4.6), S["lava"], .22, .1, .2); pisca(em("olho", .05), .8, .5)
 def rosnado(s, d, g, f=62): # a garganta da serpe
     t = tt(d); h = np.sin(np.pi * np.clip(t / d, 0, 1)) ** .6; a = np.cumsum(f * (1 + .5 * np.sin(np.pi * t / d)) * (1 + .05 * passa(ruido(d), 2, 30) * 6)) / R
     x = np.tanh(3 * (2 * (a % 1) - 1) * (.6 + .4 * np.sin(2 * np.pi * 27 * t))) ; poe((passa(x, 90, 900) + passa(x, 900, 2600) * .5 + passa(ruido(d), 400, 3500) * .5) * h, s, g, 0, .55, efeitos)
-rosnado(em("serpe", .25), 1.5, .42); fx("p_vento", em("serpe", .95), .6, .8); cama(fogo(1.2), em("serpe", 1.0), .22, .1, .4)
-fx("vira", em("luta1", .42), .6, .9, -.2); fx("p_vento", em("luta1", .84), .5, 1.2, .1); fx("i_terra", em("luta1", 1.0), .5, .9)
-for q, n, g in ((.17, "i_ferro", .7), (.50, "i_ferro", .8), (.97, "i_ferro", .95)): fx(n, em("luta2", q), g, .8, .1); fx("p_vento", em("luta2", q - .14), .4, 1.3)
-fx("p_vento", em("luta3", .30), .5, 1.0, .3); fx("aparo_perfeito", em("luta3", .53), 1.0, 1.0, 0, .8); fx("i_ferro", em("luta3", .53), .6, 1.2, 0, .8)
-fx("p_vento", em("luta4", .30), .5, .7); fx("executa", em("luta4", .52), 1.0, .9, 0, .6); fx("i_ferro", em("luta4", .53), .8, .6); fx("i_terra", em("luta4", .60), .7, .7)
-for p, l in (("duelo", (.88, 1.45)), ("duelo_b", (.83, 1.27))):
-    for q in l: fx("i_ferro", em(p, q), .9, .7, 0, .6); fx("aparo_perfeito", em(p, q), .45, .8, 0, .7)
-    fx("p_vento", em(p, l[0] - .2), .45, .8)
-rosnado(em("duelo2", .1), .9, .30, 58); rosnado(em("duelo2_b", .1), .8, .28, 66)
-for p, l in (("duelo2", (1.13, 1.78)), ("duelo2_b", (.99,))):
-    for q in l: fx("i_ferro", em(p, q), .9, .5, 0, .6); fx("i_terra", em(p, q + .02), .8, .6); fx("i_fogo", em(p, q), .5, .7)
-cama(fogo(4.0), S["duelo2"], .16, .1, .1)
-for p, a, b, q in (("naufragio", "p_agua", "i_agua", .30), ("cavalaria", "trompa", "i_gelo", .55), ("corvo", "p_sombra", "i_sombra", .45), ("pendulo", "p_ouro", "i_ouro", .55), ("matilha", "p_fogo", "i_fogo", .30), ("cadafalso", "p_ferro", "i_ferro", .88), ("lanternas", "p_luz", "alma", .35), ("farol", "p_luz", "i_luz", .60), ("leviata", "p_agua", "i_agua", .40)):
+rosnado(em("titas", .1), 1.0, .30, 58); fx("i_ferro", em("titas", 1.1), .8, .5, 0, .7); fx("i_terra", em("titas", 1.12), .8, .6, 0, .6); fx("i_ferro", em("titas", 1.75), .8, .45, 0, .7); fx("i_fogo", em("titas", 1.75), .5, .7)
+for p, a, b, q in (("naufragio", "p_agua", "i_agua", .30), ("cavalaria", "trompa", "i_gelo", .55), ("corvo", "p_sombra", "i_sombra", .45), ("pendulo", "p_ouro", "i_ouro", .55), ("cadafalso", "p_ferro", "i_ferro", .88), ("farol", "p_luz", "i_luz", .60), ("leviata", "p_agua", "i_agua", .40)):
     fx(a, em("p_" + p, .02), .62, .9, -.15, .4); fx(b, em("p_" + p, q), .85, .85, .1, .4)
 fx("sino", em("p_cadafalso", .9), .5, .6, 0, .8); fx("badalada", em("p_pendulo", .55), .5, .8, 0, .6)
 for i in range(7): fx("casco_terra", em("p_cavalaria", .12 + i * .15), .55, .85, rng.uniform(-.6, .6))
-rosnado(em("final", .1), 1.6, .62, 52); fx("p_vento", em("final", .75), .6, .5); fx("i_terra", em("final", 1.38), 1.0, .6, 0, .3)
 cama(mar(4.5), S["fecho"], .16, .6, 1.4); cama(vento(4.5), S["fecho"], .08, .5, 1.2)
 
 # ---------- Sala e mistura ----------
@@ -202,7 +194,7 @@ x = x[:N]; x[:, 0] = passa(x[:, 0], 24, 17000); x[:, 1] = passa(x[:, 1], 24, 170
 x[-int(R * 1.1):] *= (np.linspace(1, 0, int(R * 1.1)) ** 1.4)[:, None]
 q = int(.02 * R); p = np.sqrt(np.convolve((x ** 2).mean(1), np.ones(q * 8) / (q * 8), "same")); x *= (1 / (1 + np.maximum(p / .24 - 1, 0) * .30))[:, None] # compressor suave
 # o desenho do volume: começa baixo, cresce pelas terras, cala-se à noite, abre nos chefes e nos poderes
-PT = ((0, -8), (4, -8), (7.8, -6.5), (8, -3.2), (14, -3.6), (20, -2.2), (26, -1.0), (29, -1.6), (32, -5.5), (33, -9), (35.7, -8), (36, -.6), (42, -1.4), (45.4, -1), (45.55, -2.5), (45.98, -6), (46.02, .5), (46.5, -1), (47.4, -5), (47.5, -.6), (57, -.8), (57.1, .3), (68.4, .8), (68.5, -4), (70.4, 1.2), (71, 1), (75.5, -1))
+PT = ((0, -8), (2, -8), (4.8, -6.5), (5, -3.2), (11, -3.6), (17, -2.2), (23, -1.4), (29, -1.0), (31, -2.4), (34.5, -4.5), (36.8, -6), (37.2, -9), (39.7, -8), (40, -5.5), (43, -4.5), (45.3, -2), (45.5, -.2), (52.4, -.6), (52.5, .3), (64.9, .8), (65, -3.5), (66.9, 1.2), (67.5, 1), (72, -1))
 x /= np.percentile(abs(x), 99.7); x *= 10 ** (np.interp(np.arange(N) / R, [a for a, _ in PT], [b for _, b in PT]) / 20)[:, None]; x = np.tanh(x * 1.12) * .66 # perto de -13 LUFS
 with wave.open(sys.argv[1], "wb") as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((x * 32767).astype("<i2").tobytes())

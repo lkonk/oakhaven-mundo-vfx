@@ -315,9 +315,9 @@ O mapa anterior era o da versão web, só enfeitado. Este foi traçado de novo: 
 
 Filmado dentro do jogo, em três passos (computador com Godot, Python e ffmpeg; no iPhone não é preciso):
 
-1. Quadros, na pasta da variável `PASTA`: `prova.gd -- trailer grava PLANO,PLANO` com `--resolution 1920x888 --fixed-fps 30`; `foto` em vez de `grava` tira só quatro por plano. Planos, câmera e luz: `ferramentas/testes/cenas/trailer.gd`.
+1. Quadros, na pasta da variável `PASTA`: `prova.gd -- trailer grava PLANO,PLANO` com `--resolution 1920x888 --fixed-fps 30`; `foto` em vez de `grava` tira só quatro por plano. Com `--rendering-method forward_plus` e as variáveis `TRATA=1 ESCALA=1.25` a imagem sai com mais amostras, sombras de contacto e sombras maiores: é só para filmar, o celular não aguenta. Planos, câmera e luz: `ferramentas/testes/cenas/trailer.gd`.
 2. Música e sons, por código: `python3 ferramentas/trailer/trilha.py som.wav`.
-3. Montagem: `python3 ferramentas/trailer/monta.py QUADROS saida.mp4 som.wav`. Ordem, duração, passagens e nomes: `ferramentas/trailer/roteiro.py`.
+3. Montagem: `python3 ferramentas/trailer/monta.py QUADROS saida.mp4 som.wav`. Ordem, duração, passagens e nomes: `ferramentas/trailer/roteiro.py`. Brilho, claridade, cor e nitidez: `ferramentas/trailer/tratamento.py`; não estão no jogo.
 
 ## Lista de testes no iPhone
 - [ ] Mapa novo: da praia à Portagem, pela Calçada até à Sé, em tela cheia com a GameSir Nova Lite: quantos quadros por segundo nos perfis Baixa e Média, no pior momento?

@@ -6,6 +6,7 @@ from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from roteiro import FPS, PLANOS, inicios
+from tratamento import trata
 
 PASTA, SAIDA = sys.argv[1], sys.argv[2]
 SOM = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "-" else None
@@ -115,18 +116,11 @@ def tinta(de, para, q, sem):
 # ---------- Cor ----------
 
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-VINHETA = (1 - .20 * np.clip(((xx / W - .5) ** 2 * 2.0 + (yy / H - .5) ** 2 * 2.2), 0, 1) ** 1.1)[..., None]
-_x = np.linspace(0, 1, 1024)
-CURVA = np.interp(_x, (0, .06, .25, .5, .75, .92, 1), (0, .038, .218, .525, .80, .945, .99)).astype(np.float32)
+VINHETA = (1 - .16 * np.clip(((xx / W - .5) ** 2 * 2.0 + (yy / H - .5) ** 2 * 2.2), 0, 1) ** 1.1)[..., None]
 
 
 def cor(x):
-    x = CURVA[np.clip(x * 1023, 0, 1023).astype(np.int32)]
-    l = (x @ np.array([.3, .59, .11], np.float32))[..., None]
-    x = l + (x - l) * .94
-    frio = np.array([-.012, .002, .020], np.float32); quente = np.array([.018, .004, -.014], np.float32)
-    x = x + frio * (1 - l) ** 2 + quente * l ** 2
-    return x * VINHETA
+    return trata(x, E) * VINHETA
 
 
 # ---------- Letras ----------
@@ -148,7 +142,7 @@ def letras(texto, qual, t, espaco=0.0):
     return im
 
 
-def cola(x, m, px, py, tom, forca, sombra=.55):
+def cola(x, m, px, py, tom, forca, sombra=.7):
     px, py = int(px), int(py); a = np.asarray(m, np.float32) / 255
     r = np.asarray(m.filter(ImageFilter.GaussianBlur(9 * E)), np.float32) / 255
     h, w = a.shape; x0, y0 = max(px, 0), max(py, 0); x1, y1 = min(px + w, W), min(py + h, H)
@@ -192,7 +186,7 @@ def titulo(x, f, a):
     cola(x, z, px, py, (.95, .89, .76), 1.0, .5)
     p = np.arange(w, dtype=np.float32) / w; b = np.exp(-((p - (q - 1.0) / 1.1) / .06) ** 2)[None, :, None] * np.asarray(z, np.float32)[..., None] / 255
     x[py:py + h, px:px + w] += b * np.array([.10, .10, .09], np.float32)
-    v = vai(q, 1.3, 9, .6); r = letras("Filmado dentro do jogo", "AlegreyaSans-Medium.ttf", 44, 5); cola(x, r, (W - r.width) / 2, H * .29 + 330 * E, (.80, .77, .70), v * .95, .3)
+    v = vai(q, 1.3, 9, .6); r = letras("Imagens do jogo com tratamento de vídeo", "AlegreyaSans-Medium.ttf", 40, 4); cola(x, r, (W - r.width) / 2, H * .29 + 330 * E, (.80, .77, .70), v * .95, .3)
     c = int(min(max((q - .7) / .9, 0), 1) ** .6 * 330 * E); y = int(H * .29 + 308 * E)
     x[y:y + max(int(3 * E), 1), W // 2 - c:W // 2 + c] = np.array([.80, .56, .30], np.float32)
     x *= fim
@@ -214,7 +208,7 @@ if __name__ == "__main__":
         sys.exit()
     c = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
     if SOM: c += ["-i", SOM, "-c:a", "aac", "-b:a", "192k", "-shortest"]
-    c += ["-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", os.environ.get("PRESET", "medium"), "-crf", os.environ.get("CRF", "19"), "-maxrate", "16M", "-bufsize", "24M",
+    c += ["-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", os.environ.get("PRESET", "medium"), "-crf", os.environ.get("CRF", "19"), "-maxrate", os.environ.get("TETO", "16M"), "-bufsize", "48M",
           "-pix_fmt", "yuv420p", "-profile:v", "high", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", SAIDA]
     p = subprocess.Popen(c, stdin=subprocess.PIPE)
     with Pool(int(os.environ.get("NUCLEOS", "4"))) as g:
